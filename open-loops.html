@@ -3447,12 +3447,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: 30, date: '24 Oct 2026' };
+  const APP_VERSION = { number: 31, date: '15 Dec 2026 · preview 2' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
   // UX constraints
   const MAX_LOOP_TEXT_LEN = 500;
+  const MAX_SENT_TEXT_LEN = 1000;
   const ALLOWED_LOOP_CAPS = [3, 5, 7];
   const DEFAULT_LOOP_CAP  = 5;
   const DEFAULT_TOAST_MS  = 4000;
@@ -3556,6 +3557,25 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     return { id, rawText, kind, status, promptAnswer, position: nowPosition(), createdAt: t, updatedAt: t };
   }
 
+  // Keep the same UTF-16 budget as HTML maxlength, without cutting a glyph.
+  function wellFormedText(value) {
+    const text = String(value ?? '').replace(/\u0000/g, '\uFFFD');
+    return typeof text.toWellFormed === 'function' ? text.toWellFormed() :
+      text.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '\uFFFD');
+  }
+  function truncateText(value, max = MAX_LOOP_TEXT_LEN) {
+    const text = wellFormedText(value);
+    if (text.length <= max) return text;
+    const parts = typeof Intl.Segmenter === 'function'
+      ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text), x => x.segment)
+      : Array.from(text);
+    let out = '';
+    for (const part of parts) {
+      if (out.length + part.length > max) break;
+      out += part;
+    }
+    return out;
+  }
   function sanitize(loop) {
     // Fall back to epoch-of-createdAt so existing localStorage data from
     // before the position column gets a deterministic order on first load.
@@ -3564,10 +3584,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       : (loop.createdAt ? new Date(loop.createdAt).getTime() / 1000 : nowPosition());
     return {
       id: loop.id || uid('l'),
-      rawText: (loop.rawText || 'Untitled').trim().slice(0, MAX_LOOP_TEXT_LEN),
+      rawText: truncateText(wellFormedText(loop.rawText || 'Untitled').trim()),
       kind: VALID_KINDS.has(loop.kind) ? loop.kind : null,
       status: VALID_STATUSES.has(loop.status) ? loop.status : 'active',
-      promptAnswer: (loop.promptAnswer || '').trim().slice(0, MAX_LOOP_TEXT_LEN),
+      promptAnswer: truncateText(wellFormedText(loop.promptAnswer).trim()),
       position: pos,
       createdAt: loop.createdAt || nowIso(),
       updatedAt: loop.updatedAt || nowIso(),
@@ -3602,12 +3622,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const out = {};
     const sentAt = validIso(src.sentAt);
     if (sentAt) out.sentAt = sentAt;
-    if (sentAt && typeof src.sentText === 'string' && src.sentText.trim()) out.sentText = src.sentText.trim().slice(0, MAX_LOOP_TEXT_LEN);
+    if (sentAt && typeof src.sentText === 'string' && src.sentText.trim()) out.sentText = truncateText(src.sentText.trim(), MAX_SENT_TEXT_LEN);
     const nudges = parseInt(src.nudges, 10);
     if (nudges > 0) out.nudges = Math.min(nudges, 99);
     const steps = parseInt(src.steps, 10);
     if (steps > 0) out.steps = Math.min(steps, 999);
-    if (typeof src.decision === 'string' && src.decision.trim()) out.decision = src.decision.trim().slice(0, MAX_LOOP_TEXT_LEN);
+    if (typeof src.decision === 'string' && src.decision.trim()) out.decision = truncateText(src.decision.trim());
     if (src.outcome === 'done' || src.outcome === 'let_go') out.outcome = src.outcome;
     if (src.origin === 'decision') out.origin = 'decision';
     const at = validIso(src.at);
@@ -3792,9 +3812,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   // "weekly", "every Tuesday", "every day", "monthly" in a note.
   function parseRepeat(text) {
     const t = String(text || '').toLowerCase().slice(0, WHEN_READ_CHARS);
-    if (/\b(daily|every\s+day|each\s+day|every\s+(morning|evening|night))\b/.test(t)) return 'day';
-    if (/\b(weekly|every\s+week|each\s+week|every\s+(mon|tue|wed|thu|fri|sat|sun)[a-z]*)\b/.test(t)) return 'week';
+    if (/\b(?:every other|every\s+\d+|biweekly|fortnightly|weekdays|weekends)\b/.test(t)) return '';
+    if (/\b(?:the daily show|weekly planet|monthly review magazine)\b/.test(t)) return '';
     if (/\b(monthly|every\s+month|each\s+month)\b/.test(t)) return 'month';
+    if (/\b(daily|every\s+day|each\s+day|every\s+(morning|evening|night))\b/.test(t)) return 'day';
+    if (/\b(weekly|every\s+week|each\s+week|every\s+(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:s|nesday)?|thu(?:rs?|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)s?)\b/.test(t)) return 'week';
     return '';
   }
   function ordinal(n) {
@@ -4138,9 +4160,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       console.warn(`[open-loops] Coercing invalid status "${l.status}" to "active" on loop ${l.id}`);
       l.status = 'active';
     }
-    if (typeof l.rawText === 'string' && l.rawText.length > MAX_LOOP_TEXT_LEN) {
-      l.rawText = l.rawText.slice(0, MAX_LOOP_TEXT_LEN);
-    }
+    if (typeof l.rawText === 'string') l.rawText = truncateText(l.rawText);
+    if (typeof l.promptAnswer === 'string') l.promptAnswer = truncateText(l.promptAnswer);
+    if ('details' in patch) l.details = cleanDetails(l.details);
     if (l.status === 'active') data.lastLoopId = l.id;
     return l;
   }
@@ -4392,7 +4414,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     while ((x = re.exec(t))) {
       const word = x[2];
       const before = t.slice(0, x.index);
-      if (/['’]$/.test(before)) continue;                     // c’mon
+      const tail = t.slice(x.index + x[0].length);
+      if (/['’]$/.test(before) || /\b(?:black|good|cyber)\s+$/.test(before) ||
+          /^\s*(?:\.com\b|-yay\b|cheri\b|school\b|roast\b|murder\b|night live\b)/.test(tail) ||
+          /\bwatch\s+$/.test(before) || /^\s+report template\b/.test(tail)) continue;                     // c’mon
       if (AMBIGUOUS_DAYS.has(word) && !x[1]) {
         const after = t.slice(x.index + x[0].length);
         const clear = /\b(on|by|this|until|till|before|from|every|due|for)\s+$/.test(before) ||
@@ -4409,10 +4434,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const re = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/g;
     let x;
     while ((x = re.exec(t))) {
-      const before = t.slice(Math.max(0, x.index - 4), x.index);
-      const after = t.slice(x.index + x[0].length, x.index + x[0].length + 2);
+      const before = t.slice(0, x.index);
+      const after = t.slice(x.index + x[0].length);
       if (/[$£€¥₹]\s*$|\b(rs|pkr|usd|eur|gbp)\.?\s*$|[\d.,]$/.test(before)) continue;
       if (/^\s*[%/]|^[.,]\d/.test(after)) continue;
+      if (/\b(?:python|ios|android|version|chapter|section|room|scale|ratio|verse|john|v)\s*$/.test(before)) continue;
+      if (x[0].includes('.') && !/\b(?:at|on|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\s*$/.test(before) && !/^\s*(?:am|pm)\b/.test(after)) continue;
       return x;
     }
     return null;
@@ -4420,25 +4447,55 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   function parseWhen(text, now = new Date()) {
     const src = String(text || '').slice(0, WHEN_READ_CHARS);
     const t = src.toLowerCase();
-    // A month only as a whole word: "dec", "dec.", "december", never "decks".
-    const MON = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?(?![a-z])';
-    let day = null, dayHit = null, kind = null, evening = false, m;
-
-    let monthIdx = -1, dom = 0;
-    if ((m = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+${MON}`).exec(t))) {
-      dom = +m[1]; monthIdx = MONTH_NAMES.indexOf(m[2].slice(0, 3)); dayHit = m;
-    } else if ((m = new RegExp(`\\b${MON}\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`).exec(t))) {
-      dom = +m[2]; monthIdx = MONTH_NAMES.indexOf(m[1].slice(0, 3)); dayHit = m;
+    // Negation, rescheduling and alternatives need a human choice, not a guess.
+    if (/\bnot\s+(?:today|tomorrow|tonight|on\b|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\bfrom\s+\S+\s+to\s+\S+|\bweekdays\b/.test(t)) return null;
+    if (/\b(?:between\s+)?\d{1,2}\s*(?:-|–|and|to)\s*\d{1,2}\s*(?:am|pm)\b/.test(t)) return null;
+    let m;
+    if ((m = /\bin\s+(\d{1,3}|an?|one)\s+(minutes?|hours?|days?)\b/.exec(t))) {
+      const n = /^\d+$/.test(m[1]) ? +m[1] : 1;
+      if (n < 1) return null;
+      const date = m[2].startsWith('day') ? addDays(now, n) : new Date(now.getTime() + n * (m[2].startsWith('hour') ? 3600000 : 60000));
+      return { date, text: src.slice(m.index, m.index + m[0].length) };
     }
-    if (dayHit) {
-      const candidate = new Date(now.getFullYear(), monthIdx, dom);
-      // Reject impossible dates like "31 Feb" instead of rolling them over.
-      if (monthIdx >= 0 && dom >= 1 && candidate.getMonth() === monthIdx) { day = candidate; kind = 'date'; }
-      else dayHit = null;
+    const MON = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?(?![a-z])';
+    let day = null, dayHit = null, kind = null, evening = false, explicitYear = false;
+    let monthIdx = -1, dom = 0, year = now.getFullYear();
+    if ((m = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(t))) {
+      year = +m[1]; monthIdx = +m[2] - 1; dom = +m[3]; dayHit = m; explicitYear = true;
+    } else if ((m = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+${MON}(?:\\s+(\\d{4})\\b)?`).exec(t))) {
+      dom = +m[1]; monthIdx = MONTH_NAMES.indexOf(m[2].slice(0, 3)); dayHit = m;
+      if (m[3]) { year = +m[3]; explicitYear = true; }
+    } else if ((m = new RegExp(`\\b${MON}\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:\\s+(\\d{4})\\b)?`).exec(t))) {
+      dom = +m[2]; monthIdx = MONTH_NAMES.indexOf(m[1].slice(0, 3)); dayHit = m;
+      if (m[3]) { year = +m[3]; explicitYear = true; }
+    }
+    if (!dayHit && (m = /\b(?:on the|by(?: the)?|due(?: on the)?)\s+(\d{1,2})(?:st|nd|rd|th)\b/.exec(t))) {
+      const wanted = +m[1];
+      if (wanted < 1 || wanted > 31) return null;
+      for (let offset = 0; offset < 12; offset++) {
+        const candidate = new Date(now.getFullYear(), now.getMonth() + offset, wanted);
+        const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+        if (candidate.getMonth() === month.getMonth() && candidate >= atTime(now, 0)) {
+          day = candidate; dayHit = m; kind = 'relative'; break;
+        }
+      }
+    }
+    if (dayHit && !day) {
+      if (!explicitYear && monthIdx === 1 && dom === 29) {
+        while (new Date(year, 1, 29).getMonth() !== 1 || new Date(year, 1, 29) < atTime(now, 0)) year++;
+      }
+      let candidate = new Date(year, monthIdx, dom);
+      if (monthIdx < 0 || monthIdx > 11 || dom < 1 || candidate.getMonth() !== monthIdx || candidate.getDate() !== dom || candidate.getFullYear() !== year) return null;
+      if (!explicitYear && candidate < atTime(now, 0)) {
+        candidate = new Date(year + 1, monthIdx, dom);
+        if (candidate.getMonth() !== monthIdx || candidate.getDate() !== dom) return null;
+      }
+      day = candidate; kind = 'date';
     }
     if (!day) {
       const rel = [
-        { re: /\btoday\b/, offset: 0 },
+        { re: /\bday after tomorrow\b/, offset: 2 },
+        { re: /\btoday\b(?!\s+show\b)/, offset: 0 },
         { re: /\btonight\b/, offset: 0, evening: true },
         { re: /\b(?:tomorrow|tmrw|tmr)\b/, offset: 1 }
       ];
@@ -4452,38 +4509,62 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         const x = findWeekday(t, i);
         if (x && (!dayHit || x.index < dayHit.index)) {
           let n = (i - now.getDay() + 7) % 7;
-          if (x[1] && n === 0) n = 7; // "next Monday", said on a Monday
+          if (x[1] && n === 0) n = 7;
           day = atTime(addDays(now, n), 0); dayHit = x; kind = 'weekday'; evening = false;
         }
       });
     }
-
-    let hour = null, minute = 0, timeHit = null;
-    if ((m = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/.exec(t))) {
+    if (!day && (m = /\b(?:next week|this weekend|end of (?:the )?month|eod)\b/.exec(t))) {
+      dayHit = m; kind = 'relative';
+      if (m[0] === 'next week') day = addDays(now, (8 - now.getDay()) % 7 || 7);
+      else if (m[0] === 'this weekend') day = addDays(now, now.getDay() === 0 ? 0 : (6 - now.getDay() + 7) % 7);
+      else if (m[0] === 'eod') day = new Date(now);
+      else day = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    }
+    const part = /\b(?:morning|afternoon|evening|night|noon|midnight)\b/.exec(t);
+    const pmContext = evening || !!(part && /^(?:afternoon|evening|night)$/.test(part[0]));
+    const amContext = !!(part && part[0] === 'morning');
+    let hour = null, minute = 0, timeHit = null, midnight = false;
+    // An explicit AM/PM time has precedence. An invalid one is not repaired by guessing.
+    if ((m = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)(?![a-z])/.exec(t))) {
       const h = +m[1];
-      hour = h > 12 ? Math.min(h, 23) : (h % 12) + (m[3][0] === 'p' ? 12 : 0);
-      minute = m[2] ? Math.min(+m[2], 59) : 0; timeHit = m;
+      if (h < 1 || h > 12 || (m[2] && +m[2] > 59)) return null;
+      hour = h % 12 + (m[3][0] === 'p' ? 12 : 0); minute = +(m[2] || 0); timeHit = m;
     } else if ((m = findClockTime(t))) {
       hour = +m[1]; minute = +m[2]; timeHit = m;
-    } else if ((m = /\bnoon\b/.exec(t))) { hour = 12; timeHit = m; }
-    else if ((m = /\bmorning\b/.exec(t))) { hour = 9; timeHit = m; }
-    else if ((m = /\bafternoon\b/.exec(t))) { hour = 14; timeHit = m; }
-    else if ((m = /\bevening\b/.exec(t))) { hour = 18; timeHit = m; }
-
+      if (hour >= 1 && hour <= 12 && !m[1].startsWith('0')) {
+        if (pmContext) hour = hour % 12 + 12;
+        else if (amContext) hour %= 12;
+        else return null; // ambiguous 12-hour clock, keep the note intact
+      }
+    } else if ((m = /\b(?:at|tonight)\s+(\d{1,2})\b(?![:.]\d)/.exec(t))) {
+      hour = +m[1]; timeHit = m;
+      if (hour > 23) return null;
+      if (hour >= 1 && hour <= 12) {
+        if (pmContext) hour = hour % 12 + 12;
+        else if (amContext) hour %= 12;
+        else return null;
+      }
+    } else if (part && !/\b(?:good morning|morning pages|saturday night live)\b/.test(t)) {
+      timeHit = part;
+      hour = { noon: 12, morning: 9, afternoon: 14, evening: 18, night: 20, midnight: 0 }[part[0]];
+      midnight = part[0] === 'midnight';
+    }
+    // Do not replace a rejected number with an unrelated default time.
+    if (hour === null && /\b\d{1,2}[:.]\d{2}\b/.test(t) && day) return null;
     if (!day && hour === null) return null;
     let date;
     if (day) {
       date = new Date(day);
-      date.setHours(hour !== null ? hour : (evening ? 20 : 9), minute, 0, 0);
+      date.setHours(hour !== null ? hour : (evening ? 20 : dayHit?.[0] === 'eod' ? 17 : 9), minute, 0, 0);
+      if (midnight) date = addDays(date, 1);
       if (kind === 'weekday' && date <= now) date = addDays(date, 7);
-      if (kind === 'date' && date < atTime(now, 0)) date.setFullYear(date.getFullYear() + 1);
     } else {
       date = atTime(now, hour, minute);
       if (date <= now) date = addDays(date, 1);
     }
-    const pick = x => src.substr(x.index, x[0].length).trim();
     const hits = [dayHit, timeHit].filter(Boolean).sort((a, b) => a.index - b.index);
-    return { date, text: hits.map(pick).join(' ') };
+    return { date, text: hits.map(x => src.slice(x.index, x.index + x[0].length).trim()).join(' ') };
   }
 
   // ── ASKS ──
@@ -4495,27 +4576,53 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   //   "Bilal" (just the name; the loop’s own text says what for)
   // ask is written about them ("can he…"); askDraft turns it toward them.
   const ASK_OPENERS = /^(can|could|would|will|should|might|did|does|do|is|are|was|were|has|have|had|please|when|what|where|who|how|any|just|quick)\b/i;
+  function validAskName(name) {
+    return !!name && !/\d/.test(name) && !/^(?:re|note|urgent|todo|fyi|important)$/i.test(name.trim());
+  }
+  function askGreeting(who) {
+    return /^the team$/i.test(who) ? 'Hi team,' : /^(?:the|my|our)\s/i.test(who) ? 'Hi,' : `Hi ${who},`;
+  }
   function parseAsk(text, nameAlone = true) {
     const s = String(text || '').trim();
+    const label = /^(?:re|note|urgent|todo|fyi|important):\s+(.+)$/i.exec(s);
+    if (label) {
+      const nested = parseAsk(label[1], false);
+      if (nested.who) return nested;
+    }
     let m = /^([^:\n]{1,40}?)\s*(?::|\s[—–-]\s)\s*([\s\S]+)$/.exec(s);
-    if (m && m[2].trim() && m[1].trim().split(/\s+/).length <= 4) return { who: m[1].trim(), ask: m[2].trim() };
+    if (m && m[2].trim() && m[1].trim().split(/\s+/).length <= 4 && validAskName(m[1].trim())) return { who: m[1].trim(), ask: m[2].trim() };
     m = /^([^\s,:\d][^,:\n\d]{0,30}?),\s+([\s\S]+)$/.exec(s);
-    if (m && m[1].trim().split(/\s+/).length <= 3 && ASK_OPENERS.test(m[2])) return { who: m[1].trim(), ask: m[2].trim() };
-    m = /^(?:ask|check with|ping|text|email|message)\s+(\S+(?:\s+[A-Z]\S*)?)\s+(if|whether|to|for|about)\s+([\s\S]+)$/i.exec(s);
+    if (m && m[1].trim().split(/\s+/).length <= 3 && validAskName(m[1].trim()) && ASK_OPENERS.test(m[2])) return { who: m[1].trim(), ask: m[2].trim() };
+    m = /^(?:ask|check with|ping|text|email|message)\s+(.{1,40}?)\s+(if|whether|to|for|about)\s+([\s\S]+)$/i.exec(s);
     if (m) {
-      const who = m[1].replace(/[,.]$/, '');
+      const who = m[1].replace(/\s+\([^()]{1,20}\)$/, '').replace(/[,.]$/, '');
+      if (!validAskName(who) || who.split(/\s+/).length > 4) return { who: '', ask: s };
       const rest = m[3].trim().replace(/[.?!]+$/, '');
       const how = m[2].toLowerCase();
       if (how === 'to') return { who, ask: `could you ${rest}?`, direct: true };
-      if (how === 'for') return { who, ask: `could you send me ${rest}?`, direct: true };
+      if (how === 'for') {
+        const verb = /^(?:a\s+)?favou?r\b/i.test(rest) ? 'do me' : /^(?:some\s+)?help\b/i.test(rest) ? null : /^(?:some\s+|an?\s+|(?:your|his|her|their)\s+)?(?:feedback|advice|opinion|referral|raise)\b/i.test(rest) ? 'give me' : 'send me';
+        return { who, ask: verb ? `could you ${verb} ${rest}?` : `could you help me${rest.replace(/^(?:some\s+)?help\b/i, '')}?`, direct: true };
+      }
       if (how === 'about') return { who, ask: `any news on ${rest}?`, direct: true };
       const q = /^(he|she|they)\s+(can|could|will|would|should|is|are|was|were|has|have|had|did|does|do)\b\s*([\s\S]*)$/i.exec(rest);
-      return { who, ask: q ? `${q[2]} ${q[1]} ${q[3]}?`.replace(/\s+\?$/, '?') : `${rest}?` };
+      if (q) {
+        if (/^did$/i.test(q[2]) && /^the payment$/i.test(q[3])) return { who, ask: 'did you make the payment?', direct: true };
+        if (/^has$/i.test(q[2]) && /^(?:the|a|an|my|your|our|some|any)\b/i.test(q[3])) return { who, ask: `do you have ${q[3]}?`, direct: true };
+        return { who, ask: `${q[2]} ${q[1]} ${q[3]}?`.replace(/\s+\?$/, '?') };
+      }
+      const plain = /^(?:he|she|they)\s+(wants?|knows?|likes?|needs?|prefers?|remembers?|understands?)\b\s*(.*)$/i.exec(rest);
+      if (plain) return { who, ask: `do you ${plain[1].toLowerCase().replace(/s$/, '')}${plain[2] ? ' ' + plain[2] : ''}?`, direct: true };
+      const noun = /^(.+?)\s+(is|are|was|were)\s+(.+)$/i.exec(rest);
+      if (noun && !/\b(?:he|she|they|his|her|their)\b/i.test(noun[1])) return { who, ask: `${noun[2]} ${noun[1]} ${noun[3]}?`, direct: true };
+      // If the grammar is unclear, keep the original note editable instead of inventing a question.
+      return { who, ask: s, direct: true, unparsed: true };
     }
     // Just a name: one word, or two or three capitalised ones. Only a note
     // can be just a name; a one-word loop ("Groceries") is not a person.
     const words = s.split(/\s+/);
-    if (nameAlone && s && /^[\p{L}'’.-]+(?:\s+[\p{L}'’.-]+){0,2}$/u.test(s) &&
+    if (nameAlone && s && validAskName(s) && /^(?:the|my|our)\s+(?:agent|manager|landlord|team|bank|doctor|lawyer|accountant)$/i.test(s)) return { who: s, ask: '' };
+    if (nameAlone && s && validAskName(s) && !/^(?:the|my|our)\s/i.test(s) && /^[\p{L}'’.-]+(?:\s+[\p{L}'’.-]+){0,2}$/u.test(s) &&
         (words.length === 1 || words.every(w => /^\p{Lu}/u.test(w)))) return { who: s, ask: '' };
     return { who: '', ask: s };
   }
@@ -4550,6 +4657,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (forms.own !== forms.poss) out = out.replace(new RegExp(`\\b${forms.own}\\b`, 'gi'), 'yours');
     out = out.replace(new RegExp(`\\b(${forms.poss}|${forms.obj})\\b(\\s*)`, 'gi'), (m, w, sp, at, all) => {
       const next = all.slice(at + m.length);
+      if (/\b(?:to|for|with|from|about)\s+$/i.test(all.slice(0, at)) && OBJECT_FOLLOWERS.test(next)) return m;
       if (w.toLowerCase() === forms.obj && forms.obj !== forms.poss) return 'you' + sp;
       return (OBJECT_FOLLOWERS.test(next) ? 'you' : 'your') + sp;
     });
@@ -4557,25 +4665,26 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   function askDraft(loop, nudge) {
-    const { who, ask, direct } = askOf(loop);
+    const { who, ask, direct, unparsed } = askOf(loop);
     const d = (loop && loop.details) || {};
     if (nudge && who && d.sentText) {
       const when = d.sentAt && isSameDay(new Date(d.sentAt), new Date()) ? 'earlier today' : relativeDay(d.sentAt);
-      return `Hi ${who}, just following up on my message ${when}.`;
+      return `${askGreeting(who)} just following up on my message ${when}.`;
     }
     let body = (ask || '').trim();
+    if (unparsed && !nudge) return body;
     if (who && body && !direct) body = toSecondPerson(body);
     if (!body) {
       // Only the name is known: the loop’s own text says what it’s about.
       body = String((loop && loop.rawText) || '').trim();
       const first = body.split(/\s+/)[0] || '';
-      if (who && /^\p{Lu}\p{Ll}+$/u.test(first) && first.toLowerCase() !== who.split(/\s+/)[0].toLowerCase()) body = body.charAt(0).toLowerCase() + body.slice(1);
+      if (who && /^(?:get|ask|contract|groceries|send|call|check|follow|need|review|book|buy|pick|confirm|share|finish|collect)$/i.test(first)) body = body.charAt(0).toLowerCase() + body.slice(1);
     }
     // Lowercase the first word only when it’s an ordinary word, so
     // "Can he start…" reads "Hi Bilal, can he start…" but names stay intact.
     const soft = ASK_OPENERS.test(body) || /^(could|any)\b/i.test(body) ? body.charAt(0).toLowerCase() + body.slice(1) : body;
-    if (nudge) return who ? `Hi ${who}, just checking in on this: ${soft}` : `Just checking in on this: ${soft}`;
-    return who ? `Hi ${who}, ${soft}` : body;
+    if (nudge) return who ? `${askGreeting(who)} just checking in on this: ${soft}` : `Just checking in on this: ${soft}`;
+    return who ? `${askGreeting(who)} ${soft}` : body;
   }
 
   // Telling a friend. Asked once, when Active has just been cleared and only
@@ -4614,14 +4723,15 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   // a slash only separates choices when no "or" does, and never before a unit.
   const PER_UNIT = /^(mo|month|yr|year|wk|week|day|hr|hour|h|user|seat|person|head|unit|each|pp|night)\b/i;
   function decisionOptions(text) {
-    const first = String(text || '').split(/[,;\n]|\.(?!\d)|\b(?:decide|by|before)\s+(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|today|next)/i)[0] || '';
-    const stripped = first.replace(/^[^:]{1,40}:\s*/, '').replace(/^(?:should i|do i|whether to|whether i|between|either)\s+/i, '');
+    const first = String(text || '').replace(/\bvs\.(?=\s)/gi, 'vs').split(/[,;\n]|\.(?!\d)|\b(?:decide\s+by|decide|by|before)\s+(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|today|next)/i)[0] || '';
+    const stripped = first.replace(/^[^:]{1,40}:\s*/, '').replace(/^(?:should i|do i|whether to|whether i|between|either)\s+/i, '').replace(/\s+(?:or|vs|versus)\s*$/i, '');
+    if (/\band\s*\/\s*or\b/i.test(stripped)) return [];
     const byWord = /\s+(?:or|vs\.?|versus)\s+/i;
     let parts;
     if (byWord.test(stripped)) parts = stripped.split(byWord);
     else {
       parts = stripped.split(/\s*\/\s*/);
-      if (parts.slice(1).some(p => PER_UNIT.test(p.trim()))) return [];
+      if (parts.length < 2 || parts.some(p => !/^\p{L}[\p{L}\d -]{2,39}$/u.test(p.trim()) || /\b(?:setup|support plan)\b/i.test(p)) || parts.slice(1).some(p => PER_UNIT.test(p.trim()))) return [];
     }
     parts = parts.map(s => s.trim().replace(/[?!]+$/, '')).filter(Boolean);
     if (parts.length < 2 || parts.length > 4 || parts.some(p => p.length > 40)) return [];
@@ -4647,15 +4757,15 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   function icsEscape(s) { return String(s).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); }
   function icsFold(line) {
     // RFC 5545: lines longer than 75 octets continue on the next line after a space.
+    const encoder = new TextEncoder();
     const out = [];
-    let rest = line;
-    while (new TextEncoder().encode(rest).length > 74) {
-      let cut = 74;
-      while (new TextEncoder().encode(rest.slice(0, cut)).length > 74) cut--;
-      out.push(rest.slice(0, cut));
-      rest = ' ' + rest.slice(cut);
+    let current = '', bytes = 0;
+    for (const ch of wellFormedText(line)) {
+      const n = encoder.encode(ch).length;
+      if (bytes + n > 75) { out.push(current); current = ' '; bytes = 1; }
+      current += ch; bytes += n;
     }
-    out.push(rest);
+    out.push(current);
     return out.join('\r\n');
   }
   function icsText({ uidValue, title, start, end, details }) {
@@ -4718,7 +4828,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (!opts.quiet && !bannerSaysIt) {
       const firstLoop = due[due.length - 1];
       const first = firstLoop.rawText || '';
-      const short = first.length > 42 ? first.slice(0, 40).trimEnd() + '…' : first;
+      const short = shortText(first, 42);
       const schedAt = scheduleAt(firstLoop);
       toast(due.length !== 1 ? `${due.length} loops woke up. They’re in Up next.`
         : schedAt !== null && schedAt > now ? `Coming up at ${clockText(new Date(schedAt))}: ${short}`
@@ -4895,8 +5005,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       : '';
   }
   function shortText(text, max = 48) {
-    const s = String(text || '').replace(/\s+/g, ' ').trim();
-    return s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s;
+    const s = wellFormedText(text).replace(/\s+/g, ' ').trim();
+    return s.length > max ? truncateText(s, Math.max(0, max - 1)).trimEnd() + '…' : s;
   }
 
   // ── MASCOT ──
@@ -7324,6 +7434,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           <p class="settings-helper">Every loop you have, open and closed, as a file you keep.</p>
           <div class="settings-row-buttons">
             <button class="btn btn-ghost" data-action="export-loops">Download your loops</button>
+            <button class="btn btn-ghost" data-action="export-pending">Download unsynced changes</button>
             <button class="btn btn-ghost" data-action="open-delete-account">Delete account…</button>
           </div>
         </section>` : ''}
@@ -7690,7 +7801,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         title = ov.nudge ? 'A gentle nudge' : (who ? `Reach out to ${who}` : 'Reach out');
         sub = 'Your ask, ready to send. Change anything.';
         body = actField('act-msg', who ? `Message to ${who}` : 'Message',
-            `<textarea class="big-input act-input act-msg no-autofocus" id="act-msg" rows="3" maxlength="1000">${esc(msg)}</textarea>`) + `
+            `<textarea class="big-input act-input act-msg no-autofocus" id="act-msg" rows="3" maxlength="${MAX_SENT_TEXT_LEN}">${esc(msg)}</textarea>`) + `
           <div class="act-list">
             ${actBtn({ action: 'ask-share', label: 'Send…', sub: 'Opens your share sheet, or copies the text', primary: true, loopId: id, icon: ACT_ICON.send })}
             ${actBtn({ action: 'act-step', label: 'I already asked', sub: 'In person, or somewhere else', loopId: id, attrs: 'data-step="sent"', icon: ACT_ICON.next })}
@@ -9315,7 +9426,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const target = getLoop(loopId);
       if (!ov || !target) { closeOverlay(); return; }
       readActInputs(ov);
-      const val = (ov.nextText || '').trim().slice(0, MAX_LOOP_TEXT_LEN);
+      const val = truncateText((ov.nextText || '').trim());
       if (!val) return;
       const patch = { promptAnswer: val, details: cleanDetails({ ...target.details, steps: ((target.details && target.details.steps) || 0) + 1 }) };
       updateLoop(target.id, patch);
@@ -9361,7 +9472,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (!ov || !target) { closeOverlay(); return; }
       readActInputs(ov);
       const decision = (ov.decision || '').trim();
-      const spawnText = el.dataset.spawn ? (ov.spawnText || '').trim().slice(0, MAX_LOOP_TEXT_LEN) : '';
+      const spawnText = el.dataset.spawn ? truncateText((ov.spawnText || '').trim()) : '';
       const patch = { status: 'released', completedAt: nowIso(), details: cleanDetails({ ...target.details, decision, outcome: 'done' }) };
       updateLoop(target.id, patch);
       let spawned = null;
@@ -9385,7 +9496,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const ov = view.overlay;
       if (!ov || ov.type !== 'primary-action') return;
       readActInputs(ov);
-      const msg = (ov.message || '').trim();
+      const msg = truncateText((ov.message || '').trim(), MAX_SENT_TEXT_LEN);
       if (!msg) { toast('Write the message first.'); return; }
       const result = await shareText(msg);
       if (result === 'cancelled') return;
@@ -9752,6 +9863,18 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (r === 'saved') toast('Saved your loops as a file.');
       return;
     }
+    if (action === 'export-pending') {
+      if (requireLogin()) return;
+      const recovery = Sync.recoverySnapshot();
+      if (!recovery.pending.length && !recovery.rejected.length) { toast('No unsynced changes to download.'); return; }
+      const body = JSON.stringify({ app: 'Open Loops', version: APP_VERSION.number, exportedAt: nowIso(), account: Sync.userEmail(), ...recovery }, null, 2);
+      const blob = new Blob([body], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `open-loops-recovery-${localDateValue(new Date())}.json`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('Recovery file saved. It contains private loop text; keep it somewhere safe.');
+      return;
+    }
     if (action === 'open-delete-account') {
       if (requireLogin()) return;
       view.overlay = { type: 'delete-account' };
@@ -9788,7 +9911,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (!fromBanner) renderOverlay();
       const result = await Sync.retry();
       if (result?.ok) toast('Back in sync.');
-      else toast('Still can’t reach your other devices. Your changes are safe here.');
+      else toast('Couldn’t verify sync. You can download unsynced changes in Settings.');
       if (!fromBanner && (view.overlay?.type === 'sync' || view.overlay?.type === 'profile')) renderOverlay();
       return;
     }
@@ -10494,6 +10617,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         deleteLoop:    () => {},
         undeleteLoop:  () => {},
         processQueue:  async () => ({ ok: true, pending: true }),
+        recoverySnapshot: () => ({ pending: [], rejected: [] }),
         retry:         async () => ({ ok: true, pending: true }),
         ensureRealtime: () => {},
         sendMagicLink: async () => { throw new Error(supabaseClientIssue() || 'Sign-in isn’t ready yet. Try again in a moment.'); },
@@ -10525,7 +10649,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     // would paint over them.
     let pulling     = false;
     let deadQueueDirty = false;
-    let memQueue = null;  // the queue, when this browser has no room left to store it
+    const memoryOps = new Map(); // per-account fallback when durable storage is unavailable
+    const memoryRemoved = new Set();
+    let lastOpTime = 0;
 
     // Echo suppression: when we write a row, the realtime subscription will
     // echo it back. We don’t want that echo to clobber a newer in-flight
@@ -10591,33 +10717,79 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       return moved;
     }
 
-    // ── Offline queue (localStorage) ──
-    // Entry shape: { op: 'create'|'update'|'delete'|'undelete', id, payload?, ts }
-    function loadQueue() {
+    // ── Offline queue (localStorage, one key per operation) ──
+    // Tabs no longer overwrite an entire shared array when enqueuing.
+    // Existing v30 arrays are copied durably before the legacy key is removed.
+    const OP_PREFIX = `${OFFLINE_QUEUE_KEY_BASE}_op:`;
+    function opKey(entry) { return `${OP_PREFIX}${entry.opId}:${entry.ownerUserId || currentUser.id}`; }
+    function legacyOpId(entry, index, prefix = 'legacy') {
+      // Stable across two tabs migrating the same old array. Include the index
+      // so identical adjacent operations remain distinct.
+      const source = JSON.stringify([entry.id, entry.op, entry.ts, entry.payload, index]);
+      let hash = 2166136261;
+      for (let i = 0; i < source.length; i++) hash = Math.imul(hash ^ source.charCodeAt(i), 16777619);
+      return `${prefix}-${index}-${(hash >>> 0).toString(36)}`;
+    }
+    function putQueue(entry) {
+      if (!currentUser || (entry.ownerUserId && entry.ownerUserId !== currentUser.id)) return false;
+      entry.ownerUserId = currentUser.id;
+      const key = opKey(entry);
+      memoryRemoved.delete(key);
+      try {
+        localStorage.setItem(key, JSON.stringify(entry));
+        memoryOps.delete(key);
+        return true;
+      } catch (_) {
+        memoryOps.set(key, entry);
+        noteStorageFull();
+        return false;
+      }
+    }
+    function removeQueue(entry) {
+      const key = opKey(entry);
+      memoryOps.delete(key);
+      try {
+        localStorage.removeItem(key);
+        if (localStorage.getItem(queueKey())) memoryRemoved.add(key);
+        else memoryRemoved.delete(key);
+      } catch (_) { memoryRemoved.add(key); noteStorageFull(); }
+    }
+    function migrateQueue() {
       const key = queueKey();
-      if (!key || !currentUser) return [];
-      if (memQueue) return memQueue.filter(entry => !entry.ownerUserId || entry.ownerUserId === currentUser.id);
+      if (!key || !currentUser) return;
       try {
         const raw = localStorage.getItem(key);
-        if (!raw) return [];
+        if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return [];
-        return parsed.filter(entry => !entry.ownerUserId || entry.ownerUserId === currentUser.id);
-      } catch(e) { return []; }
+        if (!Array.isArray(parsed)) return;
+        let durable = true;
+        parsed.forEach((entry, index) => {
+          if (!entry || (entry.ownerUserId && entry.ownerUserId !== currentUser.id)) { durable = false; return; }
+          entry.opId ||= legacyOpId(entry, index);
+          entry.ownerUserId = currentUser.id;
+          const key = opKey(entry);
+          if (memoryRemoved.has(key) || localStorage.getItem(key)) return;
+          if (!putQueue(entry)) durable = false;
+        });
+        if (durable && localStorage.getItem(key) === raw) localStorage.removeItem(key);
+      } catch (_) { noteStorageFull(); }
     }
-    function saveQueue(q) {
-      const key = queueKey();
-      if (!key) return;
+    function loadQueue() {
+      if (!currentUser) return [];
+      migrateQueue();
+      const suffix = ':' + currentUser.id;
+      const entries = new Map();
       try {
-        if (!q.length) localStorage.removeItem(key);
-        else           localStorage.setItem(key, JSON.stringify(q));
-        memQueue = null;
-      } catch(e) {
-        // No room to keep the queue: hold it in memory so the writes still
-        // go out while the app is open.
-        memQueue = q.slice();
-        noteStorageFull();
-      }
+        for (const key of Object.keys(localStorage)) {
+          if (!key.startsWith(OP_PREFIX) || !key.endsWith(suffix) || memoryRemoved.has(key)) continue;
+          try {
+            const entry = JSON.parse(localStorage.getItem(key) || 'null');
+            if (entry && entry.ownerUserId === currentUser.id && entry.opId) entries.set(key, entry);
+          } catch (_) { /* an unreadable entry is not silently deleted */ }
+        }
+      } catch (_) { noteStorageFull(); }
+      for (const [key, entry] of memoryOps) if (entry.ownerUserId === currentUser.id) entries.set(key, entry);
+      return Array.from(entries.values()).sort((a, b) => (a.ts || 0) - (b.ts || 0) || a.opId.localeCompare(b.opId));
     }
     function loadDeadQueue() {
       const key = deadQueueKey();
@@ -10641,15 +10813,22 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const key = deadQueueKey();
       if (!key || !currentUser) return 0;
       const kept = keptDeadQueue();
+      if (kept.length) {
+        const queued = new Set(loadQueue().map(entry => entry.opId));
+        let durable = true;
+        kept.forEach(({ keep, lastError, droppedAt, attempts, ...entry }, index) => {
+          entry.opId ||= legacyOpId(entry, index, 'dead');
+          if (queued.has(entry.opId)) return;
+          if (!putQueue(entry)) durable = false;
+        });
+        if (!durable) return 0; // the old durable copy is still needed
+      }
       try {
         const all = JSON.parse(localStorage.getItem(key) || '[]');
         const rest = Array.isArray(all) ? all.filter(e => !e.keep) : [];
         if (rest.length) localStorage.setItem(key, JSON.stringify(rest));
         else localStorage.removeItem(key);
-      } catch(_) {}
-      if (kept.length) {
-        saveQueue([...kept.map(({ keep, lastError, droppedAt, attempts, ...entry }) => entry), ...loadQueue()]);
-      }
+      } catch(_) { return 0; }
       deadQueueDirty = false;
       return kept.length;
     }
@@ -10670,23 +10849,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     function enqueue(entry) {
       if (!currentUser) return;
       entry.ownerUserId = currentUser.id;
-      const q = loadQueue();
-      // Coalesce back-to-back updates to the same id so we don’t pile up
-      // hundreds of small UPDATEs from typing into an inline edit field.
-      // During a drain, q[0] may already be in flight. Only coalesce into a
-      // tail entry that is not the active network write.
-      if (entry.op === 'update' && q.length && (!draining || q.length > 1)) {
-        const last = q[q.length - 1];
-        if (last.op === 'update' && last.id === entry.id) {
-          last.payload = { ...last.payload, ...entry.payload };
-          last.ts = entry.ts;
-          saveQueue(q);
-          setSyncStatus(navigator.onLine ? 'syncing' : 'offline', navigator.onLine ? 'Saving…' : 'Saved offline');
-          return;
-        }
-      }
-      q.push(entry);
-      saveQueue(q);
+      migrateQueue();
+      entry.opId = uid('op');
+      // Preserve this tab's edit ordering even when several actions share a ms.
+      entry.ts = lastOpTime = Math.max(entry.ts || Date.now(), lastOpTime + 0.001);
+      putQueue(entry);
       setSyncStatus(navigator.onLine ? 'syncing' : 'offline', navigator.onLine ? 'Saving…' : 'Saved offline');
     }
 
@@ -10695,10 +10862,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       return {
         id:            loop.id,
         user_id:       currentUser.id,
-        raw_text:      loop.rawText || '',
+        raw_text:      truncateText(loop.rawText || ''),
         kind:          VALID_KINDS.has(loop.kind) ? loop.kind : null,
         status:        loop.status || 'active',
-        prompt_answer: loop.promptAnswer || '',
+        prompt_answer: truncateText(loop.promptAnswer || ''),
         position:      typeof loop.position === 'number' ? loop.position : nowPosition(),
         created_at:    loop.createdAt || nowIso(),
         completed_at:  loop.completedAt || null,
@@ -10724,10 +10891,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
     function patchToRow(patch) {
       const out = {};
-      if ('rawText'      in patch) out.raw_text      = patch.rawText;
+      if ('rawText'      in patch) out.raw_text      = truncateText(patch.rawText);
       if ('kind'         in patch) out.kind          = VALID_KINDS.has(patch.kind) ? patch.kind : null;
       if ('status'       in patch) out.status        = patch.status;
-      if ('promptAnswer' in patch) out.prompt_answer = patch.promptAnswer;
+      if ('promptAnswer' in patch) out.prompt_answer = truncateText(patch.promptAnswer);
       if ('position'     in patch) out.position      = patch.position;
       if ('deleted_at'   in patch) out.deleted_at    = patch.deleted_at;
       if ('completedAt'  in patch) out.completed_at  = patch.completedAt;
@@ -10843,15 +11010,17 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (e.permanent) return false;
       const code = String(e.code || '');
       if (!code) return true;
+      if (code === 'PGRST102' || code === '22021' || code === '22P02') return false;
       if (/^PGRST(0\d\d|3\d\d)$/.test(code)) return true;
       return /^(08|40|53|57|58)/.test(code);
     }
 
     function moveToDeadQueue(entry, error) {
       const key = deadQueueKey();
-      if (!key) return;
+      if (!key || !entry) return false;
       try {
         const dead = JSON.parse(localStorage.getItem(key) || '[]');
+        if (dead.some(item => item.opId && item.opId === entry.opId)) return true;
         // keep: still this device’s change. Pulls keep showing it and Retry
         // sends it again; older entries without it are history only.
         dead.push({
@@ -10860,22 +11029,35 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           lastError: String(error && error.message ? error.message : error),
           droppedAt: Date.now()
         });
-        // Keep the last 50 dead entries — enough for debugging, not enough to
-        // bloat localStorage if something is spamming failures.
-        localStorage.setItem(key, JSON.stringify(dead.slice(-50)));
-      } catch(_) {}
+        // Never evict unresolved edits. If storage fails, keep the original queue entry.
+        localStorage.setItem(key, JSON.stringify(dead));
+        return true;
+      } catch(_) { noteStorageFull(); return false; }
     }
 
     async function processQueue() {
+      const owner = currentUser && currentUser.id;
+      if (!owner || draining || pulling) return { ok: true, pending: true };
+      if (navigator.locks && typeof navigator.locks.request === 'function') {
+        return navigator.locks.request(`open-loops-drain:${owner}`, async () => {
+          if (currentUser?.id !== owner) return { ok: true, pending: true };
+          return drainQueue();
+        });
+      }
+      return drainQueue();
+    }
+    async function drainQueue() {
       if (!currentUser) return { ok: true, pending: true };
       if (draining) return { ok: true, pending: loadQueue().length > 0 };
       if (pulling) return { ok: true, pending: loadQueue().length > 0 };
       if (!loadQueue().length) return settleSyncStatus();
       draining = true;
+      const drainOwner = currentUser.id;
       let chainAfterRun = true;
       setSyncStatus(navigator.onLine ? 'syncing' : 'offline', navigator.onLine ? 'Saving…' : 'Saved offline');
       try {
         while (true) {
+          if (currentUser?.id !== drainOwner) { chainAfterRun = false; return { ok: true, pending: true }; }
           if (!navigator.onLine) {
             setSyncStatus('offline', 'Saved offline');
             scheduleRetry(1);
@@ -10897,35 +11079,29 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             else if (entry.op === 'update')   await netUpdate(entry.id, entry.payload);
             else if (entry.op === 'delete')   await netDelete(entry.id);
             else if (entry.op === 'undelete') await netUndelete(entry.id);
-            // Success — pop the head.
-            const latest = loadQueue();
-            latest.shift();
-            saveQueue(latest);
+            // Account changes or another tab must never remove an unrelated operation.
+            if (currentUser?.id !== drainOwner) { chainAfterRun = false; return { ok: true, pending: true }; }
+            removeQueue(entry);
           } catch(e) {
-            console.error(`Queue drain error (attempt ${entry.attempts}):`, e, entry);
+            if (currentUser?.id !== drainOwner) return { ok: true, pending: true };
+            console.error(`Queue drain error (attempt ${entry.attempts}):`, e?.code || 'unknown');
             chainAfterRun = false;
 
             // Poison-pill: after MAX_QUEUE_ATTEMPTS, move this entry to the
             // dead-letter queue so it stops blocking everything behind it.
             // A write that never got an answer stays at the head and keeps
             // retrying; dropping it would lose it at the next pull.
-            if (entry.attempts >= MAX_QUEUE_ATTEMPTS && !isRetryableError(e)) {
-              const latest = loadQueue();
-              const skipped = latest.shift();
-              saveQueue(latest);
-              moveToDeadQueue(skipped, e);
+            const invalidPayload = ['PGRST102', '22021', '22P02'].includes(String(e?.code || ''));
+            if ((invalidPayload || entry.attempts >= MAX_QUEUE_ATTEMPTS) && !isRetryableError(e) && moveToDeadQueue(entry, e)) {
+              removeQueue(entry);
               deadQueueDirty = true;
-              console.warn('[open-loops] Moved poison-pill entry to dead queue:', skipped);
+              console.warn('[open-loops] Moved rejected operation to dead queue:', entry.opId);
               // Keep draining — the next entry might succeed.
               continue;
             }
 
             // Persist the bumped attempt counter so it survives a reload.
-            const latest = loadQueue();
-            if (latest[0] && latest[0].id === entry.id && latest[0].op === entry.op) {
-              latest[0] = entry;
-              saveQueue(latest);
-            }
+            if (loadQueue().some(item => item.opId === entry.opId)) putQueue(entry);
             setSyncStatus('error', 'Still saving');
             showSyncErrorBanner();
             scheduleRetry(entry.attempts);
@@ -10998,17 +11174,27 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       // must abort — otherwise we’d overwrite the new user’s data with the
       // previous user’s server rows.
       const pullForUser = currentUser;
-      if (!pullForUser) return;
+      if (!pullForUser || (pulling && pulling.id === pullForUser.id)) return;
+      const pullToken = { id: pullForUser.id };
       setSyncStatus('syncing', 'Syncing…');
-      pulling = true;
+      pulling = pullToken;
       try {
-        const { data: rows, error } = await db
-          .from('loops')
-          .select('*')
-          .is('deleted_at', null)
-          .order('position', { ascending: false });
-        if (currentUser !== pullForUser) return;   // user switched mid-pull
-        if (error) throw error;
+        const rows = [];
+        let cursor = null;
+        while (true) {
+          let query = db.from('loops').select('*').is('deleted_at', null).eq('user_id', pullForUser.id)
+            .order('id', { ascending: true }).limit(200);
+          if (cursor !== null) query = query.gt('id', cursor);
+          const { data: page, error } = await query;
+          if (currentUser !== pullForUser) return;
+          if (error) throw error;
+          if (!page || !page.length) break;
+          rows.push(...page);
+          const next = page[page.length - 1].id;
+          if (next === cursor) throw new Error('Loop pagination did not advance');
+          cursor = next;
+        }
+        rows.sort((a, b) => b.position - a.position || String(a.id).localeCompare(String(b.id)));
 
         if (!rows || !rows.length) {
           // Empty visible server. But don’t blindly re-seed — the server
@@ -11018,7 +11204,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           // this user’s data.
           const { count, error: countErr } = await db
             .from('loops')
-            .select('id', { count: 'exact', head: true });
+            .select('id', { count: 'exact', head: true }).eq('user_id', pullForUser.id);
           if (currentUser !== pullForUser) return; // user switched mid-pull
           if (countErr) throw countErr;
 
@@ -11028,10 +11214,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           if (serverTrulyEmpty && data.loops && data.loops.length) {
             const payload = data.loops.map(l => ({
               id:           l.id,
-              rawText:      l.rawText,
+              rawText:      truncateText(l.rawText),
               kind:         l.kind,
               status:       l.status,
-              promptAnswer: l.promptAnswer,
+              promptAnswer: truncateText(l.promptAnswer),
               position:     l.position,
               createdAt:    l.createdAt,
               completedAt:  l.completedAt || null,
@@ -11068,7 +11254,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           }
           setBoot('ready');
           settleSyncStatus();
-          return;
+          return true;
         }
 
         // Server has data — server is truth on pull. Replace local state.
@@ -11083,6 +11269,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         save();
         bootState === 'ready' ? renderMain() : setBoot('ready');
         settleSyncStatus();
+        return true;
       } catch(e) {
         if (currentUser !== pullForUser) return;   // ignore errors from a stale pull
         console.error('Pull error:', e);
@@ -11098,8 +11285,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           showSyncErrorBanner();
         }
       } finally {
-        pulling = false;
-        if (currentUser && currentUser === pullForUser && navigator.onLine && loadQueue().length) processQueue();
+        if (pulling === pullToken) {
+          pulling = false;
+          if (currentUser && currentUser === pullForUser && navigator.onLine && loadQueue().length) processQueue();
+        }
       }
     }
 
@@ -11173,6 +11362,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             }
 
             const mapped = rowToLoop(incoming);
+            const pending = [...keptDeadQueue(), ...loadQueue()].filter(entry => entry.id === mapped.id);
+            if (pending.length) {
+              // Keep local pending intent visible, not a competing remote snapshot.
+              // The full pull after reconnection will reconcile server state.
+              return;
+            }
             const idx = data.loops.findIndex(l => l.id === mapped.id);
             if (idx === -1) {
               // New row from another device — insert at top (matches createLoop).
@@ -11372,6 +11567,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         if (!currentUser) return { ok: true, pending: true };
         return await processQueue();
       },
+      queueSnapshot() { return loadQueue(); },
+      recoverySnapshot() { return { pending: loadQueue(), rejected: loadDeadQueue().filter(e => e.keep) }; },
 
       async retry() {
         if (!currentUser) return { ok: true, pending: true };
@@ -11379,10 +11576,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         requeueDead();
         try {
           const r = await processQueue();
-          if (!r.ok) return r;
-          await pullAll();
-          setupRealtime({ skipInitialPull: true });
-          return { ok: true };
+          if (!r.ok || r.pending) return { ...r, ok: false };
+          const pulled = await pullAll();
+          setupRealtime({ skipInitialPull: !!pulled });
+          if (!pulled) return { ok: false };
+          const status = settleSyncStatus();
+          return { ...status, ok: status.ok && !status.pending };
         } catch(e) {
           setSyncStatus('error', 'Still saving');
           return { ok: false, error: e };
@@ -11409,14 +11608,17 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       // server, delete_my_account), then forgets this account on this device.
       async deleteAccount() {
         if (!currentUser) return { ok: false };
+        const id = currentUser.id;
         const { error } = await db.rpc('delete_my_account');
         if (error) { console.error('Delete account failed:', error); return { ok: false, error }; }
-        const id = currentUser.id;
+        for (const [key, entry] of memoryOps) if (entry.ownerUserId === id) memoryOps.delete(key);
         try {
           Object.keys(localStorage).filter(k => k.endsWith(':' + id)).forEach(k => localStorage.removeItem(k));
         } catch (_) {}
-        forgetAccount();
-        await db.auth.signOut().catch(() => {});
+        if (!currentUser || currentUser.id === id) {
+          forgetAccount();
+          await db.auth.signOut().catch(() => {});
+        }
         return { ok: true, id };
       },
       isLoggedIn() { return !!currentUser; },
@@ -11545,19 +11747,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   Motion.init();
   BrandMascot.init();
 
-  // First frame: if this phone remembers who was signed in, show their saved
-  // loops right away instead of waiting for the sign-in check (which can wait
-  // on the network when the app sat closed for a while). Sync.init() confirms
-  // the session a moment later, and takes them down if nobody, or someone
-  // else, turns out to be signed in. Not when arriving from a sign-in link:
-  // that link may be for another account.
-  const remembered = hasSupabaseCfg() && !arrivedFromSignInLink() ? rememberedAccount() : null;
-  if (remembered) {
-    setLocalUser({ id: remembered });
-    load();
-    bootState = data.loops.length ? 'cached' : 'loading';
-    hideSplash();
-  }
+  // Wait for the local auth session to identify the account before painting
+  // its cached loops. The account-specific copy still appears before a server pull.
   renderAll(); // First paint
 
   // Kick off auth check. Sign-in is required because Supabase is the
@@ -11582,8 +11773,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   window.openLoopsDebug = {
     queue() {
       try {
-        const key = scopedKey(OFFLINE_QUEUE_KEY_BASE);
-        return key ? JSON.parse(localStorage.getItem(key) || '[]') : [];
+        return Sync.queueSnapshot ? Sync.queueSnapshot() : [];
       }
       catch(_) { return []; }
     },

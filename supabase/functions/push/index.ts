@@ -78,7 +78,7 @@ async function readToken(token: unknown, secret: string): Promise<Record<string,
   try { return JSON.parse(new TextDecoder().decode(unb64u(body))); } catch { return null; }
 }
 
-async function payloadFor(nudge: Nudge, sub: { user_id: string; tz: string }, cfg: Config) {
+async function payloadFor(nudge: Nudge, sub: { user_id: string; tz: string }, cfg: Config, loop?: Loop) {
   const payload: Record<string, unknown> = {
     title: nudge.title,
     body: nudge.body,
@@ -86,11 +86,11 @@ async function payloadFor(nudge: Nudge, sub: { user_id: string; tz: string }, cf
     tag: nudge.tag || 'open-loops-nudge',
     renotify: !!nudge.tag,
   };
-  if (nudge.loopId && nudge.actions) {
+  if (nudge.loopId && nudge.actions && loop?.updated_at) {
     payload.actions = nudge.actions;
     payload.actionUrl = ACTION_URL;
     payload.token = await signToken(
-      { u: sub.user_id, l: nudge.loopId, t: sub.tz, e: Math.floor(Date.now() / 1000) + TOKEN_DAYS * 86400 },
+      { u: sub.user_id, l: nudge.loopId, t: sub.tz, r: loop.updated_at, a: nudge.actions.map(a => a.action), e: Math.floor(Date.now() / 1000) + TOKEN_DAYS * 86400 },
       cfg.open_loops_action_secret,
     );
   }
@@ -109,6 +109,8 @@ type WakeDue = {
   hide_text?: boolean;
 };
 
+function retryablePush(status: number): boolean { return status === 408 || status === 429 || status >= 500; }
+
 async function run(req: Request, cfg: Config): Promise<Response> {
   if (!sameText(req.headers.get('x-cron-secret') || '', cfg.open_loops_cron_secret)) return json({ error: 'forbidden' }, 403);
   const [dailyRes, wakeRes] = await Promise.all([admin.rpc('push_due_subscriptions'), admin.rpc('push_due_wakeups')]);
@@ -119,20 +121,36 @@ async function run(req: Request, cfg: Config): Promise<Response> {
 
   const loopsByUser = new Map<string, Loop[]>();
   for (const userId of new Set([...daily, ...wakes].map(s => s.user_id))) {
-    const { data: rows, error } = await admin
-      .from('loops')
-      .select('id, raw_text, kind, status, prompt_answer, updated_at, completed_at, wake_at, details')
-      .eq('user_id', userId)
-      .is('deleted_at', null);
-    if (error) throw error;
-    loopsByUser.set(userId, (rows || []) as Loop[]);
+    const rows: Loop[] = [];
+    let cursor: string | null = null;
+    while (true) {
+      let query = admin.from('loops')
+        .select('id, raw_text, kind, status, prompt_answer, updated_at, completed_at, wake_at, details')
+        .eq('user_id', userId).is('deleted_at', null).order('id', { ascending: true }).limit(200);
+      if (cursor !== null) query = query.gt('id', cursor);
+      const { data: page, error } = await query;
+      if (error) throw error;
+      if (!page?.length) break;
+      rows.push(...page as Loop[]);
+      const next = page[page.length - 1].id;
+      if (next === cursor) throw new Error('Loop pagination did not advance');
+      cursor = next;
+    }
+    loopsByUser.set(userId, rows);
   }
 
   const results: { kind: string; status: number }[] = [];
   const recent = new Map<string, string[]>();
   const gone = new Set<string>();
   const send = async (sub: { endpoint: string; p256dh: string; auth: string; user_id: string; tz: string; recent_lines: string[] | null }, nudge: Nudge, opts: Parameters<typeof sendWebPush>[3]) => {
-    const r = await sendWebPush(sub, await payloadFor(nudge, sub, cfg), vapid(cfg), opts);
+    const loop = loopsByUser.get(sub.user_id)?.find(l => l.id === nudge.loopId);
+    let r;
+    try {
+      r = await sendWebPush(sub, await payloadFor(nudge, sub, cfg, loop), vapid(cfg), opts);
+    } catch (_) {
+      // One broken device must not stop the entire scheduled run.
+      r = { ok: false, gone: false, status: 503, detail: 'push network or encryption failure' };
+    }
     results.push({ kind: nudge.kind, status: r.status });
     if (r.gone) {
       gone.add(sub.endpoint);
@@ -141,7 +159,7 @@ async function run(req: Request, cfg: Config): Promise<Response> {
       const seen = recent.get(sub.endpoint) ?? sub.recent_lines ?? [];
       recent.set(sub.endpoint, [nudge.lineId, ...seen.filter(id => id !== nudge.lineId)].slice(0, 12));
     } else {
-      console.warn('push failed', r.status, r.detail);
+      console.warn('push failed', r.status); // do not log endpoint responses or user text
     }
     return r;
   };
@@ -157,19 +175,22 @@ async function run(req: Request, cfg: Config): Promise<Response> {
       .filter(l => (l.status === 'waiting' || l.status === 'active') && l.wake_at &&
         Date.parse(l.wake_at) > from && Date.parse(l.wake_at) <= to)
       .sort((a, b) => Date.parse(a.wake_at as string) - Date.parse(b.wake_at as string));
+    let retry = false;
     for (const l of woke.filter(isScheduleNudge)) {
       if (gone.has(sub.endpoint)) break;
       const ttl = scheduleNudgeTtl(l, now);
       const nudge = ttl >= 60 ? composeScheduleNudge({ recent_lines: recent.get(sub.endpoint) ?? sub.recent_lines, tz: sub.tz, hide_text: sub.hide_text }, l, now) : null;
-      if (nudge) await send(sub, nudge, { ttl, urgency: 'high' });
+      if (nudge) { const r = await send(sub, nudge, { ttl, urgency: 'high' }); retry ||= retryablePush(r.status); }
     }
     if (gone.has(sub.endpoint)) continue;
     const nudge = composeWake({ recent_lines: recent.get(sub.endpoint) ?? sub.recent_lines, hide_text: sub.hide_text }, woke.filter(l => !isScheduleNudge(l)), now);
-    if (nudge) await send(sub, nudge, { ttl: 3 * 3600, urgency: 'high' });
+    if (nudge) { const r = await send(sub, nudge, { ttl: 3 * 3600, urgency: 'high' }); retry ||= retryablePush(r.status); }
     if (gone.has(sub.endpoint)) continue;
-    const patch: Record<string, unknown> = { wake_checked_at: sub.checked_to };
+    // A transient failure keeps the window open for the next cron run.
+    // Successful siblings can repeat until a per-delivery ledger is added.
+    const patch: Record<string, unknown> = retry ? {} : { wake_checked_at: sub.checked_to };
     if (recent.has(sub.endpoint)) patch.recent_lines = recent.get(sub.endpoint);
-    await admin.from('push_subscriptions').update(patch).eq('endpoint', sub.endpoint);
+    if (Object.keys(patch).length) await admin.from('push_subscriptions').update(patch).eq('endpoint', sub.endpoint);
   }
 
   // The daily check-in: Sunday recap or a weekly "Still yours?".
@@ -179,7 +200,7 @@ async function run(req: Request, cfg: Config): Promise<Response> {
     const nudge = composeNudge({ ...sub, recent_lines: recent.get(sub.endpoint) ?? sub.recent_lines }, loopsByUser.get(sub.user_id) || [], new Date());
     if (nudge) {
       const r = await send(sub, nudge, { topic: 'nudge' });
-      if (r.gone) continue;
+      if (r.gone || retryablePush(r.status)) continue;
       if (r.ok && nudge.kind === 'stale') patch.last_stale_at = new Date().toISOString();
     }
     if (recent.has(sub.endpoint)) patch.recent_lines = recent.get(sub.endpoint);
@@ -211,11 +232,12 @@ async function test(req: Request, body: Record<string, unknown>, cfg: Config): P
 
 async function act(body: Record<string, unknown>, cfg: Config): Promise<Response> {
   const claims = await readToken(body.token, cfg.open_loops_action_secret);
-  if (!claims || Number(claims.e) < Date.now() / 1000) return json({ error: 'expired' }, 401);
+  if (!claims || !Number.isFinite(Number(claims.e)) || Number(claims.e) < Date.now() / 1000) return json({ error: 'expired' }, 401);
   const action = String(body.action || '');
   if (action !== 'done' && action !== 'tomorrow') return json({ error: 'unknown action' }, 400);
-  const { data, error } = await admin.rpc('push_apply_action', {
-    p_user: claims.u, p_loop: claims.l, p_action: action, p_tz: claims.t,
+  if (typeof claims.r !== 'string' || !Array.isArray(claims.a) || !claims.a.includes(action)) return json({ error: 'stale action; open app' }, 409);
+  const { data, error } = await admin.rpc('push_apply_action_if_current', {
+    p_user: claims.u, p_loop: claims.l, p_action: action, p_tz: claims.t, p_updated_at: claims.r,
   });
   if (error) throw error;
   return json({ ok: !!data });
