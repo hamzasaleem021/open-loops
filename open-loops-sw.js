@@ -1,5 +1,5 @@
 // Bump on every release, together with APP_VERSION in open-loops.html.
-const CACHE = 'open-loops-v30-shape-and-motion';
+const CACHE = 'open-loops-v31-trust-preview-2';
 
 const NETWORK_FIRST = [
   './open-loops.html',
@@ -15,14 +15,9 @@ const CACHE_FIRST = [
 ];
 
 const ASSETS = [...NETWORK_FIRST, ...CACHE_FIRST];
+const PUBLIC_AUDIO = ['why-voice-1.mp3', 'why-voice-2.mp3', 'why-voice-3.mp3', 'why-voice-4.mp3', 'why-voice-5.mp3'].map(name => './' + name);
 
-const EXTERNAL_HOSTS = [
-  'supabase.co',
-  'jsdelivr.net',
-  'fonts.googleapis',
-  'fonts.gstatic',
-  'accounts.google'
-];
+const EXTERNAL_HOSTS = new Set(['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com']);
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -37,7 +32,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('open-loops-') && key !== CACHE).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -60,23 +55,26 @@ function fresh(request) {
 
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
+  const key = new URL(request.url);
+  key.search = ''; key.hash = '';
   try {
     const response = await fetch(fresh(request));
     if (response && response.ok && response.type === 'basic') {
-      await cache.put(request, response.clone());
+      await cache.put(key.href, response.clone());
     }
     return response;
   } catch (_) {
-    return await caches.match(request) || await caches.match('./open-loops.html');
+    const cached = await cache.match(key.href);
+    return cached || new Response('Offline', { status: 503 });
   }
 }
 
 async function cacheFirst(request) {
-  const cached = await caches.match(request);
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
   if (response && response.ok && response.type === 'basic') {
-    const cache = await caches.open(CACHE);
     await cache.put(request, response.clone());
   }
   return response;
@@ -86,12 +84,12 @@ async function externalNetworkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
     const response = await fetch(request);
-    if (response && (response.ok || response.type === 'opaque' || response.type === 'cors')) {
+    if (response && (response.ok || response.type === 'opaque')) {
       await cache.put(request, response.clone());
     }
     return response;
   } catch (_) {
-    return await caches.match(request) || new Response('Offline', { status: 503 });
+    return await cache.match(request) || new Response('Offline', { status: 503 });
   }
 }
 
@@ -103,7 +101,12 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(event.request.url);
 
-  if (EXTERNAL_HOSTS.some(host => url.hostname.includes(host))) {
+  // Only explicitly public static assets may use Cache Storage.
+  if (event.request.headers.has('authorization') || event.request.headers.has('apikey') || url.hostname === 'supabase.co' || url.hostname.endsWith('.supabase.co')) {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
+  if (EXTERNAL_HOSTS.has(url.hostname) && url.protocol === 'https:') {
     event.respondWith(externalNetworkFirst(event.request));
     return;
   }
@@ -113,9 +116,11 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  event.respondWith(
-    cacheFirst(event.request).catch(() => caches.match('./open-loops.html'))
-  );
+  if (url.origin === location.origin && pathMatches(event.request, [...CACHE_FIRST, ...PUBLIC_AUDIO])) {
+    event.respondWith(cacheFirst(event.request).catch(() => new Response('Offline', { status: 503 })));
+    return;
+  }
+  event.respondWith(fetch(event.request));
 });
 
 // ── NUDGES (web push) ──

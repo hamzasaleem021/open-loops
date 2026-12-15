@@ -92,12 +92,26 @@ export type PushTarget = { endpoint: string; p256dh: string; auth: string };
 export type Vapid = { subject: string; publicKey: string; privateKey: string };
 export type PushResult = { ok: boolean; status: number; gone: boolean; detail: string };
 
+// Only browser push endpoints, never an arbitrary subscriber-supplied URL.
+export function allowedPushEndpoint(endpoint: string): boolean {
+  try {
+    const u = new URL(endpoint);
+    if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash) return false;
+    const h = u.hostname;
+    return h === 'fcm.googleapis.com' || h === 'android.googleapis.com' ||
+      h === 'push.services.mozilla.com' || h.endsWith('.push.services.mozilla.com') ||
+      h === 'push.apple.com' || h.endsWith('.push.apple.com') ||
+      h.endsWith('.notify.windows.com') || h.endsWith('.wns.windows.com');
+  } catch (_) { return false; }
+}
+
 export async function sendWebPush(
   target: PushTarget,
   payload: unknown,
   vapid: Vapid,
   opts: { ttl?: number; urgency?: 'very-low' | 'low' | 'normal' | 'high'; topic?: string; fetchImpl?: typeof fetch } = {},
 ): Promise<PushResult> {
+  if (!allowedPushEndpoint(target.endpoint)) return { ok: false, status: 400, gone: false, detail: 'unsupported push endpoint' };
   const body = await encryptPayload(target.p256dh, target.auth, enc.encode(JSON.stringify(payload)));
   const headers: Record<string, string> = {
     'Content-Type': 'application/octet-stream',
@@ -109,7 +123,7 @@ export async function sendWebPush(
   // A newer message with the same topic replaces one still waiting on an
   // offline phone, so it never wakes up to a pile of old nudges.
   if (opts.topic) headers.Topic = opts.topic;
-  const res = await (opts.fetchImpl || fetch)(target.endpoint, { method: 'POST', headers, body });
+  const res = await (opts.fetchImpl || fetch)(target.endpoint, { method: 'POST', headers, body, redirect: 'error', signal: AbortSignal.timeout(10000) });
   const detail = res.ok ? '' : (await res.text().catch(() => '')).slice(0, 200);
   return { ok: res.ok, status: res.status, gone: res.status === 404 || res.status === 410, detail };
 }

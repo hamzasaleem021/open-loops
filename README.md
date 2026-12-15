@@ -1,5 +1,7 @@
 # Open Loops
 
+> **v31 Trust Update — staging preview 2.** See [verification results and remaining release gates](docs/v31-verification.md) and [implementation notes, staging and rollback instructions](docs/v31-trust-preview.md). This preview is not approved for production deployment.
+
 **A calm place for unfinished things.**
 
 Open Loops is a small PWA for getting unfinished thoughts out of your head, shaping them, and keeping only a few active commitments in view. It is intentionally simple: capture a loop, define what kind of attention it needs, park it if it is not for now, and close it when it is done or released.

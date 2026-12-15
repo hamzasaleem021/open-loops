@@ -1,5 +1,7 @@
 # How loops behave
 
+> **v31 preview:** The core lifecycle below is unchanged. The [Trust Update notes](v31-trust-preview.md) describe revised date-reading rules, per-operation offline queue storage, account-first loading, and revision-bound notification actions. Those notes supersede v30 implementation details where they differ.
+
 A map of every rule a loop follows: where it lives, how it moves, what each kind does, which times it carries, and when it nudges. Use it to check how something is meant to work before changing it.
 
 The code is the source of truth. Each section names the function or SQL that enforces the rule, so you can search for it; line numbers drift, names don't. Rules marked **v27**, **v28** or **v29** arrived in that version.
@@ -294,3 +296,10 @@ Every change is saved on the phone first, queued, and sent to Supabase. A full p
 - **Every release:** bump `CACHE` in `open-loops-sw.js` and `APP_VERSION` in `open-loops.html` together.
 - **Deploy order:** usually SQL first, then the `push` function, then the app. A release's upgrade note in the README says when it differs (version 28 deploys the function first).
 - **Return columns of an SQL function** can't change with `create or replace`; drop it first (version 29 does this for `push_due_wakeups()` and `push_due_subscriptions()`).
+
+### Preview 2 verification rules
+
+- The report replay preserves the original expectations; an ambiguous date may deliberately have no offer. Unsupported repeat intervals must not be silently converted to daily or weekly repeats.
+- Retry only reports success once the full pull completes and no pending/rejected changes remain. Settings → Your data → Download unsynced changes exports both queues; this does not clear or reimport them.
+- Calendar exports fold by UTF-8 byte length at code-point boundaries.
+- See [verification and unresolved release gates](v31-verification.md).

@@ -109,8 +109,12 @@ const DAY = 86400000;
 const STALE_DAYS = 21;
 
 export function short(text: string, max = 48): string {
-  const s = String(text || '').replace(/\s+/g, ' ').trim();
-  return s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s;
+  const s = String(text || '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '\uFFFD').replace(/\s+/g, ' ').trim();
+  if (s.length <= max) return s;
+  let out = '';
+  const segments = typeof Intl.Segmenter === 'function' ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), x => x.segment) : Array.from(s);
+  for (const segment of segments) { if (out.length + segment.length > max - 1) break; out += segment; }
+  return out.trimEnd() + '…';
 }
 
 function fill(line: Line, vars: Record<string, string | number>): Line {
@@ -131,16 +135,22 @@ export function pickLine(lines: Line[], recent: string[], seed: number): Line {
 // "Ask Sam to…/for…/about…", or a note that is just the name. The note
 // first, then the loop's own text ("Ask Bilal for the contract").
 const ASK_OPENERS = /^(can|could|would|will|should|might|did|does|do|is|are|was|were|has|have|had|please|when|what|where|who|how|any|just|quick)\b/i;
+function validAskName(name: string): boolean {
+  return !!name && !/\d/.test(name) && !/^(?:re|note|urgent|todo|fyi|important)$/i.test(name.trim());
+}
 function whoIn(text: string | null | undefined, nameAlone: boolean): string {
   const s = String(text || '').trim();
+  const label = /^(?:re|note|urgent|todo|fyi|important):\s+(.+)$/i.exec(s);
+  if (label) { const nested = whoIn(label[1], false); if (nested) return nested; }
   let m = /^([^:\n]{1,40}?)\s*(?::|\s[—–-]\s)\s*([\s\S]+)$/.exec(s);
-  if (m && m[2].trim() && m[1].trim().split(/\s+/).length <= 4) return m[1].trim();
+  if (m && m[2].trim() && m[1].trim().split(/\s+/).length <= 4 && validAskName(m[1].trim())) return m[1].trim();
   m = /^([^\s,:\d][^,:\n\d]{0,30}?),\s+([\s\S]+)$/.exec(s);
-  if (m && m[1].trim().split(/\s+/).length <= 3 && ASK_OPENERS.test(m[2])) return m[1].trim();
-  m = /^(?:ask|check with|ping|text|email|message)\s+(\S+(?:\s+[A-Z]\S*)?)\s+(?:if|whether|to|for|about)\s+/i.exec(s);
-  if (m) return m[1].replace(/[,.]$/, '');
+  if (m && m[1].trim().split(/\s+/).length <= 3 && validAskName(m[1].trim()) && ASK_OPENERS.test(m[2])) return m[1].trim();
+  m = /^(?:ask|check with|ping|text|email|message)\s+(.{1,40}?)\s+(?:if|whether|to|for|about)\s+/i.exec(s);
+  if (m) { const name = m[1].replace(/\s+\([^()]{1,20}\)$/, '').replace(/[,.]$/, ''); return validAskName(name) && name.split(/\s+/).length <= 4 ? name : ''; }
   const words = s.split(/\s+/);
-  if (nameAlone && s && /^[\p{L}'’.-]+(?:\s+[\p{L}'’.-]+){0,2}$/u.test(s) &&
+  if (nameAlone && s && validAskName(s) && /^(?:the|my|our)\s+(?:agent|manager|landlord|team|bank|doctor|lawyer|accountant)$/i.test(s)) return s;
+  if (nameAlone && s && validAskName(s) && !/^(?:the|my|our)\s/i.test(s) && /^[\p{L}'’.-]+(?:\s+[\p{L}'’.-]+){0,2}$/u.test(s) &&
       (words.length === 1 || words.every(w => /^\p{Lu}/u.test(w)))) return s;
   return '';
 }

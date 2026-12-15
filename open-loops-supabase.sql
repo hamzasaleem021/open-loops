@@ -408,6 +408,25 @@ begin
 end;
 $$;
 
+-- v31 preview: compare the signed notification revision under a row lock.
+-- Old tokens without a revision open the app instead of mutating a loop.
+create or replace function public.push_apply_action_if_current(
+  p_user uuid, p_loop text, p_action text, p_tz text, p_updated_at timestamptz
+) returns boolean
+language plpgsql set search_path = '' as $$
+begin
+  if p_updated_at is null then return false; end if;
+  perform 1 from public.loops
+    where id = p_loop and user_id = p_user and deleted_at is null
+      and status <> 'released' and updated_at = p_updated_at
+    for update;
+  if not found then return false; end if;
+  return public.push_apply_action(p_user, p_loop, p_action, p_tz);
+end;
+$$;
+revoke all on function public.push_apply_action_if_current(uuid, text, text, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.push_apply_action_if_current(uuid, text, text, text, timestamptz) to service_role;
+
 -- The sender's keys, read from Vault (see README → Nudges).
 create or replace function public.push_config()
 returns jsonb
