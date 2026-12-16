@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -749,7 +749,12 @@ a { color: inherit; text-decoration: none; }
 /* ── OVERLAY ── */
 .overlay-root {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  top: var(--sheet-top, 0px);
+  height: 100vh;
+  height: var(--sheet-height, 100dvh);
+  container: sheets / size;
+  transition-property: none;
   z-index: 50;
   pointer-events: none;
 }
@@ -1201,6 +1206,8 @@ a { color: inherit; text-decoration: none; }
   white-space: nowrap;
 }
 .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.has-action { width:max-content; }
+.toast:not(.visible) .toast-action { visibility:hidden; }
 .toast.has-action.visible { pointer-events: auto; }
 .toast-action {
   margin-left: 10px;
@@ -2195,11 +2202,27 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .overlay-close:active, .choice-chip:active, .toast-action:active { transform: scale(.94); }
 
 /* ── CAPTURE ── */
-.capture-input { min-height: 64px; resize: none; overflow: hidden; }
-.capture-added { color: var(--text); font-weight: 600; }
-.capture-kinds { margin-top: 18px; display: grid; gap: 10px; }
-.capture-kinds-label { font-size: 13px; font-weight: 600; color: var(--text-2); }
-.capture-kinds-label span { font-weight: 500; color: var(--text-3); margin-left: 4px; }
+.capture-card { display:flex; flex-direction:column; overflow:hidden; }
+.capture-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; margin:-4px; padding:4px; }
+.capture-input { display:block; min-height:64px; max-height:clamp(76px,30cqh,220px); resize:none; overflow-y:auto; }
+.capture-card .overlay-title { margin-bottom:16px; }
+.capture-card .overlay-actions { flex:none; margin-top:12px; }
+.capture-card .btn-primary { width:100%; }
+.capture-when:not(:empty) { margin:12px 0 0; }
+.capture-card .char-counter { display:none; }
+.capture-card .char-counter:is(.near-limit,.at-limit) { display:block; margin-top:6px; text-align:right; }
+.capture-kinds { margin-top:6px; }
+.capture-kinds summary {
+  cursor:pointer; display:flex; align-items:center; gap:7px; min-height:44px;
+  color:var(--text-2); font-size:14px; font-weight:600; list-style:none;
+}
+.capture-kinds summary::-webkit-details-marker { display:none; }
+.capture-kinds summary .glyph { width:16px; height:16px; }
+.capture-kinds[open] summary .glyph { transform:rotate(45deg); }
+.capture-kinds summary:focus-visible { outline:2px solid var(--strong); outline-offset:1px; border-radius:6px; }
+.capture-kinds summary small { color:var(--text-3); font-weight:400; font-size:13px; }
+.capture-kinds:not([open]) .kind-picks { display:none; }
+.capture-kinds[open] .kind-picks { padding:3px 2px; }
 .kind-picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .kind-pick {
   display: inline-flex; align-items: center; gap: 7px;
@@ -2805,7 +2828,7 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 [data-tab="now"] { --tint:#d5eee2; --tone:#175647; }
 [data-tab="later"] { --tint:#eae3ff; --tone:#56408e; }
 [data-tab="inbox"] { --tint:#ffe2cc; --tone:#984415; }
-[data-tab="done"] { --tint:#f9ebbf; --tone:#735311; }
+[data-tab="done"] { --tint:#dcecff; --tone:#265888; }
 .list-link[aria-current] { background:var(--tint); color:var(--tone); font-weight:650; }
 .list-count { font-size:13px; margin-left:auto; font-variant-numeric:tabular-nums; }
 .list-link[aria-current] .list-count:not(:empty) { background:#ffffff99; border-radius:8px; min-width:24px; padding:3px 6px; }
@@ -2858,6 +2881,29 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 }
 .loop-scene { flex:none; display:grid; width:170px; color:var(--tone); pointer-events:none; }
 .loop-scene > svg { display:block; grid-area:1 / 1; width:100%; height:auto; }
+.list-accent { width:76px; height:auto; }
+.tab-panel > .empty-state {
+  background:linear-gradient(165deg, color-mix(in srgb,var(--tint) 88%,white), color-mix(in srgb,var(--tint) 50%,var(--bg)));
+  padding:24px 20px 34px;
+}
+.tab-panel > .empty-state strong { color:var(--tone); }
+.tab-panel > .empty-state .btn-ghost { background:#ffffffad; color:var(--tone); }
+.empty-scene { display:grid; width:min(100%,210px); margin:0 auto 14px; }
+.empty-scene > svg, .empty-state .empty-scene > .mascot { grid-area:1/1; width:100%; height:auto; margin:0; }
+.empty-scene .mascot-z { fill:var(--tone); }
+@media (max-height:650px) and (max-width:767px) {
+  .tab-panel > .empty-state { padding:14px 16px 20px; }
+  .empty-scene { width:135px; margin-bottom:6px; }
+  .empty-state strong { font-size:23px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .empty-scene .mascot-awake .mascot-body { animation:mascot-bob 2.6s ease-in-out infinite; }
+  .empty-scene .mascot-sleepy .mascot-body { transform-origin:150px 184px; animation:rest 5s ease-in-out infinite; }
+  .empty-scene .mascot-curious { animation:peek 4s ease-in-out infinite; }
+  .empty-scene .mascot-proud { animation:mascot-hop .65s ease-out; }
+}
+@keyframes rest { 50% { transform:scale(1.02,.96) rotate(-3deg); } }
+@keyframes peek { 50% { transform:translateY(-4px) rotate(5deg); } }
 .loop-stack { gap:12px; }
 .row-tags { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .loop-card .loop-title { display:block; margin:8px 0 0; padding:0; max-width:100%; font-size:18px; font-weight:600; color:inherit; text-align:start; cursor:text; overflow-wrap:anywhere; }
@@ -2935,8 +2981,8 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 .capture-card .overlay-title { font-weight:600; letter-spacing:-.04em; }
 .overlay-close { width:40px; height:40px; }
 .overlay-actions .btn { height:auto; min-height:44px; padding-block:10px; white-space:normal; }
-.overlay-card { max-height:calc(100dvh - 34px); }
-.search-card { align-self:flex-start; margin-top:clamp(0px,10vh,100px); max-height:calc(85dvh - 40px); }
+.overlay-card { max-height:100%; }
+.search-card { align-self:flex-start; margin-top:min(10cqh,100px); max-height:calc(100% - min(10cqh,100px)); }
 #search-title { margin:0; font-size:25px; letter-spacing:-.035em; }
 #loop-search { display:block; padding:14px; background:var(--surface); border-radius:14px; border:1px solid var(--text-3); color:var(--text); width:100%; font-size:16px; }
 #loop-search:focus { outline:2px solid var(--strong); }
@@ -2987,14 +3033,12 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
   .sign-in { gap:20px; }
 }
 @media (max-width:767px) {
-  .overlay-card { max-height:calc(100dvh - 14px - env(safe-area-inset-top)); }
+  .overlay-panel { padding-top:calc(12px + env(safe-area-inset-top)); }
+  .overlay-card { max-height:100%; }
   .search-card { align-self:flex-end; margin:0; width:100%; }
-  .capture-card { padding-top:14px; padding-bottom:0; scroll-padding-bottom:88px; }
-  .capture-card .overlay-actions { position:sticky; bottom:0; background:var(--bg); margin-top:12px; border-top:1px solid var(--border); padding:12px 0 calc(14px + env(safe-area-inset-bottom)); flex-wrap:nowrap; }
-  .capture-card .overlay-actions .btn-primary { flex:1; }
-  .capture-card .overlay-header { margin-bottom:12px; }
+  .capture-card { padding-block:14px calc(14px + env(safe-area-inset-bottom)); }
+  .capture-card .overlay-header { margin-bottom:8px; }
   .capture-card .overlay-title { font-size:26px; }
-  .capture-card .overlay-subtitle { margin-bottom:14px; }
   .sign-in { flex-direction:column; justify-content:safe center; padding:24px; gap:12px; }
   .sign-in-art { width:min(245px,34vh); flex:none; aspect-ratio:1.36; }
   .sign-in .auth-gate-card { text-align:center; padding:4px 0; }
@@ -3061,17 +3105,12 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
   .onboarding-overlay { padding:12px; }
   .onboarding-card { padding:20px; }
   .capture-card .overlay-header { margin-bottom:5px; }
-  .capture-card .overlay-subtitle { margin:4px 0 10px; font-size:14px; }
   .capture-card .capture-input { padding:10px 12px; }
   .capture-when { gap:4px; margin-bottom:8px; }
-  .capture-kinds { margin-top:10px; gap:6px; }
   .kind-picks { gap:6px; }
   .kind-pick[class] { padding-inline:9px; }
 }
 @media (max-height:620px) and (max-width:767px) {
-  .capture-card .overlay-subtitle { display:none; }
-  .capture-card .overlay-title { margin-bottom:12px; font-size:23px; }
-  .capture-card .overlay-actions { margin-top:8px; padding-top:8px; }
   .sign-in-art { display:none; }
   .sign-in { padding-block:16px; }
 }
@@ -3080,6 +3119,22 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
   .loop-card { animation:none !important; }
 }
 
+/* Keep the action outside the scrollable area even on short keyboards. */
+@container sheets (max-height: 480px) {
+  .capture-card { padding-block:10px calc(10px + env(safe-area-inset-bottom)); }
+  .capture-card .overlay-header { margin-bottom:0; }
+  .capture-card .overlay-title { margin-bottom:10px; font-size:23px; }
+  .capture-card .overlay-actions { margin-top:8px; }
+  .capture-card .capture-input { padding:9px 12px; }
+  .capture-when:not(:empty) { margin:8px 0 0; }
+}
+@container sheets (max-height: 330px) {
+  .overlay-panel { padding-block:max(4px,env(safe-area-inset-top)) 0; }
+  .capture-card { padding-block:6px; }
+  .capture-card .overlay-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .capture-card .capture-input { min-height:48px; max-height:64px; }
+  .capture-kinds { margin-top:0; }
+}
 </style>
 </head>
 <body>
@@ -3184,7 +3239,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: 32.1, date: '16 Dec 2026' };
+  const APP_VERSION = { number: 32.2, date: '16 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -6165,6 +6220,42 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Illustration uses the same clay character as the brand. The small
   // orbiting pieces give the character a different setting in each list.
+  function listAccent(tab) {
+    const drawing = {
+      later: '<path d="M17 29h52a9 9 0 0 0-9-12h-2A14 14 0 0 0 31 15a10 10 0 0 0-14 14" fill="#d5c7ff"/><path d="M66 3v10m-5-5h10M8 10v6m-3-3h6" stroke="#9879d9" stroke-width="3" stroke-linecap="round"/>',
+      inbox: '<path d="M2 28Q22 2 35 18T21 25Q21 12 50 16" fill="none" stroke="#c97443" stroke-width="2" stroke-dasharray="3 5"/><path d="m46 13 32-9-18 26-1-12z" fill="#f5a46d"/><path d="m59 18 19-14-24 12" fill="#ffdabd"/>',
+      done: '<g fill="none" stroke-width="6" stroke-linecap="round"><path d="M6 25l9-9m17-4-3-8" stroke="#86b6e9"/><path d="M28 27l8-3m31-2 6 5" stroke="#ffbd7b"/><path d="m45 15 5 5L63 5" stroke="#4c94bf"/></g>'
+    };
+    return `<svg class="list-accent" viewBox="0 0 80 34" aria-hidden="true">${drawing[tab]}</svg>`;
+  }
+
+  function emptyScene(mood) {
+    const setting = {
+      awake: `<g fill="none" stroke="#78c3a6">
+          <circle cx="150" cy="109" r="92" stroke-dasharray="52 14 2 12" stroke-width="2" opacity=".55"/>
+          <circle cx="150" cy="109" r="106" stroke-width="1.5" opacity=".33"/>
+          <path d="M37 89 12 84m32-15L26 56m232 71 25 7m-32 10 17 15" stroke-width="7" stroke-linecap="round"/>
+        </g>
+        <g filter="url(#ol-clay-sm)"><circle cx="225" cy="32" r="10" fill="#57c696"/><circle cx="69" cy="159" r="9" fill="#ffd071"/></g>`,
+      sleepy: `<path fill="#ad93ea" filter="url(#ol-clay-sm)" d="M54 26a26 26 0 1 0 29 34 28 28 0 0 1-29-34"/>
+        <g fill="#fff" opacity=".85"><path d="M8 163a13 13 0 0 1 14-17 23 23 0 0 1 45-4 16 16 0 0 1 17 21Z"/>
+        <path d="M216 177a13 13 0 0 1 14-15 19 19 0 0 1 37-4 15 15 0 0 1 23 19Z"/></g>
+        <path fill="#9876db" d="m269 69 4 10 9 3-9 4-4 10-4-10-10-4 10-3ZM16 90l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/>`,
+      curious: `<path d="M13 165q39-4 42-34c3-23-36-16-23 7q17 22 38-7m146-63q30-4 39-28" fill="none" stroke="#d78a58" stroke-dasharray="4 7" stroke-linecap="round" stroke-width="3"/>
+        <g transform="rotate(-19 42 62)"><rect x="12" y="42" width="60" height="44" rx="8" fill="#fffcf2" stroke="#f6b280" stroke-width="3"/><path d="m15 48 27 21 27-21" fill="none" stroke="#eb9967" stroke-width="4"/></g>
+        <g filter="url(#ol-clay-sm)"><circle cx="257" cy="32" r="12" fill="#f7bf56"/><circle cx="264" cy="151" r="9" fill="#8cdbbc"/></g>`,
+      proud: `<g fill="none" stroke-width="9" stroke-linecap="round">
+        <path d="m30 124 16-8m224-23 12-14M102 18l7 6" stroke="#e99a65"/>
+        <path d="m52 168 13-12m180-2 15 10m-60-138 7-13" stroke="#679fd9"/>
+        <path d="m35 79-12-9m223 48 19 5" stroke="#71c6ad"/>
+        <path d="m130 113 14 14 27-30" stroke="#4488bc" stroke-width="12"/></g>`
+    };
+    return `<div class="empty-scene" aria-hidden="true">
+      <svg viewBox="0 0 300 220">${setting[mood]}</svg>
+      ${mascotSvg(mood,{ width:300, faceScale:1.22 })}
+    </div>`;
+  }
+
   function loopScene(mood) {
     const accent = {
       sleepy: '<path d="M42 30a17 17 0 1 0 20 21A17 17 0 0 1 42 30" fill="#b8a4ed"/>',
@@ -6347,15 +6438,15 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     html += `<header class="page-head" data-tab="${tabKey}">
       <div class="page-lead">
         ${tabKey === 'now' ? `<div class="today">${esc(today)}</div>` : ''}
-        <h1 class="page-title">${tabKey === 'now' ? '' : glyph(tabKey)}${TAB_LABEL[list.status]}</h1>
+        <h1 class="page-title">${glyph(tabKey)}${TAB_LABEL[list.status]}</h1>
         ${tabKey !== 'now' && hasRows ? `<p class="page-sub">${list.sub}</p>` : ''}
         ${tabKey === 'done' ? meter : ''}
       </div>
-      ${tabKey === 'now' ? meter : hasRows ? loopScene(list.mood) : ''}
+      ${tabKey === 'now' ? meter : hasRows ? loopScene(list.mood) : listAccent(tabKey)}
     </header>`;
 
     if (tabKey === 'now') {
-      html += `<div class="tab-panel active" id="tab-now">`;
+      html += `<div class="tab-panel active" id="tab-now" data-tab="now">`;
       const sweepNow = sweepBannerItems();
       if (sweepNow.length) html += sweepBannerHtml(sweepNow);
       // Defer the focus-cap toast until it can no longer cover Sweep actions.
@@ -6372,9 +6463,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         html += `<div class="empty-state cleared">${mascotSvg('proud', { width: 210, className: Combo.fresh() ? 'mascot-sealing' : '', label: 'The mascot, proud, closed into a ring' })}<strong>Active is clear.</strong>${n} loops closed this session.${sharePromptHtml()}</div>`;
       } else if (inbox.length) {
         // Unsorted captures are still open loops, so the head isn’t clear.
-        html += `<div class="empty-state">${mascotSvg('calm', { width: 190 })}<strong>Nothing active yet</strong>${inbox.length} in Inbox. Pick one to work on.<div><button class="btn btn-ghost" type="button" data-action="set-tab" data-tab="inbox">Open Inbox</button></div></div>`;
+        html += `<div class="empty-state">${emptyScene(list.mood)}<strong>Nothing active yet</strong>${inbox.length} in Inbox. Pick one to work on.<div><button class="btn btn-ghost" type="button" data-action="set-tab" data-tab="inbox">Open Inbox</button></div></div>`;
       } else {
-        html += `<div class="empty-state">${mascotSvg('calm', { width: 190 })}<strong>Nothing active yet</strong>Capture a thought to get started.<div><button class="btn btn-primary" data-action="open-capture">Capture a loop</button></div></div>`;
+        html += `<div class="empty-state">${emptyScene(list.mood)}<strong>Nothing active yet</strong>Capture a thought to get started.<div><button class="btn btn-primary" data-action="open-capture">Capture a loop</button></div></div>`;
       }
       html += `</div>`;
     }
@@ -6391,14 +6482,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         done: ['Nothing closed yet', 'Finish a loop or let it go. You can always reopen it here.'],
         inbox: ['Inbox clear', 'Capture a thought now and choose its next step later.']
       }[tabKey];
-      html += `<div class="tab-panel active" id="tab-${tabKey}">`;
+      html += `<div class="tab-panel active" id="tab-${tabKey}" data-tab="${tabKey}">`;
       if (rows.length) {
         html += `<div class="loop-stack">${rows.slice(0,limit).map((loop,i) => cardHtml(loop,i)).join('')}</div>`;
         if (rows.length > limit) html += `<button class="show-more" data-action="older-loops">Show older loops (${rows.length - limit} left)</button>`;
       } else if (!known) {
         html += notKnownYetHtml();
       } else {
-        html += `<div class="empty-state">${mascotSvg(list.mood,{ width: 190 })}<strong>${blank[0]}</strong>${blank[1]}
+        html += `<div class="empty-state">${emptyScene(list.mood)}<strong>${blank[0]}</strong>${blank[1]}
           <div>${tabKey === 'inbox' ? '<button class="btn btn-primary" data-action="open-capture">Capture a loop</button>' : '<button class="btn btn-ghost" data-action="set-tab" data-tab="now">Go to Active</button>'}</div></div>`;
       }
       html += '</div>';
@@ -6408,12 +6499,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
   // ── CAPTURE ──
   // Capture is only about getting it out of your head. Kind is optional.
-  // Enter adds and keeps the sheet open for the next one (brain-dump mode).
+  // Plain Enter is a newline. Saving always uses the visible primary action.
   function renderCapture(ov) {
     if (!ov) return '';
     const closeBtn = `<button class="overlay-close" data-action="close-overlay" title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><line x1="4" y1="4" x2="12" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12" y1="4" x2="4" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`;
     const len = (ov.rawText || '').length;
-    const added = ov.added || 0;
     const chips = ['do','decide','ask','schedule','let_go'].map(k => `
       <button type="button" class="kind-pick ${k}${ov.kind === k ? ' on' : ''}" data-action="pick-raw-kind" data-kind="${k}" aria-pressed="${ov.kind === k}">${glyph(k)}${kindMeta[k].label}</button>`).join('');
     const hasText = !!(ov.rawText || '').trim();
@@ -6423,20 +6513,17 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           <div class="overlay-meta"><div class="overlay-eyebrow">${glyph('plus')} Capture</div></div>
           ${closeBtn}
         </div>
-        <h2 class="overlay-title" id="capture-title">What’s on your mind?</h2>
-        <p class="overlay-subtitle">Save a thought now. Choose the next step later.</p>
-        <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="e.g. Call the bank tomorrow at 3pm" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-hint" enterkeyhint="next">${esc(ov.rawText)}</textarea>
-        <div class="input-hint-row">
-          <p class="input-hint" id="capture-hint">${added ? `<b class="capture-added">${added} added.</b> ` : ''}Press Enter to save and add another.</p>
+        <div class="capture-body">
+          <h2 class="overlay-title" id="capture-title">What’s on your mind?</h2>
+          <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="e.g. Call the bank tomorrow at 3pm" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-counter" enterkeyhint="enter">${esc(ov.rawText)}</textarea>
           <span class="char-counter" id="capture-counter">${len}/${MAX_LOOP_TEXT_LEN}</span>
-        </div>
-        <div class="capture-when" id="capture-when" aria-live="polite">${captureWhenHtml(ov)}</div>
-        <div class="capture-kinds">
-          <div class="capture-kinds-label">Loop kind <span>(optional)</span></div>
-          <div class="kind-picks" role="group" aria-label="Kind (optional)">${chips}</div>
+          <div class="capture-when" id="capture-when" aria-live="polite">${captureWhenHtml(ov)}</div>
+          <details class="capture-kinds" ${ov.kind ? 'open' : ''}>
+            <summary>${glyph('plus')}<span>${ov.kind ? kindMeta[ov.kind].label : 'Add loop kind'}</span><small>${ov.kind ? 'Change' : '(optional)'}</small></summary>
+            <div class="kind-picks" role="group" aria-label="Kind (optional)">${chips}</div>
+          </details>
         </div>
         <div class="overlay-actions">
-          <button class="btn btn-ghost" data-action="close-overlay">${added ? 'Done' : 'Cancel'}</button>
           <button class="btn btn-primary" data-action="save-raw-loop" ${hasText ? '' : 'disabled'}>${esc(captureSaveLabel(ov))}</button>
         </div>
       </div>`;
@@ -8233,30 +8320,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       BrandMascot.react('curious', 1600);
     }
 
-    // Brain-dump capture: a pellet leaves the text box for the Inbox tab.
-    function pelletToInbox(kind, tab = 'inbox') {
-      const src = document.getElementById('capture-input');
-      const target = tabTarget(tab);
-      if (!src || reduced()) { captured(); return; }
-      const r = src.getBoundingClientRect();
-      const S = 22;
-      const x0 = r.left + 28, y0 = r.top + 22;
-      let x1, y1;
-      if (target) { const tr = target.getBoundingClientRect(); x1 = tr.left + tr.width / 2 - S / 2; y1 = tr.top + tr.height / 2 - S / 2; }
-      else { x1 = x0; y1 = y0 - 120; }
-      const t = token(kindColor(kind), S);
-      place(t, 0, 0, S, S);
-      const kf = arc(x0, y0, x1, y1, 90, 12, (p, x, y) => ({
-        transform: `translate(${x}px, ${y}px) scale(${p < 0.15 ? 0.3 + p * 4.6 : 1 - 0.35 * p})`,
-        opacity: target ? 1 : 1 - p
-      }));
-      t.animate(kf, { duration: 560, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' }).onfinish = () => {
-        t.remove();
-        captured();
-        if (target) bump(target);
-      };
-    }
-
     // Capture: the sheet’s pellet drops onto the new Inbox card.
     function landCapture(el, fromRect, kind) {
       el.style.animation = 'none';
@@ -8463,13 +8526,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const calm = reduced();
       const tabChanged = prevTab !== view.activeTab;
       const cue = local ? pickCue(snap.statuses, now) : null;
-      const gAction = gesture && gesture.action;
       let sound = cue ? soundFor(cue) : null;
       if (cue) gesture = null;   // one gesture, one cue
-      if (cue && cue.from === null && gAction === 'save-raw-loop-more') {
-        pelletToInbox(cue.kind, cue.to === 'waiting' ? 'later' : 'inbox');
-        sound = null;
-      }
       let ceremony = false;
 
       // The panel’s fade-in is for switching tabs only. Re-renders within the
@@ -8654,6 +8712,32 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
   }
 
+  // A keyboard can shrink just the visual viewport and pan it inside the
+  // layout viewport. Keep the shared sheet host in that visible rectangle.
+  const sheetHost = document.getElementById('overlay-root');
+  const viewport = window.visualViewport;
+  function fitSheets() {
+    if (!viewport || !sheetHost.hasChildNodes()) return;
+    // Preserve normal browser panning and zoom for magnified pages.
+    if (viewport.scale > 1.01) {
+      sheetHost.style.removeProperty('--sheet-top');
+      sheetHost.style.removeProperty('--sheet-height');
+      return;
+    }
+    sheetHost.style.setProperty('--sheet-top', Math.max(0, viewport.offsetTop) + 'px');
+    sheetHost.style.setProperty('--sheet-height', viewport.height + 'px');
+    const input = document.activeElement;
+    if (!sheetHost.contains(input) || !input.matches('input,textarea')) return;
+    const scroller = input.closest('.capture-body,.overlay-card');
+    if (!scroller) return;
+    const bounds = scroller.getBoundingClientRect();
+    const field = input.getBoundingClientRect();
+    if (field.bottom > bounds.bottom) scroller.scrollTop += field.bottom - bounds.bottom + 4;
+    else if (field.top < bounds.top) scroller.scrollTop -= bounds.top - field.top + 4;
+  }
+  viewport?.addEventListener('resize', fitSheets);
+  viewport?.addEventListener('scroll', fitSheets);
+
   function renderOverlay() {
     const root = document.getElementById('overlay-root');
     if (!root) return;
@@ -8701,6 +8785,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       panel.innerHTML = inner;
       const card = panel.querySelector('.overlay-card');
       if (card) { card.classList.add('no-enter'); card.scrollTop = scrollTop; }
+      if (ov.type === 'capture') {
+        updateCounter('capture-counter', ov.rawText.length);
+        autoGrow(document.getElementById('capture-input'));
+      }
       return;
     }
     const switching = !!(panel && root.querySelector('.overlay-backdrop'));
@@ -8717,6 +8805,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         <div class="overlay-backdrop" data-action="close-overlay"></div>
         <div class="overlay-panel">${inner}</div>`;
     }
+    fitSheets();
     autoGrow(document.getElementById('define-raw-input'));
 
     // Focus first input/button so keyboard users don’t have to hunt.
@@ -8983,11 +9072,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           b.classList.toggle('on', on);
           b.setAttribute('aria-pressed', String(on));
         });
+        const summary = el.closest('details').querySelector('summary');
+        summary.querySelector('span').textContent = ov.kind ? kindMeta[ov.kind].label : 'Add loop kind';
+        summary.querySelector('small').textContent = ov.kind ? 'Change' : '(optional)';
         refreshCaptureWhen(ov);
       }
       return;
     }
-    if (action === 'save-raw-loop' || action === 'save-raw-loop-more') {
+    if (action === 'save-raw-loop') {
       if (requireLogin()) return;
       const ov = view.overlay;
       if (!ov || ov.type !== 'capture') return;
@@ -9007,26 +9099,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         status: wake ? 'waiting' : 'inbox', wakeAt: wake ? wake.toISOString() : null
       });
       const parkedNote = wake ? `Parked until ${formatWake(wake.toISOString())}.` : '';
-      if (action === 'save-raw-loop-more') {
-        // Brain-dump mode: keep the sheet, clear the text, count it.
-        ov.rawText = '';
-        ov.kind = null;
-        ov.wakeFor = null;
-        ov.added = (ov.added || 0) + 1;
-        persistAndRender();
-        Sync.createLoop(l);
-        const again = document.getElementById('capture-input');
-        if (again) again.focus();
-        if (parkedNote) announce(parkedNote);
-        return;
-      }
       view.activeTab = wake ? 'later' : 'inbox';
-      const n = (ov.added || 0) + 1;
       closeOverlay();
       await persistAndRender();
       Sync.createLoop(l);
-      if (wake) toast(parkedNote, {tip:true});
-      else announce(n > 1 ? `${n} loops added to Inbox.` : 'Added to Inbox.');
+      toast(parkedNote || '✓ Added to Inbox', {
+        tip:true, duration:4500, action:'Add another',
+        onAction:() => document.querySelector('.new-loop[data-action="open-capture"]')?.click()
+      });
       return;
     }
     if (action === 'capture-when-toggle') {
@@ -10133,6 +10213,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     c.classList.toggle('at-limit', len >= MAX_LOOP_TEXT_LEN);
   }
 
+  // Show the last row of choices when the keyboard leaves little space.
+  document.addEventListener('toggle', e => {
+    if (!e.target.isConnected || !e.target.matches('.capture-kinds[open]')) return;
+    const body = e.target.closest('.capture-body');
+    body.scrollTop = body.scrollHeight;
+  }, true);
+
   // Input binding for capture + auth gate email tracking
   // Schedule pickers: keep the "what will happen" line true as you pick.
   // Phones' native pickers fire 'change' rather than 'input', so both.
@@ -10195,21 +10282,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
   });
 
-  // Enter inside the capture and define sheets (Shift+Enter = newline):
-  //   capture text → add and keep going · next-step answer → Next
-  //   loop title  → done editing
+  // Capture accepts multiple lines. Only an explicit shortcut submits it.
   document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
     const id = e.target && e.target.id;
     if (id === 'capture-input') {
+      if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      if (!e.target.value.trim()) return;
-      const b = document.createElement('button');
-      b.dataset.action = 'save-raw-loop-more';
-      b.hidden = true;
-      document.getElementById('overlay-root').appendChild(b);
-      b.click();
-      b.remove();
+      document.querySelector('#overlay-root [data-action="save-raw-loop"]')?.click();
     } else if (id === 'define-detail-input') {
       e.preventDefault();
       document.querySelector('#overlay-root [data-action="define-next"]:not([data-skip])')?.click();
@@ -10256,7 +10336,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Tab stays inside whatever is on top (the first-run tour, a sheet, the
   // sign-in screen): the page behind it can’t be reached until it closes.
-  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const FOCUSABLE = 'a[href], summary, button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
   function topLayer() {
     const shown = el => el && el.firstElementChild && el.getClientRects().length && getComputedStyle(el).display !== 'none';
     const tour = document.getElementById('onboarding-root');

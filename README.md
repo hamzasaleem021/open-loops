@@ -1,6 +1,6 @@
 # Open Loops
 
-> **v32.1.** Search across all four lists, edit loops in place and identify each kind by its icon and color. This release fixes relative reminders, interrupted Sweeps, account switching and offline recovery. It uses the v31 backend. See the [v31 verification notes](docs/v31-verification.md) for the interpretation results and outstanding issues.
+> **v32.2.** Search across all four lists, edit loops in place and identify each kind by its icon and color. This release fixes relative reminders, interrupted Sweeps, account switching and offline recovery. It uses the v31 backend. See the [v31 verification notes](docs/v31-verification.md) for the interpretation results and outstanding issues.
 
 **A calm place for unfinished things.**
 
@@ -33,7 +33,7 @@ Open Loops is built around one personal workflow:
 
 ## Features
 
-- **Capture** saves a thought to Inbox. Find it in the desktop sidebar or the middle of the mobile navigation bar. Press Enter to save and keep writing.
+- **Capture** saves a thought to Inbox. Find it in the desktop sidebar or the middle of the mobile navigation bar. Enter starts a new line. Select **Add to Inbox** or press Ctrl/Command + Enter to save, then **Add another** to keep writing.
 - **Shape it** - Three short steps: pick a kind, answer that kind's next-step question (or skip), then choose Up next, Park, or Close. Schedule asks **When is it?** with a day and a time (read from your note when it says one, or Not sure yet). Let go skips straight to Close.
 - **Focus slots** determine how many loops appear in Active. Select the meter to choose 3, 5 or 7. Use Show more and Show fewer to expand or collapse the list.
 - **In focus** highlights the first Active loop. Each card shows its kind with a name, symbol and color.
