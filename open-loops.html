@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Open Loops">
+<meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#fffbf3">
 <meta name="description" content="A calm place for unfinished things.">
 <title>Open Loops</title>
@@ -19,18 +20,6 @@
 <!-- Only the letters of the Auxila wordmark -->
 <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@100..125,500..900&text=auxilc.&display=swap" rel="stylesheet">
 <script src="./open-loops-config.js"></script>
-<script>
-// Theme before the first paint, so a dark-mode phone never flashes cream.
-// Same key and fallback as loadTheme() below.
-(function () {
-  try {
-    var c = window.OL_CONFIG || {};
-    var t = localStorage.getItem(c.STORAGE_KEY ? c.STORAGE_KEY + '_theme' : 'open_loops_theme');
-    if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', t);
-  } catch (e) {}
-})();
-</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.103.3/dist/umd/supabase.js"
   integrity="sha384-hCWGwlkWlatZlBB+xRL7caQ0wei4AIvA80dQT3CEhafaMinAJQdfdb99y48Oai+Q"
   crossorigin="anonymous"></script>
@@ -44,7 +33,7 @@
      let_go → peach · inbox → cream
    ══════════════════════════════════════════════════════════════ */
 
-:root, :root[data-theme="light"] {
+:root {
   --bg: #fffaf0;
   --surface: #fffdf8;
   --surface-2: #faf5e8;
@@ -86,36 +75,7 @@
   --mono: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color-scheme: light;
-}
-
-/* Night: Clay’s surface-dark (teal-black). Kind fills stay saturated. */
-:root[data-theme="dark"] {
-  --bg: #0a1a1a;
-  --surface: #11221f;
-  --surface-2: #1a2a2a;
-  --surface-3: #22342f;
-  --surface-strong: #2b3d39;
-  --border: rgba(255,250,240,0.10);
-  --border-soft: rgba(255,250,240,0.06);
-  --text: #fffaf0;
-  --text-2: rgba(255,250,240,0.72);
-  --text-3: rgba(255,250,240,0.58);  /* 4.5:1 or better on every dark surface */
-  --error: #f87171;
-  --error-ink: #0a0a0a;
-  --accent: #fffaf0;
-  --accent-hot: #ffffff;
-  --accent-ink: #0a0a0a;
-  --accent-dim: rgba(255,250,240,0.08);
-  --accent-glow: rgba(255,250,240,0.06);
-  --focus-ring: rgba(255,250,240,0.2);
-  --do: #a4d4c5; --do-ink: #0a1a1a; --do-dim: rgba(164,212,197,0.16);
-  --decide-dim: rgba(232,185,74,0.16);
-  --ask-dim: rgba(255,77,139,0.16);
-  --schedule-dim: rgba(184,164,237,0.16);
-  --let_go-dim: rgba(255,176,132,0.16);
-  --inbox: #22342f; --inbox-ink: #fffaf0;
-  color-scheme: dark;
+  color-scheme: only light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -1696,7 +1656,7 @@ body {
   background-image: none;
   font-feature-settings: "cv11", "ss01";
 }
-:root[data-theme="light"] body { background-image: none; }
+:root body { background-image: none; }
 
 /* ── TOPBAR ── */
 .topbar {
@@ -1810,7 +1770,6 @@ body {
   transform: none;
   box-shadow: 0 6px 24px rgba(60,45,10,0.06);
 }
-:root[data-theme="dark"] .loop-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,0.25); }
 .loop-card.highlighted { border-color: var(--text); box-shadow: 0 0 0 3px var(--focus-ring); background: var(--surface); }
 .loop-card.drag-over { border-color: var(--text); box-shadow: 0 0 0 3px var(--focus-ring); }
 
@@ -1926,7 +1885,6 @@ body {
 
 /* ── OVERLAYS ── */
 .overlay-backdrop { background: rgba(40,32,15,0.32); }
-:root[data-theme="dark"] .overlay-backdrop { background: rgba(0,10,10,0.66); }
 .overlay-card {
   background: var(--bg);
   border: none;
@@ -1934,7 +1892,6 @@ body {
   padding: 32px;
   box-shadow: 0 30px 80px rgba(40,30,10,0.18);
 }
-:root[data-theme="dark"] .overlay-card { background: var(--surface-2); box-shadow: 0 30px 80px rgba(0,0,0,0.5); }
 .overlay-eyebrow {
   font-family: var(--sans);
   font-size: 12px;
@@ -1971,7 +1928,6 @@ body {
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .inline-edit-input { border-color: var(--text); box-shadow: 0 0 0 3px var(--focus-ring); font-size: 17px; }
-:root[data-theme="dark"] .big-input:focus, :root[data-theme="dark"] .email-input:focus, :root[data-theme="dark"] .auth-gate-input:focus, :root[data-theme="dark"] .inline-edit-input { border-color: rgba(255,250,240,0.5); box-shadow: 0 0 0 3px rgba(255,250,240,0.1); }
 .input-hint { font-size: 13px; }
 .char-counter { font-family: var(--sans); font-size: 12px; font-weight: 500; }
 .char-counter.at-limit { color: var(--error); }
@@ -2112,9 +2068,7 @@ body {
 
 /* ── ONBOARDING ── */
 .onboarding-overlay { background: rgba(40,32,15,0.3); }
-:root[data-theme="dark"] .onboarding-overlay { background: rgba(0,10,10,0.6); }
 .onboarding-card { background: var(--bg); border: none; border-radius: var(--r-xl); padding: 36px; box-shadow: 0 30px 80px rgba(40,30,10,0.18); }
-:root[data-theme="dark"] .onboarding-card { background: var(--surface-2); }
 .onboarding-dot { width: 8px; height: 8px; background: var(--surface-strong); }
 .onboarding-dot.active { background: var(--text); transform: none; width: 24px; border-radius: 4px; }
 .onboarding-dot.done { background: var(--text-3); }
@@ -2154,7 +2108,6 @@ body {
 .motion-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
 .motion-layer > * { pointer-events: none; }
 .motion-backdrop { position: fixed; inset: 0; background: rgba(40,32,15,0.32); }
-:root[data-theme="dark"] .motion-backdrop { background: rgba(0,10,10,0.66); }
 .motion-sheet { position: fixed; margin: 0; max-height: none; overflow: hidden; animation: none; transform-origin: center; }
 .motion-ghost { position: fixed; margin: 0; transform-origin: center; box-shadow: 0 18px 40px rgba(40,30,10,0.12); }
 .motion-token {
@@ -2210,9 +2163,9 @@ button.brand:focus-visible { outline: 2px solid var(--text); outline-offset: 2px
 button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .topbar-right { flex-shrink: 0; }
 @media (max-width: 480px) {
-  /* Theme and Install live in Settings on phones; sync shows as a dot with
+  /* Install lives in Settings on phones; sync shows as a dot with
      its status in the label and title. The header needs the room. */
-  #theme-toggle, #install-btn { display: none !important; }
+  #install-btn { display: none !important; }
 }
 @media (max-width: 420px) {
   /* The logo still opens the Why story; the pill makes room for Your head. */
@@ -2531,9 +2484,6 @@ textarea.act-input { min-height: 52px; resize: none; overflow: hidden; }
   background-repeat: no-repeat, repeat;
   background-position: right 10px top 10px, 0 0;
 }
-:root[data-theme="dark"] .loop-card.is-drying::after,
-:root[data-theme="dark"] .loop-card.is-cracked::after { mix-blend-mode: screen; opacity: .14; }
-:root[data-theme="dark"] .loop-card.is-cracked::after { opacity: .3; }
 .loop-card.is-drying > *, .loop-card.is-cracked > * { position: relative; z-index: 1; }
 .loop-reason.dry { border-style: dashed; }
 .still-yours-btn { border-style: dashed !important; }
@@ -2738,9 +2688,6 @@ button.closed-shelf:hover .shelf-more { color: var(--text); }
 .nudge-help .nudge-help-foot { color: var(--text-2); }
 .nudge-steps { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 6px; }
 ol.nudge-help.nudge-steps { padding-left: 34px; }
-/* Night: an off switch’s knob was dark on dark. Light it, like the track’s edge. */
-:root[data-theme="dark"] .nudge-switch:not(.on) .switch { box-shadow: inset 0 0 0 1px var(--border); }
-:root[data-theme="dark"] .nudge-switch:not(.on) .switch::after { background: rgba(255,250,240,0.78); }
 
 /* ── v20: the mascot as the logo, and on empty screens ── */
 .brand-mark .mascot, .auth-gate-logo-mark .mascot { width: 30px; height: 30px; }
@@ -2827,7 +2774,7 @@ ol.nudge-help.nudge-steps { padding-left: 34px; }
 @keyframes boot-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 @keyframes bars-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 /* Workspace: one navigation rail, moved to the thumb area on phones. */
-:root, :root[data-theme="light"] {
+:root {
   --text:#153731; --text-2:#415952; --text-3:#5e6c65;
   --accent:#153f38; --accent-hot:#215b50;
   --bg:#fffbf3; --surface:#fffefa; --surface-2:#f7f4eb; --surface-3:#eeeee3;
@@ -2835,10 +2782,6 @@ ol.nudge-help.nudge-steps { padding-left: 34px; }
   --do-dim:#d5efe4; --ask-dim:#ffe0ec; --schedule-dim:#eae3ff;
   --decide-dim:#ffedb7; --let_go-dim:#ffe1cd;
   --rail:#f7f5ec; --strong:#153f38;
-}
-:root[data-theme="dark"] {
-  --rail:#0e211f; --surface:#142b28; --text-2:#c6d8d2; --text-3:#a3b8b3; --strong:#abe6ce;
-  --accent:#b2ecd6; --accent-hot:#c6f7e5;
 }
 :root { --rail-width:clamp(218px,19vw,278px); }
 html { scroll-padding-block:22px; }
@@ -2913,7 +2856,6 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
   border-radius:24px; margin:38px 0 22px; padding:20px 26px; min-height:154px;
   background:color-mix(in srgb,var(--tint) 58%,var(--surface));
 }
-:root[data-theme="dark"] .page-head:not([data-tab="now"]):has(.loop-scene) { background:color-mix(in srgb,var(--tint) 13%,var(--surface)); }
 .loop-scene { flex:none; display:grid; width:170px; color:var(--tone); pointer-events:none; }
 .loop-scene > svg { display:block; grid-area:1 / 1; width:100%; height:auto; }
 .loop-stack { gap:12px; }
@@ -2981,11 +2923,6 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 .kind-chip[class] { font-size:13px; padding:5px 10px; gap:5px; }
 .kind-pick[class] { min-height:40px; padding-inline:12px; font-size:14px; }
 .kind-pick[class].on { background:var(--ink); color:white; }
-:root[data-theme="dark"] :is(.kind-chip[class],.kind-pick[class]:not(.on)) {
-  background:color-mix(in srgb,var(--ink) 50%,#182623);
-  color:var(--hue);
-}
-:root[data-theme="dark"] .kind-pick[class].on { background:var(--hue); color:var(--ink); }
 .kind-pick:hover { box-shadow:0 0 0 1px currentColor; }
 .kind-tile .glyph, .kind-option .kind-chip { background:var(--hue); color:var(--ink); }
 .kind-tile .glyph { padding:5px; width:32px; height:32px; border-radius:10px; background:var(--ink); color:white; }
@@ -3054,7 +2991,6 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
   .search-card { align-self:flex-end; margin:0; width:100%; }
   .capture-card { padding-top:14px; padding-bottom:0; scroll-padding-bottom:88px; }
   .capture-card .overlay-actions { position:sticky; bottom:0; background:var(--bg); margin-top:12px; border-top:1px solid var(--border); padding:12px 0 calc(14px + env(safe-area-inset-bottom)); flex-wrap:nowrap; }
-  :root[data-theme="dark"] .capture-card .overlay-actions { background:var(--surface-2); }
   .capture-card .overlay-actions .btn-primary { flex:1; }
   .capture-card .overlay-header { margin-bottom:12px; }
   .capture-card .overlay-title { font-size:26px; }
@@ -3197,9 +3133,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       <button class="icon-btn" id="install-btn" type="button" data-action="install-app" title="Install app" aria-label="Install app" hidden>
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button class="icon-btn" id="theme-toggle" type="button" data-action="toggle-theme" title="Toggle theme" aria-label="Toggle theme">
-        <svg id="theme-icon-dark" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
       <button class="icon-btn" id="settings-btn" type="button" data-action="open-settings" title="Settings" aria-label="Settings">
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M12.5 8c0-.3 0-.7-.1-1l1.4-1.1-1-1.7-1.7.7c-.5-.4-1-.7-1.6-.9L9.2 2H6.8l-.3 2c-.6.2-1.1.5-1.6.9l-1.7-.7-1 1.7L3.6 7C3.5 7.3 3.5 7.7 3.5 8s0 .7.1 1l-1.4 1.1 1 1.7 1.7-.7c.5.4 1 .7 1.6.9l.3 2h2.4l.3-2c.6-.2 1.1-.5 1.6-.9l1.7.7 1-1.7L12.4 9c.1-.3.1-.7.1-1z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
       </button>
@@ -3237,7 +3170,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   const CFG = window.OL_CONFIG || {};
   const STORAGE_KEY_BASE   = CFG.STORAGE_KEY ? CFG.STORAGE_KEY + '_v2'          : 'open_loops_data_v2';
   const ONBOARDING_KEY_BASE = CFG.STORAGE_KEY ? CFG.STORAGE_KEY + '_onboarded'  : 'open_loops_onboarded';
-  const THEME_KEY      = CFG.STORAGE_KEY ? CFG.STORAGE_KEY + '_theme'      : 'open_loops_theme';
   const LOOP_CAP_KEY_BASE   = CFG.STORAGE_KEY ? CFG.STORAGE_KEY + '_cap'        : 'open_loops_cap';
   const REENTRY_KEY_BASE    = CFG.STORAGE_KEY ? CFG.STORAGE_KEY + '_reentry_dismissed' : 'open_loops_reentry_dismissed';
   // The account last signed in on this phone (its id only), so the first
@@ -3252,7 +3184,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: 32, date: '16 Dec 2026' };
+  const APP_VERSION = { number: 32.1, date: '16 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -3717,8 +3649,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     authGateEmail: '',       // email being typed
     // Onboarding state
     onboardingStep: -1,      // -1 = hidden; 0-3 = active step
-    // Theme: 'dark' | 'light'. Persisted in localStorage.
-    theme: 'dark',
     // How many Active loops to show before "Show more". User-configurable.
     loopCap: DEFAULT_LOOP_CAP,
     // Element to restore focus to when current overlay closes.
@@ -7257,15 +7187,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         <h2 class="overlay-title" id="settings-title">Settings</h2>
 
         <section class="settings-section">
-          <div class="settings-label">Theme</div>
-          <div class="settings-helper">Choose a theme for this device.</div>
-          <div class="seg-row" role="group" aria-label="Theme">
-            <button type="button" data-action="set-theme" data-theme="dark" class="${view.theme === 'dark' ? 'active' : ''}" aria-pressed="${view.theme === 'dark'}">Dark</button>
-            <button type="button" data-action="set-theme" data-theme="light" class="${view.theme === 'light' ? 'active' : ''}" aria-pressed="${view.theme === 'light'}">Light</button>
-          </div>
-        </section>
-
-        <section class="settings-section">
           <div class="settings-label">Sounds</div>
           <p class="settings-helper">Soft sounds when loops move, and a light tap on phones that can. Closing a loop plays the full chord.</p>
           <div class="seg-row" role="group" aria-label="Sounds">
@@ -8739,7 +8660,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const ov = view.overlay;
     if (!ov) { root.innerHTML = ''; delete root.dataset.sheet; return; }
     // Dismiss tips when opening a sheet: fading out, the light toast would cross the
-    // rising sheet (a pale flash in dark mode).
+    // rising sheet.
     const tipEl = document.getElementById('toast');
     if (tipEl && tipEl.dataset.tip) {
       clearTimeout(toastTimer);
@@ -9806,15 +9727,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       return;
     }
 
-    // Theme toggle
-    if (action === 'toggle-theme') {
-      setTheme(view.theme === 'dark' ? 'light' : 'dark');
-      // If the Settings overlay is currently open, re-render it so the
-      // "Dark/Light" label updates in place.
-      if (view.overlay && view.overlay.type === 'settings') renderOverlay();
-      return;
-    }
-
     // PWA install
     if (action === 'install-app') {
       if (!deferredInstallPrompt) return;
@@ -10130,11 +10042,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (action === 'set-sound') {
       Sound.set(el.dataset.sound === 'on');
       if (Sound.enabled) { Sound.unlock(); Sound.play('land'); }
-      if (view.overlay && view.overlay.type === 'settings') renderOverlay();
-      return;
-    }
-    if (action === 'set-theme') {
-      setTheme(el.dataset.theme);
       if (view.overlay && view.overlay.type === 'settings') renderOverlay();
       return;
     }
@@ -11618,42 +11525,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     refreshAccountCard();
   }
 
-  // ── THEME ──
-  function setTheme(theme) {
-    if (theme !== 'light' && theme !== 'dark') theme = 'dark';
-    view.theme = theme;
-    document.documentElement.setAttribute('data-theme', theme);
-    try { localStorage.setItem(THEME_KEY, theme); } catch(e) {}
-    // Swap the theme-color meta so browser chrome (Android/iOS) follows along.
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#fffbf3' : '#0a1a1a');
-    renderThemeIcon();
-  }
-
-  function loadTheme() {
-    let saved = null;
-    try { saved = localStorage.getItem(THEME_KEY); } catch(e) {}
-    if (saved === 'light' || saved === 'dark') {
-      setTheme(saved);
-      return;
-    }
-    // Fall back to system preference on first run.
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    setTheme(prefersDark ? 'dark' : 'light');
-  }
-
-  function renderThemeIcon() {
-    const btn = document.getElementById('theme-toggle');
-    if (!btn) return;
-    const isDark = view.theme === 'dark';
-    // Dark mode → show moon (click to go light). Light mode → show sun.
-    btn.innerHTML = isDark
-      ? `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-      : `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8h1.5M13 8h1.5M3.2 3.2l1.05 1.05M11.75 11.75l1.05 1.05M3.2 12.8l1.05-1.05M11.75 4.25l1.05-1.05" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
-    btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-    btn.setAttribute('title', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-  }
-
   // ── PWA INSTALL PROMPT ──
   // Chromium fires this when the app is installable; we stash the event and
   // reveal the install button so the user can trigger it intentionally.
@@ -11672,7 +11543,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   });
 
   // ── INIT ──
-  loadTheme();
   Motion.init();
   BrandMascot.init();
 

@@ -1,6 +1,6 @@
 # Open Loops
 
-> **v32.** Search across all four lists, edit loops in place and identify each kind by its icon and color. This release fixes relative reminders, interrupted Sweeps, account switching and offline recovery. It uses the v31 backend. See the [v31 verification notes](docs/v31-verification.md) for the interpretation results and outstanding issues.
+> **v32.1.** Search across all four lists, edit loops in place and identify each kind by its icon and color. This release fixes relative reminders, interrupted Sweeps, account switching and offline recovery. It uses the v31 backend. See the [v31 verification notes](docs/v31-verification.md) for the interpretation results and outstanding issues.
 
 **A calm place for unfinished things.**
 
@@ -80,9 +80,9 @@ Open Loops is built around one personal workflow:
 - **Offline queue** - Signed-in edits made during connection drops are queued locally and retried until they land. A flaky connection or a server outage never drops them.
 - **Your data** - Settings → Your data: download every loop as a JSON file, or delete your account (every loop, every phone's nudges and the sign-in itself).
 - **Asks in your own words** - "Bilal: can he…", "Priya, can she…", "Ask Sam if he can…", or just the name. The draft speaks to them ("can you intro us to your fund?"), and a follow-up refers back to the message you actually sent.
-- **Accessible** - Keyboard focus stays inside whatever sheet is open, and secondary text meets 4.5:1 contrast in both themes.
+- **Accessible** - Keyboard focus stays inside whatever sheet is open, and secondary text meets 4.5:1 contrast.
 - **Realtime sync** - Changes on one device update the other signed-in devices.
-- **Light and night themes** - Clay cream by day, teal-black by night. Toggle from the header. Preference persists; first run follows the system setting.
+- **Light appearance** - The cream background stays the same on every device.
 - **Installable PWA** - Works as an installed desktop/mobile app.
 
 ---
@@ -316,7 +316,7 @@ After deploying, test on the real URL:
 24. With the app closed, tap a nudge: the installed app opens (not a browser tab), signed in.
 25. Settings → Your data → Download your loops: a JSON file with every loop. On a test account, Delete account… → Delete everything: you're signed out, and in Supabase that user's loops, push rows and auth user are gone.
 26. Flaky server: in the browser's dev tools, block requests to the Supabase host, capture two loops, wait two minutes, unblock and reload. Both loops are still there and reach Supabase.
-27. Dark mode on a phone: open Capture and tap the text box. Nothing flashes light; the box gets a soft light edge. Close the sheet with ✕ or a tap above it: it slides back down.
+27. With the device in dark mode, open Capture, focus its input and check that the app stays light. Settings should have no theme switch.
 
 ---
 
@@ -361,7 +361,7 @@ README.md                    This file
 
 The app and landing page use a Clay-inspired system.
 
-- The app uses a warm cream canvas by day and a deep teal canvas at night. Primary buttons switch from dark green to mint.
+- The app uses a warm cream canvas and dark green primary buttons.
 - Headings use Inter with tight letter spacing.
 - Each loop kind has a symbol and a color. Do uses a teal checkmark, Decide an ochre fork, Ask a pink speech bubble, Schedule a lavender calendar and Let go a peach breeze.
 - A deep green card highlights the current focus. A sleepy mascot marks Parked, a curious one marks Inbox and a closed ring marks Closed.
