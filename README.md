@@ -1,6 +1,6 @@
 # Open Loops
 
-> **v31 Trust Update — staging preview 2.** See [verification results and remaining release gates](docs/v31-verification.md) and [implementation notes, staging and rollback instructions](docs/v31-trust-preview.md). This preview is not approved for production deployment.
+> **v32.** Search across all four lists, edit loops in place and identify each kind by its icon and color. This release fixes relative reminders, interrupted Sweeps, account switching and offline recovery. It uses the v31 backend. See the [v31 verification notes](docs/v31-verification.md) for the interpretation results and outstanding issues.
 
 **A calm place for unfinished things.**
 
@@ -33,22 +33,22 @@ Open Loops is built around one personal workflow:
 
 ## Features
 
-- **Inbox capture** - Capture from the bottom Capture button. Only the text is required; kind is optional. Press Enter to add and write the next one.
+- **Capture** saves a thought to Inbox. Find it in the desktop sidebar or the middle of the mobile navigation bar. Press Enter to save and keep writing.
 - **Shape it** - Three short steps: pick a kind, answer that kind's next-step question (or skip), then choose Up next, Park, or Close. Schedule asks **When is it?** with a day and a time (read from your note when it says one, or Not sure yet). Let go skips straight to Close.
-- **Active focus cap** - Show 3, 5, or 7 active loops before "Show more". Configure this in Settings. The Active view shows how many focus slots are in use.
-- **Now card** - The top Active loop is shown as a large card in its kind's color, with the rest listed under "Up next".
-- **Up next, not Now** - Loops entering Active (shaped, reopened, or brought back from Parked) land in Up next. Only you promote a loop to Now, by reordering.
-- **Motion and sound** - Every move shows where the loop went. Closing seals the loop into a ring that lands in the Closed archive in the header, and the focus meter fills or empties a slot with the move. On phones that support it, a light tap goes with each sound. Sounds (and taps) can be turned off in Settings.
-- **Closed shelf** - The Closed view shows one ring per loop closed this week (a pebble for each loop you let go of); the archive button shows the weekly count.
+- **Focus slots** determine how many loops appear in Active. Select the meter to choose 3, 5 or 7. Use Show more and Show fewer to expand or collapse the list.
+- **In focus** highlights the first Active loop. Each card shows its kind with a name, symbol and color.
+- **Up next** holds other active loops. Reopening a loop or bringing one back from Parked keeps your current focus in place.
+- **Motion and sound** help you follow a loop as it moves between lists. Turn sounds and haptics off in Settings.
+- **Closed** lists the latest completions first and loads 40 at a time. Open the weekly summary to see your progress.
 - **Why Open Loops** - Tap the logo (or Settings → Why Open Loops) for a five-scene animated story: why unfinished things nag, the research behind next steps, how the app works, and who it's for. The landing page plays the same story. Music follows the Sounds setting; the voice-over is opt-in (Voice button in the sheet). On the landing page both start muted behind a Sound button.
 - **Quiet feedback** - Moves that animate don't also show a toast. Screen readers still hear each change. Toasts remain for Undo, errors and sync.
-- **Archive/Closed** - Closed loops live behind the small archive button in the header instead of taking a main tab.
+- **Search** looks through titles, notes and decisions across all four lists. Use Ctrl+K or Command+K, then press Enter to open the first result.
 - **Dates where they matter** - Loops on the Closed shelf show when they were captured and closed. Elsewhere a card's age shows only once it matters ("Untouched 12 days").
-- **Inline editing** - Click a loop title to edit it in place.
+- **Inline editing** works in all four lists. Select the title or choose Edit text from the menu, then press Enter to save or Escape to cancel.
 - **Buttons that do what they say** - Each kind's main button does its job instead of only asking "did you?":
   - **Do → Done**: "All done, close it", or "Did the step, set the next one". A Do holds your next step, and finishing the step isn't always finishing the loop.
-  - **Decide → I decided**: name the decision in a line (options like "Air 15 or X1" become one-tap choices), then optionally turn it into the next Do, which lands in Up next.
-  - **Ask → Reach out**: the ask is drafted from your note and sent through your phone's share sheet (or copied). Sending doesn't close it; it parks until it's time to check back, then asks "Did Bilal reply?" with Got it / Nudge / Wait longer.
+  - **Decide → Decide**: name the decision in a line (options like "Air 15 or X1" become one-tap choices), then optionally turn it into the next Do, which lands in Up next.
+  - **Ask → Draft message**: the ask is drafted from your note and sent through your phone's share sheet (or copied). Sending doesn't close it; it parks until it's time to check back, then asks "Did Bilal reply?" with Got it / Nudge / Wait longer.
   - **Schedule → Add to calendar**: uses the time you gave it when shaping (or reads one from your note, "Saturday 10am"), then opens a ready-made Google Calendar event or downloads an `.ics` file for Apple, Outlook and others. No sign-in. The loop remembers it was sent: its card asks **On your calendar?**, and when you come back to the app it asks right away. Yes closes it, because the calendar holds it now. **It's already on my calendar** closes it without sending anything.
   - **Let go → Let go**: its own ending. Finished loops sit on the Closed shelf as rings; loops you let go of sit there as pebbles.
 - **Done, close it** - Any Active or Parked loop can be closed from its ⋯ menu, whatever its kind.
@@ -56,14 +56,14 @@ Open Loops is built around one personal workflow:
 - **Loops that repeat** - A Schedule loop's "When is it?" has **Repeats**: doesn't repeat, every day, week or month (a note like "every tuesday 3pm" or "weekly" picks it for you). A Do loop repeats from ⋯ → Repeat. Closing it sets up the next one, parked until its time; letting it go ends the series. Changing one meeting's time asks **Just this one** or **This one and the ones after**, like a calendar. A series on the 31st lands on the last day of short months, and a 3 PM meeting stays at 3 PM across a clock change.
 - **Wake-ups** - A parked loop with a wake time comes back to Up next on its own (not straight to Now) when the app opens, returns to the foreground, or is already open. Parked shows the soonest wake time first.
 - **Reasons on cards** - A small label says why a card is where it is: "Woke today", "Waiting on Bilal · back Thu 9:00 AM", "Checking back", "From your decision".
-- **The sweep** - The daily ritual. When loops wake up or dry out, a banner on Active offers a sweep: one card at a time, Make it Now / Up next / Park again / Let go, in about thirty seconds. Each choice plays the next note up; the last one resolves. "Later" hides the banner for the day unless something new comes up. Nothing else on the list moves.
+- **The sweep** offers a quick review of returning and older loops. Choose Move to focus, Up next, Park again or Let go.
 - **Drying out** - Cards dry out when nobody touches them. A loop untouched for 10 days goes matte; after 21 days it cracks and asks **Still yours?** (Yes, keep it / Park it until… / Let it go). Keeping it makes it fresh again. Parked loops with a wake time are asleep on purpose and never dry.
 - **Music that builds** - Each loop you close in one sitting adds a note on top of the landing chord. Clearing Active after two or more closes plays the whole chord and shows the mascot closed into a ring.
 - **The mascot** - The open C from the logo, with a face. It is the logo in the header (it blinks, closes into a ring when you close a loop, goes calm when you let one go, and looks up when you capture), the home-screen icon, the picture on notifications, and the face on every empty screen (calm on a clear Active, asleep in an empty Parked, winking at Inbox zero, curious before your first close). It's still asleep when a nudge opens the sweep, and wakes up as you arrive.
 - **Schedule loops: one question, when is it?** - A day and a time, both required, never pre-filled with a guess (a time in the note, like "Saturday 10am", is read in). The nudge comes at exactly that time, never before: the loop waits in Parked until then, and comes back to Up next with the nudge, however close the time is. "Not yet" means it moved, so it opens the same picker, never quick presets. Once its time has passed, the card asks **Did it happen?**. A calendar is optional: *Put it on my calendar too*.
 - **Opens honestly** - The app never shows an empty list it hasn't confirmed. Your saved loops appear instantly, a logo covers only the moment before it knows who you are, loop bars show while a new phone loads, and offline with nothing saved it says it can't reach your loops. A fresh open always starts on Active. See [docs/loop-behavior.md](docs/loop-behavior.md).
 - **A date in a new loop becomes an offer** - Type "call the bank friday" and Capture offers "Wake it Fri 9:00 AM?". Accept it and the loop goes to Parked until then instead of Inbox. Nothing changes unless you tap it. (A Schedule loop doesn't get the offer: its time is when it happens, which sorting asks for.) Ordinary words aren't dates: "2 decks" isn't December 2, "sun cream" isn't Sunday, "$15.00" isn't 3 PM. "thurs", "tues" and "weds" are read.
-- **Your head** - Your profile, opened from the one account button in the header (your initial, with the sync status as a small dot: green synced, amber syncing, red stuck), the Closed shelf, or Settings. At the top: your email, sync status (Retry when it's stuck) and Sign out. Below it, a look back built from loops you've already closed: your shelf of rings and pebbles, the longest-held loop you finally closed, how long each kind typically takes, and the decisions you made.
+- **Account and progress** opens from your initial, the weekly summary in Closed, or Settings. See sync status, sign out, review decisions and see how long different kinds of loops took.
 - **Share card** - "Share your October" draws a 1080×1350 card of your month: counts and colors only. What your loops say stays with you. Share it through the phone's share sheet or save the image.
 - **Tell a friend** - Asked once, at a high point: after ten closes, clearing Active shows "Know someone with a crowded head?" with **Send them Open Loops** and **Not now**. Either answer retires it for good. Settings → Tell a friend shares the link any time, and Settings mentions Morning Brief, the other Auxila app. The share card carries `openloops.auxila.cc` small in a corner.
 - **Nudges** - Optional web push, in one cheeky voice with copy that doesn't repeat and never streaks:
@@ -75,7 +75,7 @@ Open Loops is built around one personal workflow:
   - **Hide what loops say.** Settings → Nudges, per device: nudges say "A loop is back." or "It's 3:00 PM." with nothing from a loop's text or note, for a lock screen others can see.
   - **Tapping a nudge** opens the installed app, wherever it's served from.
   - **Self-healing.** If the server drops this device (its push address expired), Send a test renews it and tries again, and an open app checks about once a day that the server still has it. Turning off while offline finishes on the server later. A notification permission taken away in the browser switches nudges off and says so once.
-- **Reorder active loops** - Drag on desktop, or use the up/down arrows. On phones, each card's ⋯ menu has Make it Now, Move up and Move down. Order syncs across devices. A loop that moves out of view behind "Show more" is named in a toast.
+- **Reordering** works by dragging on desktop or using Move to focus, Move up and Move down in the card menu. The order syncs across devices.
 - **Email sign-in link** - Sign in with email; no password required.
 - **Offline queue** - Signed-in edits made during connection drops are queued locally and retried until they land. A flaky connection or a server outage never drops them.
 - **Your data** - Settings → Your data: download every loop as a JSON file, or delete your account (every loop, every phone's nudges and the sign-in itself).
@@ -295,7 +295,7 @@ After deploying, test on the real URL:
 4. Shape it on desktop.
 5. Confirm phone updates.
 6. Close it.
-7. Open Archive/Closed and confirm the Closed date appears.
+7. Open Closed and confirm the Closed date appears.
 8. Reopen it and confirm the Closed date disappears.
 9. Confirm no stale "Still saving" banner remains when sync is healthy.
 10. Park a loop with "Pick a day and time" set a minute or two ahead. Confirm it comes back to Up next (not Now) on both devices.
@@ -351,7 +351,7 @@ README.md                    This file
 
 - **Local save is sacred.** The UI updates immediately and the cloud catches up.
 - **Sync should be quiet when healthy.** Errors should be visible only when they matter now.
-- **Closed is archive, not a main lane.** Active, Parked, and Inbox are the daily surfaces.
+- **Four lists** keep active work, parked items, incoming thoughts and completed loops separate.
 - **Constraints are features.** The focus cap is there to reduce noise.
 - **No build step.** The app stays inspectable and deployable as static files.
 
@@ -361,12 +361,12 @@ README.md                    This file
 
 The app and landing page use a Clay-inspired system.
 
-- **Canvas:** cream `#fffaf0` by day, teal-black `#0a1a1a` at night. Primary buttons are near-black by day and cream at night.
-- **Type:** Inter throughout. Display headings use weight 500 with tight negative tracking.
-- **Kinds map to the six card colors:** Do = teal, Decide = ochre, Ask = pink, Schedule = lavender, Let go = peach, Inbox = cream.
-- **One loud thing per screen:** only the top Active loop gets a saturated card. Everything else uses quiet cream cards with a colored kind pill, because Open Loops is meant to lower pressure.
+- The app uses a warm cream canvas by day and a deep teal canvas at night. Primary buttons switch from dark green to mint.
+- Headings use Inter with tight letter spacing.
+- Each loop kind has a symbol and a color. Do uses a teal checkmark, Decide an ochre fork, Ask a pink speech bubble, Schedule a lavender calendar and Let go a peach breeze.
+- A deep green card highlights the current focus. A sleepy mascot marks Parked, a curious one marks Inbox and a closed ring marks Closed.
 - **Clay illustrations:** the soft 3D shapes are plain SVG with a lighting filter. The mascot (`mascotSvg()`, moods sleepy · awake · curious · cheeky · proud · calm) draws the header logo, empty screens and sheets; `mascotSvg(mood, { mark: true })` is the square crop used at logo size. The PNG icons are renders of the same SVG.
-- **Radii:** 12px buttons and inputs, 16px cards, 24px focus cards and sheets, pills for chips and tabs.
+- Rounded buttons, sheets and cards keep the controls visually consistent.
 - **Motion:** `Motion` and `Sound` modules in `open-loops.html`. `renderMain()` snapshots card positions before each render and plays the change after, so every action animates without touching its handler. On phones a sheet is a bottom sheet: it rises out of the screen's bottom edge, takes focus once it has landed, and slides back down when dismissed. Another tab opens at its top. Flights and sounds run only for this device's own taps, never for realtime updates from another device. "Reduce motion" turns flights into fades.
 - **Sound:** synthesized with Web Audio (no audio files). One soft pluck, notes from D major pentatonic. An open loop is an unresolved interval; closing resolves it.
 - Tokens live at the top of the `<style>` block in `open-loops.html`. Component treatments sit in the `CLAY COMPONENT LAYER` at the end of it.

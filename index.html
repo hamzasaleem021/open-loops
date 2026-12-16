@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Open Loops — A calm place for unfinished things</title>
-<meta name="description" content="Open Loops is a calm place for unfinished things. Catch what’s open, give it one next step, and keep only a few things in focus.">
+<title>Open Loops — Keep less in your head</title>
+<meta name="description" content="Capture tasks, questions and decisions in Open Loops. Choose what to focus on now and when to bring the rest back.">
 <meta name="theme-color" content="#fffaf0">
 <link rel="icon" href="./open-loops-icon-192-v4.png">
 <link rel="apple-touch-icon" href="./open-loops-icon-192-v4.png">
@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* ── CLAY DESIGN SYSTEM (landing) ──
-   Cream canvas, near-black ink, saturated single-color feature cards,
+   Cream canvas, evergreen ink, four color-coded views,
    claymation-style illustration, cream footer. Matches open-loops.html. */
 :root {
   --canvas: #fffaf0;
@@ -21,20 +21,23 @@
   --surface-card: #f5f0e0;
   --surface-strong: #ebe6d6;
   --paper: #fffdf8;
-  --ink: #0a0a0a;
-  --body: #3a3a3a;
-  --muted: #6a6a6a;
-  --muted-soft: #9a9a9a;
+  --ink: #153f38;
+  --body: #344f48;
+  --muted: #59685f;
   --hairline: #e8e2d2;
-  --primary: #0a0a0a;
-  --primary-active: #1f1f1f;
+  --primary: var(--teal);
+  --primary-active: #225b50;
   --on-primary: #ffffff;
   --pink: #ff4d8b;
-  --teal: #1a3a3a;
+  --teal: #153f38;
   --lavender: #b8a4ed;
   --peach: #ffb084;
   --ochre: #e8b94a;
   --mint: #a4d4c5;
+  --active-bg: #d7eee5;
+  --parked-bg: #ebe5fc;
+  --inbox-bg: #ffe2cf;
+  --closed-bg: #fbebbc;
   --do: var(--teal);
   --decide: var(--ochre);
   --ask: var(--pink);
@@ -44,7 +47,7 @@
   color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
 body {
   margin: 0;
   background: var(--canvas);
@@ -58,32 +61,35 @@ body {
 a { color: inherit; text-decoration: none; }
 h1, h2, h3 { color: var(--ink); margin: 0; text-wrap: balance; }
 p { margin: 0; }
-.container { max-width: 1280px; margin: 0 auto; padding-inline: 32px; }
+.container { max-width: 1216px; margin: 0 auto; padding-inline: 32px; }
 
 /* ── NAV ── */
 nav {
   position: sticky;
   top: 0;
   z-index: 10;
-  height: 64px;
-  background: color-mix(in srgb, var(--canvas) 90%, transparent);
+  height: 78px;
+  background: color-mix(in srgb, var(--canvas) 94%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 nav .container { height: 100%; display: flex; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 10px; }
-.brand svg { width: 30px; height: 30px; display: block; }
+.brand svg { width: 36px; height: 36px; display: block; }
 /* The logo is the mascot: it blinks now and then. */
 .brand .mascot { overflow: visible; }
 .mascot-awake .mascot-eyes { transform-box: fill-box; transform-origin: center; animation: mascot-blink 4.2s infinite; }
 @keyframes mascot-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
 @media (prefers-reduced-motion: reduce) { .mascot-eyes { animation: none !important; } }
-.brand-name { font-size: 17px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); }
-.nav-links { display: flex; align-items: center; gap: 28px; }
+.brand-name { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); }
+.nav-links, .nav-sections { display: flex; align-items: center; gap: 28px; }
+.menu-toggle { display: none; }
 .nav-link { font-size: 14px; font-weight: 500; color: var(--body); }
-.nav-link:hover { color: var(--ink); }
+.nav-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
 
 /* ── BUTTONS ── */
+button { font: inherit; cursor: pointer; color: inherit; border: 0; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .btn {
   display: inline-flex;
   align-items: center;
@@ -91,214 +97,170 @@ nav .container { height: 100%; display: flex; align-items: center; justify-conte
   gap: 8px;
   height: 44px;
   padding: 0 20px;
-  border-radius: 12px;
+  border-radius: 99px;
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
 .btn-lg { height: 52px; padding: 0 24px; font-size: 15px; }
 .btn-primary { background: var(--primary); color: var(--on-primary); }
 .btn-primary:hover { background: var(--primary-active); }
-.btn-secondary { background: var(--canvas); color: var(--ink); border: 1px solid var(--hairline); }
+.btn-secondary { background: var(--canvas); color: var(--ink); border: 1px solid #bec8ba; }
 .btn-secondary:hover { border-color: var(--ink); }
 .btn:focus-visible, .nav-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* ── HERO ── */
-.hero { padding-block: 72px 96px; }
-.hero-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 48px; align-items: center; }
-.badge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--surface-card);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink);
-  margin-bottom: 28px;
-}
-.badge-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--pink); display: block; }
+.hero { padding-block: clamp(36px, 4.5vw, 66px) 84px; }
+.hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 32px; }
 .hero h1 {
-  font-size: clamp(44px, 7vw, 80px);
+  font-size: clamp(54px, 7.4vw, 96px);
   font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.05em;
-  margin-bottom: 24px;
+  line-height: 1.04;
+  letter-spacing: -.054em;
+  margin-bottom: 32px;
 }
-.hero-sub { font-size: 19px; color: var(--body); max-width: 34em; margin-bottom: 36px; }
+.hero h1 span { display: block; position: relative; width: fit-content; }
+.underline { color: var(--peach); position: absolute; inset: 96% 0 auto; width: 100%; height: 18%; z-index: -1; }
+.hero-sub { font-size: clamp(17px, 1.45vw, 20px); max-width: 26em; margin-bottom: 28px; text-wrap: pretty; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .hero-note { margin-top: 16px; font-size: 14px; color: var(--muted); }
-.hero-art {
-  background: var(--surface-soft);
-  border-radius: 24px;
-  aspect-ratio: 1 / 1;
-  max-width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+.hero-art svg { width: 100%; display: block; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-mascot { animation: hover-loop 5s ease-in-out infinite; }
+  @keyframes hover-loop { 50% { transform: translateY(-6px); } }
 }
-.hero-art svg { width: 100%; height: auto; display: block; }
 
-/* ── PRODUCT MOCKUP ── */
-.mockup-band { padding-bottom: 96px; }
-.mockup {
-  background: var(--paper);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  padding: 24px;
-  max-width: 880px;
-  margin: 0 auto;
-  display: grid;
-  gap: 14px;
+/* ── INTERACTIVE TOUR ── */
+section { padding-block: clamp(54px, 6.5vw, 96px); }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.section-head { max-width: 730px; margin-bottom: 36px; }
+.section-head .eyebrow { margin-bottom: 14px; display: block; }
+.section-head h2 { font-size: clamp(34px, 4.3vw, 56px); font-weight: 500; letter-spacing: -.05em; line-height: 1.08; }
+.section-head p { font-size: 18px; margin-top: 16px; max-width: 34em; }
+#how { background: var(--surface-soft); border-block: 1px solid var(--hairline); }
+.tour { display: grid; align-items: center; grid-template-columns: .78fr 1.22fr; gap: clamp(32px, 6vw, 100px); }
+.tour .section-head { margin-bottom: 22px; }
+.view-tabs { display: grid; gap: 4px; }
+[data-view="active"] { --view-bg: var(--active-bg); --view-ink: var(--teal); }
+[data-view="parked"] { --view-bg: var(--parked-bg); --view-ink: #55427d; }
+[data-view="inbox"] { --view-bg: var(--inbox-bg); --view-ink: #884222; }
+[data-view="closed"] { --view-bg: var(--closed-bg); --view-ink: #74540e; }
+.view-tab {
+  display: flex; gap: 14px; align-items: center; text-align: left;
+  padding: 11px 15px; border-radius: 17px; background: transparent;
+  font-size: 17px; color: var(--ink); font-weight: 600; transition: background .2s;
 }
-.mock-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 4px 4px 8px; }
-.mock-title { font-size: 34px; font-weight: 500; letter-spacing: -0.045em; line-height: 1.05; }
-.mock-sub { font-size: 15px; color: var(--body); margin-top: 6px; }
-.meter { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--muted); }
-.meter-dots { display: flex; gap: 5px; }
-.meter-dots span { width: 12px; height: 12px; border-radius: 50%; background: var(--surface-strong); }
-.meter-dots span.on { background: var(--ink); }
-.focus {
-  background: var(--pink);
-  color: var(--ink);
-  border-radius: 24px;
-  padding: 28px;
-  display: grid;
-  gap: 12px;
+@media (hover: hover) { .view-tab:hover { background: var(--paper); } }
+.view-tab:focus-visible { outline-offset: 1px; }
+.view-tab[aria-selected="true"] { background: var(--view-bg); color: var(--view-ink); }
+.view-tab small { display: block; font-size: 14px; font-weight: 400; line-height: 1.45; margin-top: 1px; }
+.view-tab svg {
+  flex: none; width: 42px; height: 42px; padding: 10px;
+  color: var(--view-ink); background: var(--view-bg); border-radius: 50%;
+  stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; fill: none;
 }
-.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
-.focus .eyebrow { opacity: .78; }
-.focus h3 { color: inherit; font-size: clamp(24px, 3.4vw, 32px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.12; }
-.focus .next { opacity: .85; font-size: 15px; }
-.focus .btn-on-color { justify-self: start; background: var(--canvas); color: var(--ink); height: 40px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; }
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 12px 5px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  width: fit-content;
-  color: var(--ink);
+.view-tab[aria-selected="true"] svg { background: var(--view-ink); color: var(--paper); }
+.preview {
+  background: var(--paper); border-radius: 28px; border: 1px solid var(--hairline);
+  padding: clamp(20px, 3vw, 36px); box-shadow: 0 18px 42px -22px #53412935;
 }
-.chip i { width: 7px; height: 7px; border-radius: 50%; display: block; }
-.focus .chip { background: rgba(10,10,10,0.1); color: var(--ink); }
-.focus .chip i { background: var(--ink); }
-.chip.decide { background: #f7e7bd; } .chip.decide i { background: var(--decide); }
-.chip.do { background: #d9e6e2; } .chip.do i { background: var(--do); }
-.chip.schedule { background: #e6def9; } .chip.schedule i { background: var(--schedule); }
-.up-next { font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); padding: 8px 4px 0; }
-.mock-card {
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  padding: 18px 20px;
-  display: grid;
-  gap: 8px;
+.preview [role="tabpanel"] { min-height: 410px; }
+.preview h3 { font-size: 30px; line-height: 1.25; letter-spacing: -.04em; font-weight: 600; }
+.preview-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+.meter { display: flex; gap: 5px; }
+.meter i { width: 18px; height: 6px; border-radius: 8px; background: var(--teal); }
+.meter i:nth-last-child(-n+2) { background: var(--surface-strong); }
+.preview-main {
+  padding: 24px; border-radius: 20px; display: grid; gap: 9px;
+  color: var(--view-ink); background: var(--view-bg); line-height: 1.45;
 }
-.mock-card h4 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); }
-.mock-card .next { font-size: 14px; color: var(--body); }
-.mock-tabs { display: flex; gap: 4px; padding: 0 4px 2px; flex-wrap: wrap; }
-.mock-tabs span { height: 34px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: var(--muted); }
-.mock-tabs span.on { background: var(--surface-card); color: var(--ink); font-weight: 600; }
-.mock-tabs b { font-size: 12px; font-weight: 600; min-width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
-.mock-tabs .on b { background: var(--ink); color: var(--canvas); }
-.reason { font-size: 12px; font-weight: 600; color: var(--muted); }
-.focus .reason { color: inherit; opacity: .85; }
-.mock-btn { justify-self: start; height: 36px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--canvas); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; margin-top: 4px; }
-.next b { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; margin-right: 8px; opacity: .6; }
+[data-view="active"] .preview-main { color: var(--paper); background: var(--teal); }
+.preview-main .eyebrow { color: inherit; }
+[data-view="active"] .preview-main .eyebrow { color: #bcf0d9; }
+.preview-main h4 { margin: 0; line-height: 1.2; font-size: clamp(21px, 2.2vw, 27px); letter-spacing: -.035em; font-weight: 500; }
+.preview-main p { font-size: 15px; }
+.preview-label { margin: 20px 0 10px; font-weight: 600; color: var(--ink); }
+.preview-item {
+  display: flex; align-items: center; gap: 14px; padding: 13px 16px;
+  border: 1px solid var(--hairline); border-radius: 14px; margin-top: 8px;
+  font-size: 15px; line-height: 1.35; font-weight: 500; color: var(--ink);
+}
+.preview-item small { margin-top: 3px; display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.kind-mark {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 12px;
+}
+.kind-mark svg { width: 21px; height: 21px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9; fill: none; }
+.kind-do { background: var(--active-bg); color: var(--teal); }
+.kind-decide { background: var(--closed-bg); color: #77530a; }
+.kind-ask { background: #ffd6e5; color: #94264e; }
+.kind-schedule { background: var(--parked-bg); color: #544181; }
+.kind-let-go { background: var(--inbox-bg); color: #8d451d; }
+.preview-main .eyebrow { display: flex; align-items: center; gap: 9px; }
+.preview-main .kind-mark { width: 30px; height: 30px; border-radius: 10px; }
+.preview-main .kind-mark svg { width: 18px; height: 18px; }
+.preview-main .kind-mark.kind-do { background: #bcf0d9; }
+.preview-main .kind-mark.kind-schedule, .preview-main .kind-mark.kind-decide { background: var(--paper); }
 
-/* ── SECTIONS ── */
-section { padding-block: 96px; }
-.section-head { max-width: 720px; margin-bottom: 48px; }
-.section-head .eyebrow { color: var(--muted); margin-bottom: 14px; display: block; }
-.section-head h2 { font-size: clamp(34px, 5vw, 56px); font-weight: 500; letter-spacing: -0.045em; line-height: 1.05; }
-.section-head p { font-size: 18px; margin-top: 16px; max-width: 36em; }
-
-.how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.how-grid.four { grid-template-columns: repeat(4, 1fr); }
-.how-card { background: var(--surface-card); border-radius: 24px; padding: 32px; display: grid; gap: 12px; align-content: start; }
-.how-num {
-  width: 40px; height: 40px; border-radius: 50%;
-  background: var(--ink); color: var(--canvas);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 15px; font-weight: 600;
-  margin-bottom: 8px;
+@media (prefers-reduced-motion: no-preference) {
+  .preview [role="tabpanel"]:not([hidden]) { animation: lift-in .22s ease-out; }
+  @keyframes lift-in { from { opacity: .4; transform: translateY(4px); } }
 }
-.how-card h3 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
-.how-card p { font-size: 15px; color: var(--body); }
 
-.kinds-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; }
-.kind-card { border-radius: 24px; padding: 32px; display: grid; gap: 14px; align-content: start; grid-column: span 2; min-height: 240px; }
-.kind-card:nth-child(4), .kind-card:nth-child(5) { grid-column: span 3; }
-.kind-card .eyebrow { opacity: .72; }
-.kind-card h3 { color: inherit; font-size: 32px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.1; }
-.kind-card p { font-size: 16px; opacity: .88; max-width: 28em; }
-.kind-card .sample {
-  margin-top: auto;
-  background: rgba(255,255,255,0.18);
-  border-radius: 12px;
-  padding: 12px 14px;
-  font-size: 14px;
-  font-weight: 500;
-}
-.k-do { background: var(--do); color: #fff; }
-.k-decide { background: var(--decide); color: var(--ink); }
-.k-ask { background: var(--ask); color: var(--ink); }
-.k-schedule { background: var(--schedule); color: var(--ink); }
-.k-letgo { background: var(--let-go); color: var(--ink); }
-.k-decide .sample, .k-schedule .sample, .k-letgo .sample { background: rgba(10,10,10,0.08); }
-.kind-btn { display: grid; gap: 8px; }
-.kind-btn .pill { justify-self: start; height: 34px; padding: 0 14px; border-radius: 12px; background: var(--canvas); color: var(--ink); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; }
-.kind-btn p { font-size: 15px; }
+/* ── LOOP KINDS ── */
+.kinds-list { border-top: 1px solid var(--hairline); }
+.kind { display: grid; grid-template-columns: 1fr 1.8fr 2.2fr; gap: 28px; align-items: center; border-bottom: 1px solid var(--hairline); padding-block: 25px; }
+.kind h3 { align-items: center; display: flex; gap: 14px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.kind h3 .kind-mark { width: 44px; height: 44px; border-radius: 15px; }
 
-/* ── KEEPS ITSELF TIDY / YOUR HEAD ── */
-.tidy-card { background: var(--paper); border: 1px solid var(--hairline); border-radius: 24px; padding: 28px; display: grid; gap: 10px; align-content: start; }
-.tidy-card h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
-.tidy-card p { font-size: 15px; color: var(--body); }
-.tidy-card .says { justify-self: start; margin-top: 6px; padding: 8px 12px; border-radius: 12px; background: var(--surface-card); font-size: 13px; font-weight: 600; color: var(--ink); }
-.shelf { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 0 2px; }
-.shelf .ring { width: 26px; height: 26px; border-radius: 50%; border: 6px solid var(--c); }
-.shelf .pebble { width: 26px; height: 18px; border-radius: 50%; background: var(--peach); }
+.kind q { color: var(--ink); font-size: 19px; font-weight: 500; letter-spacing: -.02em; }
+.kind p { font-size: 16px; text-wrap: pretty; }
+
+/* ── RETURN TIMES AND HISTORY ── */
+#tidy { background: var(--teal); color: #e2f3ea; }
+#tidy h2 { color: var(--paper); }
+#tidy .eyebrow { color: #b7e6d6; }
+.tidy-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+.tidy-grid h3, .history h3 { font-weight: 600; line-height: 1.3; letter-spacing: -.025em; font-size: 21px; margin-bottom: 10px; }
+.tidy-grid h3 { color: var(--paper); }
+.tidy-grid > div { border-top: 2px solid var(--kind); padding-top: 24px; }
+.tidy-grid p, .history p { text-wrap: pretty; }
+.history { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+.history-info { display: grid; gap: 26px; }
+.shelf { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 30px; }
+.shelf .ring { width: 28px; height: 28px; border-radius: 50%; border: 7px solid var(--c); }
+.shelf .pebble { width: 24px; height: 17px; border-radius: 50%; background: var(--peach); }
 
 /* ── CTA BAND ── */
+.final { padding-block: 0 80px; }
 .cta-band {
-  background: var(--surface-soft);
-  border-radius: 24px;
-  padding: 72px 64px;
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 32px;
-  align-items: center;
+  background: var(--active-bg); border-radius: 28px;
+  padding: 44px 6%; display: grid; grid-template-columns: 1.2fr .8fr;
+  gap: 32px; align-items: center;
 }
-.cta-band h2 { font-size: clamp(32px, 4.5vw, 44px); font-weight: 500; letter-spacing: -0.045em; line-height: 1.06; margin-bottom: 14px; }
-.cta-band p { font-size: 17px; margin-bottom: 28px; max-width: 30em; }
-.cta-note { font-size: 13px; color: var(--muted); margin-top: 16px; margin-bottom: 0 !important; }
+.cta-band h2 { font-size: clamp(32px, 4.5vw, 50px); font-weight: 500; letter-spacing: -.045em; line-height: 1.06; margin-bottom: 18px; }
+.cta-band p { font-size: 17px; margin-bottom: 28px; max-width: 28em; }
 .cta-art svg { width: 100%; height: auto; display: block; max-width: 420px; margin-left: auto; }
 
-/* ── FOOTER (cream, never dark) ── */
-footer { background: var(--surface-soft); margin-top: 96px; padding-block: 56px; }
+footer { background: var(--surface-soft); padding-block: 44px; }
 footer .container { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .footer-note { font-size: 14px; color: var(--muted); }
 .footer-right { display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap; }
 
-
 /* ── WHY STORY (same scenes as the app’s Why sheet) ── */
 .story-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.story-sound { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 11px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--body); font: 600 13px var(--sans); cursor: pointer; }
+.story-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.story-sound { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 14px 0 11px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--body); font: 600 13px var(--sans); cursor: pointer; }
 .story-sound .wv-on { display: none; }
 .story-sound.on { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
 .story-sound.on .wv-on { display: inline; } .story-sound.on .wv-off { display: none; }
 .story-sound:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .why-story {
-  --bg: #fffaf0; --text: #0a0a0a; --text-2: #3a3a3a; --text-3: #8a857a;
+  --bg: #fffaf0; --text: var(--ink); --text-2: var(--body); --text-3: var(--muted);
   --surface-2: #f5f0e0; --surface-3: #ebe6d6; --surface-strong: #e3ddcb; --border: #d9d2bf;
-  --ask: #ff4d8b; --ask-dim: #ffd6e5; --decide: #e8b94a; --do: #1a3a3a; --schedule: #b8a4ed; --let_go: #ffb084;
+  --ask: #ff4d8b; --ask-dim: var(--active-bg); --decide: #e8b94a; --do: #1a3a3a; --schedule: #b8a4ed; --let_go: #ffb084;
   --display: var(--sans);
 }
 .landing-story { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; align-items: center; }
@@ -315,7 +277,8 @@ footer .container { display: flex; align-items: center; justify-content: space-b
 }
 /* ── WHY STORY: half picture, half text ── */
 .why-sheet { max-width: 460px; }
-.why-story { display: grid; gap: 14px; }
+.why-story { display: grid; gap: 32px 48px; }
+.why-story.paused .why-bars span.now i { transform: scaleX(1); }
 .why-bars { display: flex; gap: 4px; }
 .why-bars span { flex: 1; height: 3px; border-radius: 2px; background: var(--surface-strong); overflow: hidden; }
 .why-bars i { display: block; height: 100%; background: var(--text); transform: scaleX(0); transform-origin: left center; }
@@ -341,7 +304,7 @@ footer .container { display: flex; align-items: center; justify-content: space-b
 .why-scene .w-tag { opacity: 0; transform-box: fill-box; }
 .why-scene .w-tag-bg { fill: var(--text); }
 .why-scene .w-tag-text { fill: var(--bg); font: 600 10px var(--sans); }
-.why-scene .w-tray { fill: var(--surface-3); }
+.why-scene .w-tray { fill: var(--inbox-bg); }
 .why-scene .w-label { fill: var(--text-3); font: 600 10px var(--sans); letter-spacing: .4px; }
 .why-scene .w-now { opacity: 0; transform-box: fill-box; transform-origin: center; }
 .why-scene .w-now-card { fill: var(--ask-dim); }
@@ -368,7 +331,7 @@ footer .container { display: flex; align-items: center; justify-content: space-b
 .why-scene.play .w-tag { animation: w-tag .5s cubic-bezier(.2,.8,.2,1) 1.2s forwards; }
 
 @keyframes w-drop { from { transform: translateY(-120px); opacity: 0; } 55% { opacity: 1; } to { transform: none; opacity: 1; } }
-@keyframes w-rise { from { transform: none; } to { transform: translate(92px, -64px) scale(1.3); } }
+@keyframes w-rise { from { transform: none; } to { transform: translate(115px, -60px) scale(1.18); } }
 .why-scene .w-drop { opacity: 0; }
 .why-scene.play .d1 { animation: w-drop .55s cubic-bezier(.3,0,.3,1.25) .1s both; }
 .why-scene.play .d2 { animation: w-drop .55s cubic-bezier(.3,0,.3,1.25) .35s both; }
@@ -392,29 +355,83 @@ footer .container { display: flex; align-items: center; justify-content: space-b
 @keyframes w-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 .why-scene.play .w-breathe { animation: w-breathe 3.2s ease-in-out infinite; }
 @media (max-width: 1024px) {
-  .how-grid.four { grid-template-columns: repeat(2, 1fr); }
-  .kinds-grid { grid-template-columns: repeat(2, 1fr); }
-  .kind-card, .kind-card:nth-child(4), .kind-card:nth-child(5) { grid-column: span 1; }
-  .kind-card:nth-child(5) { grid-column: span 2; }
+  .tidy-grid { grid-template-columns: repeat(2, 1fr); }
+  .kind { grid-template-columns: 160px 1fr 1.35fr; gap: 20px; }
+  .nav-links, .nav-sections { gap: 18px; }
+}
+@media (max-width: 900px) {
+  .tour { grid-template-columns: 1fr; gap: 16px; }
+  .view-tabs { grid-template-columns: repeat(4, 1fr); }
+  .view-tab { justify-content: center; gap: 5px; flex-direction: column; padding: 8px 4px; font-size: 14px; }
+  .view-tab small { display: none; }
+  .view-tab svg { width: 36px; height: 36px; padding: 8px; }
+  .preview [role="tabpanel"] { min-height: 0; }
+  .hero-grid { gap: 10px; }
+  .nav-links { gap: 6px; }
+  .menu-toggle {
+    display: grid; place-items: center; width: 44px; height: 44px;
+    color: var(--ink); border-radius: 50%; background: transparent;
+  }
+  .menu-toggle[aria-expanded="true"] { background: var(--active-bg); }
+  .menu-toggle[aria-expanded="false"] + .nav-sections { display: none; }
+  .nav-sections {
+    position: absolute; top: 100%; right: 16px; display: grid; gap: 0;
+    background: var(--paper); border: 1px solid var(--hairline);
+    padding: 8px; border-radius: 16px; box-shadow: 0 12px 28px #153f381a;
+  }
+  .nav-link { padding: 12px 26px 12px 16px; font-size: 16px; }
+  .history { gap: 24px; }
 }
 @media (max-width: 767px) {
   .container { padding-inline: 20px; }
-  .hero { padding-block: 40px 64px; }
-  .hero-grid { grid-template-columns: 1fr; gap: 32px; }
-  .hero-art { aspect-ratio: 4 / 3; }
-  .nav-links .nav-link { display: none; }
-  .how-grid, .how-grid.four { grid-template-columns: 1fr; }
-  .kinds-grid { grid-template-columns: 1fr; }
-  .kind-card, .kind-card:nth-child(4), .kind-card:nth-child(5) { grid-column: span 1; min-height: 0; padding: 26px; }
-  section { padding-block: 64px; }
-  .cta-band { grid-template-columns: 1fr; padding: 40px 24px; }
+  nav { height: 68px; }
+  .brand-name { font-size: 18px; }
+  .brand { gap: 6px; }
+  .hero { padding-block: 42px 44px; }
+  .hero-grid { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .hero h1 { font-size: clamp(46px, 13.5vw, 72px); margin-bottom: 24px; }
+  .hero-sub { margin-bottom: 22px; max-width: 30em; }
+  .hero-actions { gap: 8px; }
+  .hero-actions .btn { padding-inline: 18px; height: 48px; }
+  .hero-art { width: min(100%,360px); margin: 0 auto; }
+  .hero-note { margin-top: 13px; }
+  .hero-sub, .section-head p { font-size: 17px; }
+  .preview { border-radius: 18px; padding: 16px; }
+  .preview-main { border-radius: 14px; padding: 18px; }
+  .preview-item { font-size: 14px; padding: 12px; gap: 10px; }
+  .preview-top { margin-bottom: 13px; }
+  .preview h3 { font-size: 25px; }
+  .kind { grid-template-columns: 1fr; gap: 9px; }
+  .kind h3 { gap: 9px; font-size: 17px; }
+  .kind h3 .kind-mark { width: 34px; height: 34px; border-radius: 11px; }
+  .kind q { font-size: 21px; }
+  .kind p { font-size: 15px; }
+  .tidy-grid, .history { grid-template-columns: 1fr; gap: 24px; }
+  .tidy-grid > div { padding-top: 18px; }
+  .history .section-head { margin: 0; }
+  .cta-band { grid-template-columns: 1fr; padding: 22px 24px 36px; gap: 12px; }
   .cta-art { order: -1; }
-  .cta-art svg { margin: 0 auto; max-width: 280px; }
-  .mockup { padding: 14px; }
-  .focus { padding: 22px; }
-  footer { margin-top: 64px; }
+  .cta-art svg { margin: 0 auto; max-width: 250px; }
+  .final { padding-bottom: 54px; }
+  .story-top { flex-wrap: wrap; }
+  .landing-story .why-text { min-height: 172px; }
+  .why-story { gap: 22px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (max-width: 360px) {
+  .container { padding-inline: 16px; }
+  .hero-actions .btn { font-size: 14px; padding-inline: 13px; }
+  .view-tab { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+/* Make every scene legible while stepping through the story without motion. */
+.why-story.paused .why-scene.play * {
+  animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .why-scene.play * { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}
 
 /* ── Auxila endorsement (parent brand). Same on every Auxila release;
       the product’s own identity stays everything below this strip. ── */
@@ -456,6 +473,15 @@ footer .container { display: flex; align-items: center; justify-content: space-b
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <symbol id="icon-active" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+    <symbol id="icon-parked" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11A8 8 0 0 1 10 3Z"/><path d="m18 2 1.1 2.9L22 6l-2.9 1.1L18 10l-1.1-2.9L14 6l2.9-1.1Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="icon-inbox" viewBox="0 0 24 24"><path d="m2.5 13 3.6-8h11.8l3.6 8v6.5h-19zM3 13h5l2 3h4l2-3h5"/></symbol>
+    <symbol id="icon-closed" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="icon-do" viewBox="0 0 24 24"><path d="m4.5 12 5 5 10-11"/></symbol>
+    <symbol id="icon-decide" viewBox="0 0 24 24"><path d="M12 21v-5a5 5 0 0 0-1.46-3.54L4 6m8 10a5 5 0 0 1 1.46-3.54L20 6M4 11V5h6m4 0h6v6"/></symbol>
+    <symbol id="icon-ask" viewBox="0 0 24 24"><path d="M20.5 11.5c0 4.3-3.8 7.5-8.5 7.5-1.3 0-2.6-.2-3.7-.7L3 20l1.6-4.6A7 7 0 0 1 3.5 11.5C3.5 7.3 7.3 4 12 4s8.5 3.3 8.5 7.5Z"/><path d="M8.5 11.5h.1m3.4 0h.1m3.4 0h.1"/></symbol>
+    <symbol id="icon-schedule" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18M8 15h3"/></symbol>
+    <symbol id="icon-let-go" viewBox="0 0 24 24"><path d="M3 8h8a2.5 2.5 0 1 0-2.5-2.5M3 12h15a2.5 2.5 0 1 0-2.5-2.5M5 16h8a2.5 2.5 0 1 1-2.5 2.5"/></symbol>
     <filter id="clay" x="-20%" y="-20%" width="140%" height="140%">
       <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="b"/>
       <feDiffuseLighting in="b" surfaceScale="6" diffuseConstant="1.05" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="48"/></feDiffuseLighting>
@@ -478,17 +504,22 @@ footer .container { display: flex; align-items: center; justify-content: space-b
   </defs>
 </svg>
 
-<nav>
+<nav aria-label="Main">
   <div class="container">
     <a href="./" class="brand" aria-label="Open Loops home">
       <svg class="mascot mascot-awake" width="30" height="30" viewBox="71 22 180 180" aria-hidden="true" focusable="false"><defs><filter id="ol-mascot-1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b"/><feDiffuseLighting in="b" surfaceScale="5" diffuseConstant="1.05" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="48"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.05" result="lit"/><feSpecularLighting in="b" surfaceScale="5" specularConstant="0.55" specularExponent="16" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="55"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="lit" in2="s2" operator="arithmetic" k2="1" k3="0.6" result="o"/><feComposite in="o" in2="SourceAlpha" operator="in"/></filter><filter id="ol-mascot-1-sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs><g class="mascot-body" ><g filter="url(#ol-mascot-1)"><path d="M 196 72 A 58 58 0 1 0 200 150" fill="none" stroke="#ffb084" stroke-width="32" stroke-linecap="round"/><circle cx="236" cy="104" r="10" fill="#ff4d8b"/></g><g transform="translate(150 58) scale(1.4) translate(-150 -58)"><g class="mascot-eyes"><ellipse cx="136" cy="52" rx="6" ry="8" fill="#0a0a0a"/><ellipse cx="164" cy="52" rx="6" ry="8" fill="#0a0a0a"/></g><path d="M141 63 Q150 69 159 63" fill="none" stroke="#0a0a0a" stroke-width="3" stroke-linecap="round"/></g></g></svg>
       <span class="brand-name">Open Loops</span>
     </a>
     <div class="nav-links">
-      <a href="#why" class="nav-link">Why</a>
-      <a href="#how" class="nav-link">How it works</a>
-      <a href="#kinds" class="nav-link">Loop kinds</a>
-      <a href="#tidy" class="nav-link">Stays tidy</a>
+      <button type="button" class="menu-toggle" aria-label="Sections" aria-expanded="false" aria-controls="nav-sections">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="nav-sections" id="nav-sections">
+        <a href="#how" class="nav-link">How it works</a>
+        <a href="#why" class="nav-link">Our story</a>
+        <a href="#kinds" class="nav-link">Loop types</a>
+        <a href="#tidy" class="nav-link">Reminders</a>
+      </div>
       <a href="./open-loops.html" class="btn btn-primary">Open app</a>
     </div>
   </div>
@@ -497,9 +528,9 @@ footer .container { display: flex; align-items: center; justify-content: space-b
 <header class="hero">
   <div class="container hero-grid">
     <div>
-      <span class="badge-pill"><i></i>A calm place for unfinished things</span>
-      <h1>Stop carrying things in your head.</h1>
-      <p class="hero-sub">Catch what’s unfinished, give it one next step, and keep only a few things in focus. Everything else waits until its day comes, then wakes up on its own.</p>
+      <h1>Keep less in <span>your head.<svg class="underline" viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14Q174 -6 391 11Q399 12 393 15Q203 8 10 20Q0 20 4 14" fill="currentColor"/></svg></span></h1>
+      <p class="hero-sub">Write down a task, a question or a decision while it’s fresh. Pick one thing to focus on now and choose when the rest should come back.</p>
+
       <div class="hero-actions">
         <a href="./open-loops.html" class="btn btn-primary btn-lg">
           Open the app
@@ -507,65 +538,109 @@ footer .container { display: flex; align-items: center; justify-content: space-b
         </a>
         <a href="#how" class="btn btn-secondary btn-lg">How it works</a>
       </div>
-      <p class="hero-note">Free. Sign in with just your email, no password.</p>
+      <p class="hero-note">Free to use. Sign in with an email link.</p>
     </div>
     <div class="hero-art" aria-hidden="true">
-      <svg viewBox="0 0 400 400">
-        <ellipse cx="196" cy="318" rx="130" ry="14" fill="#3a2a10" opacity=".13" filter="url(#clay-shadow)"/>
+      <svg viewBox="0 0 420 362" class="mascot-awake">
+        <path d="M62 102C104 32 195 11 270 25c76 14 150 84 133 170-12 63-78 121-147 136-77 16-154-5-201-58C8 219 27 160 62 102Z" fill="#dcefe5"/>
+        <ellipse cx="211" cy="315" rx="121" ry="12" fill="#113a2d" opacity=".17" filter="url(#clay-shadow)"/>
         <g filter="url(#clay)">
-          <path d="M 258 138 A 82 82 0 1 0 264 244" fill="none" stroke="#ffb084" stroke-width="46" stroke-linecap="round"/>
-          <circle cx="300" cy="192" r="18" fill="#ff4d8b"/>
-          <circle cx="318" cy="282" r="24" fill="#e8b94a"/>
-          <rect x="62" y="262" width="62" height="30" rx="15" fill="#b8a4ed" transform="rotate(-20 93 277)"/>
-          <circle cx="104" cy="96" r="14" fill="#a4d4c5"/>
-          <rect x="286" y="84" width="40" height="40" rx="12" fill="#1a3a3a" transform="rotate(16 306 104)"/>
+          <circle cx="344" cy="265" r="22" fill="#e8b94a"/>
+          <rect x="47" y="245" width="65" height="30" rx="15" fill="#b8a4ed" transform="rotate(-22 80 260)"/>
+          <circle cx="89" cy="78" r="16" fill="#a4d4c5"/>
+          <rect x="316" y="64" width="42" height="42" rx="13" fill="#153f38" transform="rotate(16 337 85)"/>
+        </g>
+        <g class="hero-mascot">
+          <g filter="url(#clay)">
+            <path d="M 271 123 A 88 88 0 1 0 277 237" fill="none" stroke="#ffb084" stroke-width="48" stroke-linecap="round"/>
+            <circle cx="325" cy="179" r="17" fill="#ff4d8b"/>
+          </g>
+          <g fill="#102c28" class="mascot-eyes">
+            <ellipse cx="184" cy="91" rx="6.5" ry="9"/><ellipse cx="222" cy="91" rx="6.5" ry="9"/>
+          </g>
+          <path d="M193 102q10 10 20 0" fill="none" stroke="#102c28" stroke-width="3.8" stroke-linecap="round"/>
+          <g stroke="#286253" stroke-width="3.8" stroke-linecap="round">
+            <path d="M175 44l-6-12m27 9l2-17m18 20 8-12"/>
+          </g>
         </g>
       </svg>
+
     </div>
   </div>
 </header>
 
-<div class="mockup-band">
-  <div class="container">
-    <div class="mockup" role="img" aria-label="Preview of the Open Loops Active view: an Ask loop as Now in pink with a Reach out button, and three loops up next with their own buttons">
-      <div class="mock-top">
-        <div>
-          <div class="mock-title">Active</div>
-          <div class="mock-sub">Only a few things, on purpose.</div>
-        </div>
-        <div class="meter"><span class="meter-dots"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span></span>4 of 5 focus slots</div>
+<main>
+<section id="how" aria-labelledby="tour-title">
+  <div class="container tour">
+    <div>
+      <div class="section-head">
+        <span class="eyebrow">How it works</span>
+        <h2 id="tour-title">A place for every loose end.</h2>
+        <p>Each unfinished thought is a loop. Explore the four views to see where it goes.</p>
       </div>
-      <div class="mock-tabs"><span class="on">Active <b>4</b></span><span>Parked <b>3</b></span><span>Inbox <b>2</b></span></div>
-      <div class="focus">
-        <span class="eyebrow">Now</span>
-        <span class="chip"><i></i>Ask</span>
-        <h3>Confirm the meeting time with Sarah</h3>
-        <div class="next"><b>Next</b>Sarah: can she confirm Thursday?</div>
-        <span class="btn-on-color">Reach out</span>
-      </div>
-      <div class="up-next">Up next</div>
-      <div class="mock-card">
-        <span class="chip decide"><i></i>Decide</span>
-        <h4>Pick a direction for the homepage</h4>
-        <div class="next"><b>Next</b>Draft A or draft B</div>
-        <span class="mock-btn">I decided</span>
-      </div>
-      <div class="mock-card">
-        <span class="chip do"><i></i>Do</span>
-        <span class="reason">From your decision</span>
-        <h4>Send draft B to the team</h4>
-        <div class="next"><b>Next</b>Write the two-line summary</div>
-        <span class="mock-btn">Done</span>
-      </div>
-      <div class="mock-card">
-        <span class="chip schedule"><i></i>Schedule</span>
-        <span class="reason">Woke today</span>
-        <h4>Book the annual check-up</h4>
-        <div class="next"><b>Next</b>Monday, 9:00 AM</div>
-        <span class="mock-btn">Add to calendar</span>
+      <div class="view-tabs" role="tablist" aria-label="Loop views">
+          <button type="button" class="view-tab" role="tab" data-view="active" id="tab-active" aria-controls="preview-active" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-active"/></svg><span>Active<small>Pick a short list for now.</small></span>
+          </button>
+          <button type="button" class="view-tab" role="tab" data-view="parked" id="tab-parked" aria-controls="preview-parked" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-parked"/></svg><span>Parked<small>Bring a loop back on a day you choose.</small></span>
+          </button>
+          <button type="button" class="view-tab" role="tab" data-view="inbox" id="tab-inbox" aria-controls="preview-inbox" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-inbox"/></svg><span>Inbox<small>Save a thought and sort it out later.</small></span>
+          </button>
+          <button type="button" class="view-tab" role="tab" data-view="closed" id="tab-closed" aria-controls="preview-closed" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-closed"/></svg><span>Closed<small>Look back at what you finished or let go.</small></span>
+          </button>
       </div>
     </div>
-</div>
+    <div class="preview">
+      <div id="preview-active" role="tabpanel" tabindex="0" aria-labelledby="tab-active" data-view="active">
+        <div class="preview-top"><h3>Active</h3><span class="meter" role="img" aria-label="3 of 5 focus slots"><i></i><i></i><i></i><i></i><i></i></span></div>
+        <div class="preview-main">
+          <span class="eyebrow"><span class="kind-mark kind-do"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-do"/></svg></span>In focus</span>
+          <h4>Finish the proposal</h4>
+          <p>Send the first draft to Aisha for feedback.</p>
+        </div>
+        <p class="preview-label">Up next</p>
+        <div class="preview-item"><span class="kind-mark kind-ask"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-ask"/></svg></span><div>Ask Ali about the weekend<small>Check if Saturday still works</small></div></div>
+        <div class="preview-item"><span class="kind-mark kind-decide"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-decide"/></svg></span><div>Train or flight to Lahore?<small>Compare travel times</small></div></div>
+      </div>
+      <div id="preview-parked" role="tabpanel" tabindex="0" aria-labelledby="tab-parked" data-view="parked" hidden>
+        <div class="preview-top"><h3>Parked</h3></div>
+        <div class="preview-main">
+          <span class="eyebrow"><span class="kind-mark kind-schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-schedule"/></svg></span>Back on Friday</span>
+          <h4>Renew the apartment lease</h4>
+          <p>This will return to Active on Friday morning.</p>
+        </div>
+        <p class="preview-label">Also parked</p>
+        <div class="preview-item"><span class="kind-mark kind-ask"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-ask"/></svg></span><div>Check in with Sana<small>Monday at 9 AM</small></div></div>
+        <div class="preview-item"><span class="kind-mark kind-decide"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-decide"/></svg></span><div>Choose a reading lamp<small>No return date yet</small></div></div>
+      </div>
+      <div id="preview-inbox" role="tabpanel" tabindex="0" aria-labelledby="tab-inbox" data-view="inbox" hidden>
+        <div class="preview-top"><h3>Inbox</h3></div>
+        <div class="preview-main">
+          <span class="eyebrow"><span class="kind-mark kind-ask"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-ask"/></svg></span>New thought</span>
+          <h4>Ask the landlord about the tap</h4>
+          <p>When you’re ready, choose a next step or park it.</p>
+        </div>
+        <p class="preview-label">Also in your inbox</p>
+        <div class="preview-item"><span class="kind-mark kind-do"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-do"/></svg></span><div>Pick up coffee beans<small>On the way home</small></div></div>
+        <div class="preview-item"><span class="kind-mark kind-schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-schedule"/></svg></span><div>Book a dentist appointment<small>Next week</small></div></div>
+      </div>
+      <div id="preview-closed" role="tabpanel" tabindex="0" aria-labelledby="tab-closed" data-view="closed" hidden>
+        <div class="preview-top"><h3>Closed</h3></div>
+        <div class="preview-main">
+          <span class="eyebrow"><span class="kind-mark kind-decide"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-decide"/></svg></span>Decided</span>
+          <h4>Choose a venue for dinner</h4>
+          <p>You picked the courtyard table.</p>
+        </div>
+        <p class="preview-label">Also closed</p>
+        <div class="preview-item"><span class="kind-mark kind-do"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-do"/></svg></span><div>Send the invite<small>Done yesterday</small></div></div>
+        <div class="preview-item"><span class="kind-mark kind-let-go"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-let-go"/></svg></span><div>Organize all the old photos<small>Let go on Saturday</small></div></div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="why">
   <div class="container">
@@ -576,13 +651,16 @@ footer .container { display: flex; align-items: center; justify-content: space-b
       <div class="landing-story-side">
         <div class="story-top">
           <span class="eyebrow">Why Open Loops</span>
-          <button type="button" class="story-sound" aria-pressed="false" title="Sound">
+          <div class="story-controls">
+          <button type="button" class="story-sound story-pause">Pause</button>
+          <button type="button" class="story-sound story-audio" aria-pressed="false" title="Sound">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 6h2.2L8.5 3.2v9.6L5.2 10H3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path class="wv-on" d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8M12.2 4a5.6 5.6 0 0 1 0 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="wv-off" d="M10.5 6.2l3.2 3.6M13.7 6.2l-3.2 3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
             <span class="story-sound-label">Sound off</span>
           </button>
+          </div>
         </div>
         <div class="why-bars" aria-hidden="true"></div>
-        <div class="why-text" aria-live="polite">
+        <div class="why-text" aria-live="off">
           <h2 class="why-h1"></h2>
           <p class="why-p"></p>
           <p class="why-cite"></p>
@@ -596,78 +674,38 @@ footer .container { display: flex; align-items: center; justify-content: space-b
   </div>
 </section>
 
-<section id="how">
-  <div class="container">
-    <div class="section-head">
-      <span class="eyebrow">How it works</span>
-      <h2>Catch it. Shape it. Focus. Close it.</h2>
-    </div>
-    <div class="how-grid four">
-      <div class="how-card">
-        <div class="how-num">1</div>
-        <h3>Catch it</h3>
-        <p>Drop anything unfinished into Inbox, one thought at a time. Type a day, like "call the bank friday", and it offers to wake the loop then.</p>
-      </div>
-      <div class="how-card">
-        <div class="how-num">2</div>
-        <h3>Shape it</h3>
-        <p>Pick its kind, write one next step, then send it Up next, park it until a day you choose, or close it.</p>
-      </div>
-      <div class="how-card">
-        <div class="how-num">3</div>
-        <h3>Focus</h3>
-        <p>Active shows three, five or seven loops before the rest fold under Show more. The top one is Now, and only you move a loop there.</p>
-      </div>
-      <div class="how-card">
-        <div class="how-num">4</div>
-        <h3>Close it</h3>
-        <p>Finished loops land on your Closed shelf as rings. Loops you let go of land there as pebbles.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
 <section id="kinds">
   <div class="container">
     <div class="section-head">
-      <span class="eyebrow">Five kinds of open loop</span>
-      <h2>Name the attention it needs</h2>
+      <span class="eyebrow">Five types of loop</span>
+      <h2>What does this need from you?</h2>
+      <p>Start with a few words in your Inbox. When you’re ready to shape a loop, choose what happens next.</p>
     </div>
-    <div class="kinds-grid">
-      <div class="kind-card k-do">
-        <span class="eyebrow">Do</span>
-        <h3>Start it now</h3>
-        <p>A concrete action you can start right now without extra planning.</p>
-        <div class="sample">Reply to the contractor quote</div>
-        <div class="kind-btn"><span class="pill">Done</span><p>Close it, or mark the step done and set the next one.</p></div>
+    <div class="kinds-list">
+      <div class="kind">
+        <h3><span class="kind-mark kind-do"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-do"/></svg></span>Do</h3>
+        <q>Reply to the contractor</q>
+        <p>Write down a first step. Once it’s done, close the loop or add the next step.</p>
       </div>
-      <div class="kind-card k-decide">
-        <span class="eyebrow">Decide</span>
-        <h3>Make the call</h3>
-        <p>A choice you are holding open. Name it in a line and decide.</p>
-        <div class="sample">Which design direction to go with</div>
-        <div class="kind-btn"><span class="pill">I decided</span><p>Name the decision in a line. Options in your note, like "A or B", become one-tap choices.</p></div>
+      <div class="kind">
+        <h3><span class="kind-mark kind-decide"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-decide"/></svg></span>Decide</h3>
+        <q>Train or flight to Lahore?</q>
+        <p>List two options with “or” between them. Pick one to save your decision.</p>
       </div>
-      <div class="kind-card k-ask">
-        <span class="eyebrow">Ask</span>
-        <h3>One person, one ask</h3>
-        <p>Something you need from someone else.</p>
-        <div class="sample">Confirm the meeting time with Sarah</div>
-        <div class="kind-btn"><span class="pill">Reach out</span><p>Drafts the message from your note and sends it through your share sheet. Later it asks: did Sarah reply?</p></div>
+      <div class="kind">
+        <h3><span class="kind-mark kind-ask"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-ask"/></svg></span>Ask</h3>
+        <q>Ask Ali if Saturday still works</q>
+        <p>Review the message Open Loops drafts from your note. You decide what to send and when to follow up.</p>
       </div>
-      <div class="kind-card k-schedule">
-        <span class="eyebrow">Schedule</span>
-        <h3>Give it a time</h3>
-        <p>Something that needs a real time on the calendar to move forward.</p>
-        <div class="sample">Book the annual check-up</div>
-        <div class="kind-btn"><span class="pill">Add to calendar</span><p>Opens a ready-made Google Calendar event, or an .ics file for any other calendar. No sign-in.</p></div>
+      <div class="kind">
+        <h3><span class="kind-mark kind-schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-schedule"/></svg></span>Schedule</h3>
+        <q>Dentist on Friday at 3 PM</q>
+        <p>Set a time, then add the event to Google Calendar or download a calendar file.</p>
       </div>
-      <div class="kind-card k-letgo">
-        <span class="eyebrow">Let go</span>
-        <h3>Release it</h3>
-        <p>Choosing to drop it. That counts as an ending too.</p>
-        <div class="sample">Learn a third language this year</div>
-        <div class="kind-btn"><span class="pill">Let go</span><p>Its own ending. It lands on your shelf as a pebble.</p></div>
+      <div class="kind">
+        <h3><span class="kind-mark kind-let-go"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-let-go"/></svg></span>Let go</h3>
+        <q>Learn a third language this year</q>
+        <p>Drop a commitment you no longer want. It stays in Closed in case you change your mind.</p>
       </div>
     </div>
   </div>
@@ -676,72 +714,64 @@ footer .container { display: flex; align-items: center; justify-content: space-b
 <section id="tidy">
   <div class="container">
     <div class="section-head">
-      <span class="eyebrow">It keeps itself tidy</span>
-      <h2>Nothing piles up unseen</h2>
-      <p>A list only helps if it stays honest. Open Loops brings things back when they’re due and asks about the ones you’ve stopped touching.</p>
+      <span class="eyebrow">Reminders</span>
+      <h2>Tomorrow’s tasks can wait.</h2>
+      <p>Choose how many loops you want in view at once. Start with three, five or seven and expand the list whenever you need to.</p>
     </div>
-    <div class="how-grid four">
-      <div class="tidy-card">
-        <h3>Not yet? Pick when.</h3>
-        <p>Every park asks when the loop should come back: tonight, tomorrow morning, Saturday, Monday or a day you pick. When its time comes, it wakes back into Up next.</p>
-        <span class="says">When should it come back?</span>
+    <div class="tidy-grid">
+      <div style="--kind:var(--lavender)">
+        <h3>Pick a return time</h3>
+        <p>Type “Call the bank Friday” and you’ll get the option to park it. On Friday, it comes back to Active.</p>
       </div>
-      <div class="tidy-card">
-        <h3>The daily sweep</h3>
-        <p>When loops wake up or go stale, a short sweep shows them one at a time: make it Now, Up next, park it again or let it go. About thirty seconds.</p>
-        <span class="says">3 loops to sweep</span>
+      <div style="--kind:var(--mint)">
+        <h3>Do a quick sweep</h3>
+        <p>Review returning loops one at a time. Bring one into focus, leave it for later or let it go.</p>
       </div>
-      <div class="tidy-card">
-        <h3>Still yours?</h3>
-        <p>A loop nobody touches for 10 days goes matte. After 21 it cracks and asks whether it’s still yours. Keep it, park it, or let it go.</p>
-        <span class="says">Still yours?</span>
+      <div style="--kind:var(--ochre)">
+        <h3>Revisit older loops</h3>
+        <p>After 21 days without a change, Open Loops asks whether you still want to keep that commitment.</p>
       </div>
-      <div class="tidy-card">
-        <h3>Nudges, if you want them</h3>
-        <p>Optional notifications when a loop wakes up, with Done and Tomorrow right on them, and at most one check-in a day. No streaks.</p>
-        <span class="says">Knock knock. "Call the bank" just woke up.</span>
+      <div style="--kind:var(--peach)">
+        <h3>Choose your nudges</h3>
+        <p>Turn on notifications for returning loops or a daily check-in. Leave them off if you prefer to look in on your own.</p>
       </div>
     </div>
   </div>
 </section>
 
 <section id="head">
-  <div class="container">
+  <div class="container history">
     <div class="section-head">
-      <span class="eyebrow">Your head</span>
-      <h2>See what you’ve let go of</h2>
-      <p>A look back, built only from loops you’ve already closed.</p>
+      <span class="eyebrow">Your shelf</span>
+      <h2>See what you’ve cleared.</h2>
+      <p>Each loop you finish this week adds a ring to your shelf. Each one you let go of adds a pebble.</p>
+      <div class="shelf" aria-hidden="true"><span class="ring" style="--c: var(--pink)"></span><span class="ring" style="--c: var(--ochre)"></span><span class="ring" style="--c: var(--teal)"></span><span class="pebble"></span><span class="ring" style="--c: var(--lavender)"></span><span class="ring" style="--c: var(--teal)"></span><span class="pebble"></span></div>
     </div>
-    <div class="how-grid">
-      <div class="tidy-card">
-        <h3>Your shelf</h3>
-        <div class="shelf" aria-hidden="true"><span class="ring" style="--c: var(--pink)"></span><span class="ring" style="--c: var(--ochre)"></span><span class="ring" style="--c: var(--teal)"></span><span class="pebble"></span><span class="ring" style="--c: var(--lavender)"></span><span class="ring" style="--c: var(--teal)"></span><span class="pebble"></span></div>
-        <p>A ring for every loop you closed this week, in its kind’s color, and a pebble for each one you let go of.</p>
+    <div class="history-info">
+      <div>
+        <h3>Look back at your decisions</h3>
+        <p>Find the choices you made and see how long different kinds of loops usually stay open.</p>
       </div>
-      <div class="tidy-card">
-        <h3>How long things take</h3>
-        <p>How long each kind usually stays open, the longest-held loop you finally closed, and every decision you made.</p>
-      </div>
-      <div class="tidy-card">
+      <div>
         <h3>Share your month</h3>
-        <p>A card of your month to share or save. It shows counts and colors only. What your loops say stays with you.</p>
+        <p>Save or share a card with your totals and colors. The text of your loops stays private.</p>
       </div>
     </div>
   </div>
 </section>
 
-<section>
+<section class="final">
   <div class="container">
     <div class="cta-band">
       <div>
-        <h2>Start with what’s on your mind.</h2>
-        <p>Sign in with your email, no password, and your loops follow you to every device. It works offline and installs like an app.</p>
+        <h2>What’s on your mind?</h2>
+        <p>Start with one thought. Open Loops syncs across your devices, so you can pick it up again wherever you are.</p>
         <a href="./open-loops.html" class="btn btn-primary btn-lg">
           Open the app
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 7h8M8 4l3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        <p class="cta-note">Made for unfinished things.</p>
       </div>
+
       <div class="cta-art" aria-hidden="true">
         <svg viewBox="0 0 300 220">
           <ellipse cx="150" cy="196" rx="96" ry="10" fill="#3a2a10" opacity=".13" filter="url(#clay-shadow)"/>
@@ -751,11 +781,13 @@ footer .container { display: flex; align-items: center; justify-content: space-b
             <rect x="42" y="150" width="40" height="20" rx="10" fill="#b8a4ed" transform="rotate(-20 62 160)"/>
             <circle cx="238" cy="58" r="10" fill="#ff4d8b"/>
           </g>
+          <path d="M131 53q5-7 10 0m18 0q5-7 10 0m-27 6q8 8 16 0" fill="none" stroke="#153f38" stroke-width="3" stroke-linecap="round"/>
         </svg>
       </div>
     </div>
   </div>
 </section>
+</main>
 
 <footer>
   <div class="container">
@@ -764,7 +796,7 @@ footer .container { display: flex; align-items: center; justify-content: space-b
       <span class="brand-name">Open Loops</span>
     </a>
     <div class="footer-right">
-      <span class="footer-note">Syncs across your devices and works offline.</span>
+      <span class="footer-note">Install it on your phone or use it in your browser.</span>
       <a class="aux-credit" href="https://auxila.cc"><span class="aux-bc" aria-hidden="true"><i style="width:1px"></i><i style="width:2px"></i><i style="width:1px"></i><i style="width:1px"></i><i style="width:3px"></i><i style="width:1px"></i><i style="width:2px"></i><i style="width:1px"></i><i style="width:1px"></i><i style="width:2px"></i><i style="width:3px"></i><i style="width:1px"></i><i style="width:1px"></i><i style="width:2px"></i><i style="width:1px"></i></span><span class="aux-cat-s">AUX 001</span><span>Powered by</span><span class="aux-word">auxila<i>.cc</i></span></a>
     </div>
   </div>
@@ -772,6 +804,55 @@ footer .container { display: flex; align-items: center; justify-content: space-b
 
 <script>
 (function () {
+  const menu = document.querySelector('.menu-toggle');
+  const sections = document.getElementById('nav-sections');
+  const menuOpen = () => menu.getAttribute('aria-expanded') === 'true';
+  const closeMenu = () => menu.setAttribute('aria-expanded', 'false');
+  menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(!menuOpen())));
+  document.addEventListener('click', e => { if (!menu.contains(e.target)) closeMenu(); });
+  document.addEventListener('focusin', e => {
+    if (e.target !== menu && !sections.contains(e.target)) closeMenu();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && menuOpen()) {
+      closeMenu();
+      menu.focus();
+    }
+  });
+
+  const tourTabs = document.querySelector('.view-tabs');
+  const tabs = Array.from(tourTabs.querySelectorAll('[role="tab"]'));
+  const vertical = window.matchMedia('(min-width: 901px)');
+  function orientTour() {
+    tourTabs.setAttribute('aria-orientation', vertical.matches ? 'vertical' : 'horizontal');
+  }
+  orientTour();
+  vertical.addEventListener('change', () => { orientTour(); closeMenu(); });
+  function selectView(selected) {
+    tabs.forEach(tab => {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+    });
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => selectView(tab));
+    tab.addEventListener('keydown', e => {
+      const next = vertical.matches ? 'ArrowDown' : 'ArrowRight';
+      const prev = vertical.matches ? 'ArrowUp' : 'ArrowLeft';
+      let j;
+      if (e.key === next) j = (i + 1) % tabs.length;
+      else if (e.key === prev) j = (i + tabs.length - 1) % tabs.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = tabs.length - 1;
+      else return;
+      e.preventDefault();
+      selectView(tabs[j]);
+      tabs[j].focus();
+    });
+  });
+
   const WHY_SCENES = [
     { h: 'Your head is full of open loops.', p: 'Every unfinished thing keeps pulling at you.' },
     { h: 'One next step quiets a loop.', p: 'Studies show a plan calms the nagging, even before it’s done.', cite: 'Masicampo & Baumeister, 2011' },
@@ -1004,7 +1085,25 @@ footer .container { display: flex; align-items: center; justify-content: space-b
   const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MS = 5200;
   let timer = null, visible = false, current = 0, soundOn = false, token = 0;
-  const soundBtn = story.querySelector('.story-sound');
+  let paused = calm;
+  const soundBtn = story.querySelector('.story-audio');
+  const pauseBtn = story.querySelector('.story-pause');
+  function updatePlayback() {
+    story.classList.toggle('paused', paused);
+    pauseBtn.textContent = paused ? 'Play' : 'Pause';
+    story.querySelector('.why-text').setAttribute('aria-live', paused ? 'polite' : 'off');
+  }
+  updatePlayback();
+  pauseBtn.addEventListener('click', () => {
+    paused = !paused;
+    updatePlayback();
+    if (paused) {
+      token++;
+      clearTimeout(timer);
+      StoryAudio.stopAll();
+      story.querySelectorAll('.why-bars i').forEach(bar => bar.getAnimations().forEach(a => a.cancel()));
+    } else show(current, 0);
+  });
   function show(i, dir) {
     const n = WHY_SCENES.length;
     current = (i + n) % n;
@@ -1016,28 +1115,29 @@ footer .container { display: flex; align-items: center; justify-content: space-b
     story.querySelector('.why-h1').textContent = s.h;
     story.querySelector('.why-p').textContent = s.p;
     story.querySelector('.why-cite').textContent = s.cite || '';
-    if (!calm && dir) story.querySelector('.why-text').animate([{ opacity: 0, transform: 'translateX(' + (dir * 16) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (!calm && !paused && dir) story.querySelector('.why-text').animate([{ opacity: 0, transform: 'translateX(' + (dir * 16) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
     bars.querySelectorAll('span').forEach((b, k) => {
       b.classList.toggle('done', k < current);
       b.classList.toggle('now', k === current);
       const f = b.querySelector('i');
       f.getAnimations().forEach(a => a.cancel());
-      if (k === current && !calm && visible) f.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: soundOn ? MS + 1800 : MS, easing: 'linear', fill: 'forwards' });
+      if (k === current && !calm && visible && !paused) f.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: soundOn ? MS + 1800 : MS, easing: 'linear', fill: 'forwards' });
     });
     story.querySelector('.why-back').hidden = current === 0;
     const go = story.querySelector('.why-go');
     go.textContent = current === n - 1 ? 'Open the app' : 'Next';
     clearTimeout(timer);
     const my = ++token;
-    if (!visible) return;
+    if (!visible || paused) return;
     if (soundOn) {
+      StoryAudio.stopVoice();
       StoryAudio.music(current);
       StoryAudio.duck(true);
       let minDone = false, voiceDone = false;
-      const next = () => { if (my === token && minDone && voiceDone && !calm) timer = setTimeout(() => { if (my === token) show(current + 1, 1); }, current === n - 1 ? 2200 : 700); };
+      const next = () => { if (my === token && minDone && voiceDone && !paused) timer = setTimeout(() => { if (my === token) show(current + 1, 1); }, current === n - 1 ? 2200 : 700); };
       timer = setTimeout(() => { minDone = true; next(); }, MS - 700);
       setTimeout(() => { if (my !== token) return; StoryAudio.say(current, () => { if (my !== token) return; StoryAudio.duck(false); voiceDone = true; next(); }); }, 450);
-    } else if (!calm) {
+    } else {
       timer = setTimeout(() => show(current + 1, 1), current === n - 1 ? MS + 1500 : MS);
     }
   }
@@ -1046,7 +1146,7 @@ footer .container { display: flex; align-items: center; justify-content: space-b
     soundBtn.classList.toggle('on', soundOn);
     soundBtn.setAttribute('aria-pressed', String(soundOn));
     soundBtn.querySelector('.story-sound-label').textContent = soundOn ? 'Sound on' : 'Sound off';
-    if (soundOn) { StoryAudio.start(); StoryAudio.preloadVoice(); show(current, 0); }
+    if (soundOn) { paused = false; updatePlayback(); StoryAudio.start(); StoryAudio.preloadVoice(); show(current, 0); }
     else { StoryAudio.stopAll(); show(current, 0); }
   });
   story.querySelector('.why-stage').addEventListener('click', () => show(current + 1, 1));

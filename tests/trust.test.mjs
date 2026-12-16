@@ -31,6 +31,39 @@ vm.runInContext([
 const fn=(name,...args)=>{context.args=args;return vm.runInContext(`${name}(...args)`,context);};
 const plain=x=>JSON.parse(JSON.stringify(x));
 const now=new Date(2026,10,13,10,30);
+vm.runInContext(section('  function captureWhen(ov)', '  function captureWhenHtml('),context);
+for (const phrase of ['in 15 minutes','in 2 hours','in 2 days']) {
+  test('Capture holds the accepted time '+phrase,()=>{
+    const sheet={rawText:'Follow up '+phrase};
+    const shown=fn('captureWhen',sheet);
+    sheet.wakeFor=shown.toISOString();
+    assert.equal(fn('captureWhen',sheet),shown);
+    assert.equal(fn('captureWakeOn',sheet),true);
+    sheet.rawText='Follow up tomorrow at 4pm';
+    assert.equal(fn('captureWakeOn',sheet),false);
+    sheet.kind='schedule';
+    assert.equal(fn('captureWhen',sheet),null);
+  });
+}
+test('The offline worker pins the same SDK and integrity as the app',()=>{
+  const [,url,integrity]=source.match(/<script src="(https:[^"]+supabase\.js)"\s+integrity="([^"]+)"/);
+  assert.ok(sw.includes("const SDK_URL = '"+url+"'"));
+  assert.ok(sw.includes("const SDK_INTEGRITY = '"+integrity+"'"));
+});
+test('A landing page cannot swallow a notification or receive a loop link',async()=>{
+  const scope='https://openloops.example/';
+  const windows=[{url:scope,focused:true,visibilityState:'visible',focus:()=>assert.fail('landing page')}];
+  const opened=[];
+  const c=vm.createContext({URL,self:{registration:{scope},navigator:{userAgent:'Chrome'},addEventListener(){},
+    clients:{matchAll:async()=>windows,openWindow:async url=>opened.push(url)}}});
+  vm.runInContext(sw,c);
+  assert.equal(await vm.runInContext('focusedWindow()',c),null);
+  await vm.runInContext("openApp('./open-loops.html?loop=a')",c);
+  assert.deepEqual(opened,[scope+'open-loops.html?loop=a']);
+  windows.push({url:scope+'open-loops.html?loop=b',focus:async()=>{},postMessage:m=>opened.push(m.url)});
+  await vm.runInContext("openApp('./open-loops.html?loop=c')",c);
+  assert.equal(opened.at(-1),scope+'open-loops.html?loop=c');
+});
 const fmt=x=>x===null?null:`${x.date.getFullYear()}-${String(x.date.getMonth()+1).padStart(2,'0')}-${String(x.date.getDate()).padStart(2,'0')} ${String(x.date.getHours()).padStart(2,'0')}:${String(x.date.getMinutes()).padStart(2,'0')}`;
 const dateCases = [
  ['call the bank friday','2026-11-20 09:00'],['call the bank monday','2026-11-16 09:00'],['dentist tuesday','2026-11-17 09:00'],['submit expense report by wednesday','2026-11-18 09:00'],['team lunch thursday 1pm','2026-11-19 13:00'],['pay rent on saturday','2026-11-14 09:00'],['groceries sunday','2026-11-15 09:00'],['Call Ammi Sunday evening','2026-11-15 18:00'],['gym tues 7am','2026-11-17 07:00'],['weds: finish slides','2026-11-18 09:00'],['Friday 4:30pm pick up kids','2026-11-13 16:30'],['buy sun cream',null],['sat down with the team notes',null],['wed photos to print',null],['mon cheri chocolates for Ayesha',null],['Sunday school fees',null],['monday.com trial expires',null],['Fri-yay playlist',null],['call mom today 5pm','2026-11-13 17:00'],['call dad tonight','2026-11-13 20:00'],['email landlord tomorrow','2026-11-14 09:00'],['tomorrow 7:30am flight check-in','2026-11-14 07:30'],['tomorrow night packing','2026-11-14 20:00'],['tomorrow midnight deploy','2026-11-15 00:00'],['day after tomorrow call bank','2026-11-15 09:00'],['in an hour check the oven','2026-11-13 11:30'],['in 3 hours take medicine','2026-11-13 13:30'],['in 2 days follow up','2026-11-15 10:30'],['next week plan Q1','2026-11-16 09:00'],['end of month file taxes','2026-11-30 09:00'],['this weekend fix the bike','2026-11-14 09:00'],['EOD send the numbers','2026-11-13 17:00'],['Dec 5 pay credit card','2026-12-05 09:00'],['5th December pay credit card','2026-12-05 09:00'],['December 5th at 3pm visa interview','2026-12-05 15:00'],['31 Feb nonsense',null],['29 Feb 2028 leap check','2028-02-29 09:00'],['29 Feb 2027 leap check',null],['2026-12-01 server renewal','2026-12-01 09:00'],['2026-02-30 server renewal',null],['12/12 wedding',null],['3pm call with investor','2026-11-13 15:00'],['14:00 sync','2026-11-13 14:00'],['23:59 submit','2026-11-13 23:59'],['12am backup','2026-11-14 00:00'],['25:00 typo',null],['9:75 typo',null],['pay $15.00 for netflix',null],['Rs 12.50 parking fine',null],['inflation 12.50% check',null],['v2.30 release notes',null],['iOS 17.10 update phone',null],['Room 12.30 at office',null],['Python 3.12 upgrade',null],['John 3:16 verse for card',null],['scale 1:50 drawing',null],['call at 4:30',null],['tomorrow at 2',null],['meet at 5',null],['tonight 7','2026-11-13 19:00'],['tonight at 9','2026-11-13 21:00'],['Tomorrow at 3 in the afternoon','2026-11-14 15:00'],['Black Friday deals for the TV',null],['Good Friday service',null],['Sunday roast recipe',null],['Today show interview prep',null],['Saturday Night Live sketch',null],['watch Wednesday season 2',null],['morning pages',null],['good morning text to Mahnoor',null],['moved meeting from Monday to Wednesday',null],['not tomorrow, Thursday',null],['between 2 and 4pm delivery',null],['weekdays 8am standup',null],['13pm typo',null],['kal bank jana hai',null],['📞 dentist tomorrow 🦷','2026-11-14 09:00'],['Sunday 06:05','2026-11-15 06:05'],['sunday at 18:00','2026-11-15 18:00']
