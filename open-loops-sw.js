@@ -1,5 +1,5 @@
 // Bump on every release, together with APP_VERSION in open-loops.html.
-const CACHE = 'open-loops-v31-trust-preview-2';
+const CACHE = 'open-loops-v32';
 
 const NETWORK_FIRST = [
   './open-loops.html',
@@ -18,15 +18,29 @@ const ASSETS = [...NETWORK_FIRST, ...CACHE_FIRST];
 const PUBLIC_AUDIO = ['why-voice-1.mp3', 'why-voice-2.mp3', 'why-voice-3.mp3', 'why-voice-4.mp3', 'why-voice-5.mp3'].map(name => './' + name);
 
 const EXTERNAL_HOSTS = new Set(['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com']);
+// The initial page requests this script before the worker controls the page.
+// Keep the same version and integrity check as the app's script tag.
+const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.103.3/dist/umd/supabase.js';
+const SDK_INTEGRITY = 'sha384-hCWGwlkWlatZlBB+xRL7caQ0wei4AIvA80dQT3CEhafaMinAJQdfdb99y48Oai+Q';
+
+async function installAssets() {
+  const cache = await caches.open(CACHE);
+  // Skip the HTTP cache so updates cannot install an old app shell.
+  await cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' })));
+  const sdk = new Request(SDK_URL, { mode: 'cors', credentials: 'omit', integrity: SDK_INTEGRITY });
+  try {
+    await cache.add(sdk);
+  } catch (_) {
+    // A temporary CDN outage should not prevent a shell update. Preserve
+    // the prior copy if available. The page also checks its integrity.
+    const previous = await caches.match(sdk);
+    if (previous) await cache.put(sdk, previous);
+  }
+  await self.skipWaiting();
+}
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE)
-      // cache: 'reload' skips the browser's own HTTP cache, so a new version
-      // never stores an older copy of the page the browser had lying around.
-      .then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(installAssets());
 });
 
 self.addEventListener('activate', event => {
@@ -82,6 +96,12 @@ async function cacheFirst(request) {
 
 async function externalNetworkFirst(request) {
   const cache = await caches.open(CACHE);
+  // This URL is versioned. Only use its cached response when the page
+  // requests that same integrity-checked dependency.
+  if (request.url === SDK_URL && request.integrity === SDK_INTEGRITY) {
+    const sdk = await cache.match(request);
+    if (sdk) return sdk;
+  }
   try {
     const response = await fetch(request);
     if (response && (response.ok || response.type === 'opaque')) {
@@ -138,8 +158,16 @@ const BADGE = './open-loops-badge-96.png';
 // shows (quietly, and briefly, when the app is already in front of you).
 const SW_UA = self.navigator.userAgent || '';
 const MUST_SHOW = /iPhone|iPad|iPod/.test(SW_UA) || (/AppleWebKit/.test(SW_UA) && !/Chrome|Chromium|Edg|OPR|Android/.test(SW_UA));
-async function focusedWindow() {
+async function appWindows() {
+  const app = new URL('./open-loops.html', self.registration.scope);
   const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  return wins.filter(w => {
+    const url = new URL(w.url);
+    return url.origin === app.origin && url.pathname === app.pathname;
+  });
+}
+async function focusedWindow() {
+  const wins = await appWindows();
   return wins.find(w => w.focused && w.visibilityState === 'visible') || null;
 }
 
@@ -175,7 +203,7 @@ self.addEventListener('push', event => {
 
 async function openApp(url) {
   const target = new URL(url || './open-loops.html', self.registration.scope).href;
-  const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const wins = await appWindows();
   for (const w of wins) {
     if ('focus' in w) {
       await w.focus();
@@ -202,7 +230,7 @@ self.addEventListener('notificationclick', event => {
         ok = r.ok && !!(await r.json().catch(() => ({}))).ok;
       } catch (_) {}
       if (!ok) { await openApp(d.url); return; }   // couldn't do it from here: open the app instead
-      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const wins = await appWindows();
       wins.forEach(w => w.postMessage({ type: 'loops-changed' }));
       const text = event.action === 'done' ? 'Closed. One thing out of your head.' : 'Back tomorrow at 9:00.';
       await self.registration.showNotification(text, { icon: ICON, badge: BADGE, tag: 'open-loops-done', silent: true });
@@ -223,7 +251,7 @@ self.addEventListener('pushsubscriptionchange', event => {
     if (options && options.applicationServerKey) {
       await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: options.applicationServerKey }).catch(() => {});
     }
-    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const wins = await appWindows();
     wins.forEach(w => w.postMessage({ type: 'push-renewed' }));
   })());
 });

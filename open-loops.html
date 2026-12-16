@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Open Loops">
-<meta name="theme-color" content="#fffaf0">
+<meta name="theme-color" content="#fffbf3">
 <meta name="description" content="A calm place for unfinished things.">
 <title>Open Loops</title>
 <link rel="manifest" href="./open-loops-manifest.json">
@@ -275,62 +275,6 @@ a { color: inherit; text-decoration: none; }
   width: 100%;
 }
 
-/* ── TABS ── */
-.tabs {
-  display: none;
-  border-bottom: 1px solid var(--border-soft);
-  margin-bottom: 0;
-  gap: 0;
-}
-
-.tab {
-  padding: 10px 14px 12px;
-  font-family: var(--mono);
-  font-size: 9.5px;
-  font-weight: 400;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-3);
-  position: relative;
-  transition: color 0.15s;
-  cursor: pointer;
-}
-.tab:hover { color: var(--text-2); }
-.tab.active {
-  color: var(--accent);
-  font-weight: 500;
-}
-.tab.active::after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 1.5px;
-  background: var(--accent);
-}
-
-.tab-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 3px;
-  font-size: 9px;
-  font-weight: 600;
-  background: var(--surface-3);
-  color: var(--text-3);
-  margin-left: 5px;
-  vertical-align: middle;
-  font-family: var(--mono);
-}
-.tab.active .tab-count {
-  background: var(--accent-dim);
-  color: var(--accent);
-}
-
 /* ── REENTRY ── */
 .reentry {
   background: var(--surface);
@@ -514,43 +458,9 @@ a { color: inherit; text-decoration: none; }
 }
 .drag-handle:hover { background: var(--surface-3); color: var(--text-2); }
 
-.loop-card-top-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
 
-.loop-card-tools {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-}
 
-.reorder-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  padding: 2px;
-  border: 1px solid var(--border-soft);
-  border-radius: 7px;
-  background: var(--surface-2);
-}
 
-.reorder-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-3);
-  transition: color 0.15s, background 0.15s, opacity 0.15s;
-}
-.reorder-btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
-.reorder-btn:disabled { opacity: 0.22; cursor: not-allowed; }
-.reorder-btn svg { width: 12px; height: 12px; }
 
 /* ── CAPACITY PANEL ── */
 .active-cap-panel {
@@ -653,13 +563,6 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ── LOOP CARD INTERNALS ── */
-.loop-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 7px;
-}
 
 /* ── KIND CHIP ── */
 .kind-chip {
@@ -683,13 +586,6 @@ a { color: inherit; text-decoration: none; }
 .kind-chip.let_go { background: var(--let_go-dim);   color: var(--let_go); }
 .kind-chip.inbox  { background: var(--surface-3);     color: var(--text-3); }
 
-.kind-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  flex-shrink: 0;
-}
 
 .card-overflow {
   width: 26px;
@@ -887,88 +783,8 @@ a { color: inherit; text-decoration: none; }
   color: var(--text-3);
 }
 
-/* ── FAB ── */
-.fab {
-  position: fixed;
-  bottom: calc(68px + env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 22px;
-  border-radius: var(--r-md);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.3), 0 12px 30px var(--focus-ring);
-  z-index: 5;
-  transition: all 0.2s;
-  white-space: nowrap;
-}
-.fab:hover {
-  transform: translateX(-50%) translateY(-2px);
-  background: var(--accent-hot);
-  box-shadow: 0 6px 8px rgba(0,0,0,0.3), 0 16px 40px var(--focus-ring);
-}
-.fab:active { transform: translateX(-50%) translateY(0); }
-@media (hover: none) and (pointer: coarse) {
-  .reorder-controls, .drag-handle { display: none; }
-}
-.settings-row-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.fab.tucked { transform: translateX(-50%) translateY(calc(100% + 96px)); opacity: 0; pointer-events: none; }
-
-/* ── BOTTOM NAV ── */
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 9;
-  display: flex;
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
-  backdrop-filter: blur(16px);
-  border-top: 1px solid var(--border-soft);
-  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-}
-
-.bottom-nav-btn {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: var(--text-3);
-  padding: 7px 4px;
-  font-family: var(--mono);
-  font-size: 8.5px;
-  letter-spacing: 0.06em;
-  position: relative;
-}
-
-.bottom-nav-btn.active { color: var(--accent); }
-
-.bottom-nav-icon { width: 18px; height: 18px; }
-
-.bottom-nav-badge {
-  position: absolute;
-  top: 5px;
-  right: calc(50% - 22px);
-  min-width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  background: var(--accent);
-  color: #fff;
-  font-family: var(--mono);
-  font-size: 8px;
-  font-weight: 700;
-  line-height: 14px;
-  padding: 0 3px;
-}
+@media (pointer:coarse) { .drag-handle { display:none; } }
+.settings-row-buttons { display:flex; flex-wrap:wrap; gap:8px; }
 
 /* ── OVERLAY ── */
 .overlay-root {
@@ -1148,16 +964,6 @@ a { color: inherit; text-decoration: none; }
 .kind-option.selected.schedule { color: var(--schedule); background: var(--schedule-dim); }
 .kind-option.selected.let_go   { background: var(--let_go-dim); border-color: var(--let_go); }
 
-.kind-option-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
-  margin-top: 3px;
-  flex-shrink: 0;
-  transition: background 0.15s;
-}
-.kind-option.selected .kind-option-dot { background: currentColor; }
 
 .kind-option-label { font-size: 13px; font-weight: 600; color: var(--text); display: block; margin-bottom: 1px; }
 .kind-option.selected .kind-option-label { color: inherit; }
@@ -1550,131 +1356,6 @@ a { color: inherit; text-decoration: none; }
   .sync-error-banner { top: 58px; max-width: 95%; }
 }
 
-/* ── SIDEBAR ── */
-.sidebar-section {
-  padding: 18px 14px;
-  border-bottom: 1px solid var(--border-soft);
-}
-.sidebar-section:last-child { border-bottom: none; flex: 1; }
-.sidebar-title {
-  font-family: var(--mono);
-  font-size: 8.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--text-3);
-  margin-bottom: 10px;
-  font-weight: 400;
-}
-.sidebar-stats { display: flex; flex-direction: column; gap: 6px; }
-.stat-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 9px;
-  border-radius: var(--r-sm);
-  font-size: 12.5px;
-  transition: background 0.15s;
-}
-.stat-row:hover { background: var(--surface); }
-.stat-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-2);
-}
-.stat-badge { width: 5px; height: 5px; border-radius: 50%; }
-.stat-count { color: var(--text); font-weight: 600; font-size: 13px; }
-.sidebar-tabs { display: flex; flex-direction: column; gap: 3px; }
-.sidebar-tab {
-  padding: 9px 11px;
-  border-radius: var(--r-sm);
-  font-size: 12.5px;
-  color: var(--text-2);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  transition: all 0.15s;
-  cursor: pointer;
-}
-.sidebar-tab:hover { background: var(--surface); color: var(--text); }
-.sidebar-tab.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
-.sidebar-tab .tab-count {
-  background: var(--surface-3);
-  color: var(--text-3);
-  min-width: 18px;
-  height: 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 3px;
-  font-family: var(--mono);
-  font-size: 9px;
-  font-weight: 600;
-  padding: 0 5px;
-}
-.sidebar-tab.active .tab-count { background: var(--accent-dim); color: var(--accent); }
-.sidebar-actions { padding: 10px; }
-.sidebar-capture-btn {
-  width: 100%;
-  padding: 11px;
-  background: var(--accent);
-  color: #fff;
-  border-radius: var(--r-md);
-  font-weight: 700;
-  font-size: 12.5px;
-  letter-spacing: 0.02em;
-  transition: all 0.2s;
-  box-shadow: 0 6px 18px var(--focus-ring);
-}
-.sidebar-capture-btn:hover {
-  background: var(--accent-hot);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 22px var(--focus-ring);
-}
-
-/* ── CONTEXT PANEL ── */
-.context-panel-section { margin-bottom: 20px; }
-.context-panel-section:last-child { margin-bottom: 0; }
-.context-panel-title {
-  font-family: var(--mono);
-  font-size: 8.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--text-3);
-  margin-bottom: 10px;
-  font-weight: 400;
-}
-.quick-action-btn {
-  width: 100%;
-  padding: 11px 14px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 12.5px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.15s;
-  margin-bottom: 7px;
-  text-align: left;
-}
-.quick-action-btn:hover { border-color: var(--border); background: var(--surface-2); transform: translateY(-1px); }
-.quick-action-btn .shortcut {
-  margin-left: auto;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--text-3);
-  padding: 2px 5px;
-  border-radius: 3px;
-  background: var(--surface-3);
-}
-
-@media (min-width: 768px) {
-  .tabs { display: none; }
-}
-
 /* ── AUTH GATE ── */
 .auth-gate {
   position: fixed;
@@ -1851,7 +1532,9 @@ a { color: inherit; text-decoration: none; }
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
-  align-items: center;
+  align-items: safe center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   justify-content: center;
   padding: 24px;
 }
@@ -2109,46 +1792,6 @@ body {
 .cap-meter-dot.on { background: var(--text); }
 .cap-meter-label { font-size: 13px; font-weight: 500; color: var(--text-3); white-space: nowrap; }
 
-/* ── TABS → Clay category pills (desktop) ── */
-@media (min-width: 768px) {
-  .tabs {
-    display: inline-flex !important;
-    gap: 4px;
-    border-bottom: none;
-    padding: 4px;
-    background: transparent;
-    margin-top: 12px;
-  }
-  .bottom-nav { display: none; }
-  .fab { bottom: 32px; }
-  .toast { bottom: 100px; }
-}
-.tab {
-  padding: 8px 16px;
-  border-radius: var(--r-pill);
-  font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text-3);
-}
-.tab:hover { color: var(--text); }
-.tab.active { background: var(--surface-3); color: var(--text); font-weight: 600; }
-.tab.active::after { display: none; }
-.tab-count {
-  min-width: 20px; height: 20px;
-  border-radius: var(--r-pill);
-  font-family: var(--sans);
-  font-size: 12px;
-  font-weight: 600;
-  background: transparent;
-  color: inherit;
-  opacity: .55;
-  margin-left: 2px;
-}
-.tab.active .tab-count { background: var(--text); color: var(--bg); opacity: 1; }
-
 /* ── LOOP STACK / CARDS ── */
 .loop-stack { gap: 12px; }
 .loop-card {
@@ -2171,7 +1814,6 @@ body {
 .loop-card.highlighted { border-color: var(--text); box-shadow: 0 0 0 3px var(--focus-ring); background: var(--surface); }
 .loop-card.drag-over { border-color: var(--text); box-shadow: 0 0 0 3px var(--focus-ring); }
 
-.loop-card-top { margin-bottom: 12px; align-items: center; }
 .loop-title {
   font-size: 18px;
   font-weight: 600;
@@ -2201,7 +1843,6 @@ body {
 .loop-meta span { padding: 0; border: none; background: none; }
 .loop-meta span + span::before { content: "·"; margin-right: 6px; }
 .loop-card-bottom { margin-top: 16px; justify-content: flex-start; }
-.loop-card-top-left { gap: 8px; }
 
 /* ── KIND CHIP → filled badge pill ── */
 .kind-chip {
@@ -2214,79 +1855,12 @@ body {
   text-transform: none;
   gap: 7px;
 }
-.kind-dot { width: 7px; height: 7px; }
 .kind-chip.do       { background: var(--do-dim);       color: var(--text); }
 .kind-chip.decide   { background: var(--decide-dim);   color: var(--text); }
 .kind-chip.ask      { background: var(--ask-dim);      color: var(--text); }
 .kind-chip.schedule { background: var(--schedule-dim); color: var(--text); }
 .kind-chip.let_go   { background: var(--let_go-dim);   color: var(--text); }
 .kind-chip.inbox    { background: var(--surface-3);    color: var(--text-2); }
-.kind-chip.do .kind-dot       { background: var(--do); }
-.kind-chip.decide .kind-dot   { background: var(--decide); }
-.kind-chip.ask .kind-dot      { background: var(--ask); }
-.kind-chip.schedule .kind-dot { background: var(--schedule); }
-.kind-chip.let_go .kind-dot   { background: var(--let_go); }
-.kind-chip.inbox .kind-dot    { background: var(--text-3); }
-
-/* ── FOCUS CARD (new): the top Active loop becomes a saturated feature card ── */
-.loop-card.is-focus {
-  border: none;
-  border-radius: var(--r-xl);
-  padding: 28px 28px 26px;
-  box-shadow: none;
-}
-.loop-card.is-focus:hover { box-shadow: none; }
-.loop-card.is-focus.kind-do       { background: var(--do);       color: var(--do-ink); }
-.loop-card.is-focus.kind-decide   { background: var(--decide);   color: var(--decide-ink); }
-.loop-card.is-focus.kind-ask      { background: var(--ask);      color: var(--ask-ink); }
-.loop-card.is-focus.kind-schedule { background: var(--schedule); color: var(--schedule-ink); }
-.loop-card.is-focus.kind-let_go   { background: var(--let_go);   color: var(--let_go-ink); }
-.loop-card.is-focus.kind-inbox    { background: var(--inbox);    color: var(--inbox-ink); }
-.loop-card.is-focus .loop-title {
-  color: inherit;
-  font-family: var(--display);
-  font-size: 30px;
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.035em;
-  margin: 6px 0 12px;
-}
-.loop-card.is-focus .loop-next,
-.loop-card.is-focus .loop-meta { color: inherit; opacity: .82; }
-.loop-card.is-focus .loop-next-label { color: inherit; opacity: .7; }
-.loop-card.is-focus .kind-chip { background: rgba(255,255,255,0.22); color: inherit; }
-.loop-card.is-focus.kind-decide .kind-chip,
-.loop-card.is-focus.kind-schedule .kind-chip,
-.loop-card.is-focus.kind-let_go .kind-chip { background: rgba(10,10,10,0.1); }
-.loop-card.is-focus .kind-dot { background: currentColor !important; }
-.loop-card.is-focus .card-overflow,
-.loop-card.is-focus .drag-handle,
-.loop-card.is-focus .reorder-btn { color: inherit; opacity: .8; }
-.loop-card.is-focus .reorder-controls { background: rgba(255,255,255,0.14); border: none; }
-.loop-card.is-focus.kind-decide .reorder-controls,
-.loop-card.is-focus.kind-schedule .reorder-controls,
-.loop-card.is-focus.kind-let_go .reorder-controls { background: rgba(10,10,10,0.07); }
-.focus-eyebrow {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  opacity: .75;
-}
-.loop-card.is-focus .btn-action {
-  background: #fffaf0;
-  color: #0a0a0a;
-  border: none;
-}
-.loop-card.is-focus .btn-action:hover { background: #fff; color: #0a0a0a; }
-.up-next-label {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--text-3);
-  margin: 12px 2px 0;
-}
 
 /* ── CARD CONTROLS ── */
 .card-overflow { width: 32px; height: 32px; border-radius: var(--r-pill); }
@@ -2294,9 +1868,6 @@ body {
 .loop-card.is-focus .card-overflow:hover { background: rgba(255,255,255,0.2); color: inherit; }
 .drag-handle { border-radius: var(--r-pill); }
 .drag-handle:hover { background: var(--surface-3); }
-.reorder-controls { border: none; background: var(--surface-2); border-radius: var(--r-pill); padding: 2px; }
-.reorder-btn { width: 28px; height: 28px; border-radius: var(--r-pill); }
-.reorder-btn:hover:not(:disabled) { background: var(--surface-3); }
 
 /* ── BUTTONS ── */
 .btn {
@@ -2352,54 +1923,6 @@ body {
   border-radius: var(--r-lg);
 }
 .show-more:hover { background: var(--surface-2); color: var(--text); }
-
-/* ── FAB ── */
-.fab {
-  height: 52px;
-  padding: 0 24px;
-  border-radius: var(--r-md);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0;
-  box-shadow: 0 10px 30px rgba(40,30,10,0.22);
-  bottom: calc(84px + env(safe-area-inset-bottom));
-}
-.fab:hover { background: var(--accent-hot); box-shadow: 0 12px 34px rgba(40,30,10,0.28); }
-:root[data-theme="dark"] .fab { box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
-
-/* ── BOTTOM NAV (mobile) ── */
-.bottom-nav {
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  border-top: 1px solid var(--border-soft);
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-  gap: 6px;
-}
-.bottom-nav-btn {
-  font-family: var(--sans);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--text-3);
-  border-radius: var(--r-md);
-  padding: 8px 4px;
-}
-.bottom-nav-btn.active { color: var(--text); background: var(--surface-3); font-weight: 600; }
-.bottom-nav-icon { width: 20px; height: 20px; }
-.bottom-nav-badge {
-  top: 4px;
-  right: calc(50% - 24px);
-  min-width: 18px; height: 18px;
-  border-radius: var(--r-pill);
-  background: var(--text);
-  color: var(--bg);
-  font-family: var(--sans);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 18px;
-  padding: 0 5px;
-}
 
 /* ── OVERLAYS ── */
 .overlay-backdrop { background: rgba(40,32,15,0.32); }
@@ -2465,12 +1988,6 @@ body {
   align-items: center;
 }
 .kind-option:hover { border-color: var(--text-3); background: var(--surface); }
-.kind-option-dot { width: 14px; height: 14px; border: none; margin-top: 0; }
-.kind-option[data-kind="do"] .kind-option-dot       { background: var(--do); }
-.kind-option[data-kind="decide"] .kind-option-dot   { background: var(--decide); }
-.kind-option[data-kind="ask"] .kind-option-dot      { background: var(--ask); }
-.kind-option[data-kind="schedule"] .kind-option-dot { background: var(--schedule); }
-.kind-option[data-kind="let_go"] .kind-option-dot   { background: var(--let_go); }
 .kind-option-label { font-size: 16px; }
 .kind-option-desc { font-size: 14px; }
 .kind-option.selected { border-color: transparent; }
@@ -2479,7 +1996,6 @@ body {
 .kind-option.selected.ask      { background: var(--ask);      color: var(--ask-ink); }
 .kind-option.selected.schedule { background: var(--schedule); color: var(--schedule-ink); }
 .kind-option.selected.let_go   { background: var(--let_go);   color: var(--let_go-ink); border-color: transparent; }
-.kind-option.selected .kind-option-dot { background: currentColor !important; box-shadow: 0 0 0 3px rgba(255,255,255,0.35); }
 .kind-option.selected .kind-option-desc { opacity: .85; }
 
 .route-option { border: 1px solid var(--border); background: var(--surface); border-radius: var(--r-lg); padding: 14px; }
@@ -2607,6 +2123,7 @@ body {
 .onboarding-body { font-size: 16px; line-height: 1.55; }
 .onboarding-visual { background: var(--surface-3); border: none; border-radius: var(--r-lg); padding: 10px 18px; font-size: 15px; }
 .onboarding-visual-row { font-size: 15px; padding: 10px 0; border-bottom-color: var(--border); }
+.onboarding-visual .mascot { margin-inline:auto; }
 .onboarding-btn-primary { height: 48px; background: var(--accent); color: var(--accent-ink); border-radius: var(--r-md); font-size: 15px; font-weight: 600; box-shadow: none; }
 .onboarding-btn-primary:hover { background: var(--accent-hot); transform: none; }
 .onboarding-btn-ghost { height: 48px; border-radius: var(--r-md); color: var(--text); border-color: var(--border); background: var(--bg); }
@@ -2654,25 +2171,6 @@ body {
 .motion-ring { position: fixed; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 8px 10px rgba(40,30,10,0.18)); }
 .motion-ring svg { display: block; overflow: visible; }
 
-/* Closed archive in the header: the "mast" loops land in */
-#archive-btn { position: relative; overflow: visible; }
-.archive-count { display: none; }
-#archive-btn.has-count {
-  width: auto;
-  padding: 0 11px 0 10px;
-  gap: 6px;
-}
-#archive-btn.has-count .archive-count {
-  display: inline-block;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-#archive-btn.active .archive-count { color: inherit; }
-
 /* Closed shelf: one clay ring per loop closed this week */
 .closed-shelf { max-width: 300px; }
 .ring-shelf { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
@@ -2685,15 +2183,13 @@ body {
 /* Kind picker: color fills in instead of snapping */
 .kind-option { transition: background-color .24s ease, color .24s ease, border-color .24s ease, transform .12s ease; }
 .kind-option:active { transform: scale(.985); }
-.btn-action:active, .btn:active, .fab:active { transform: scale(.97); }
-.fab:active { transform: translateX(-50%) scale(.97); }
+.btn-action:active, .btn:active { transform: scale(.97); }
+
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* Why: the mast opens it */
 button.brand { background: none; border: none; padding: 4px 8px 4px 2px; margin-left: -2px; border-radius: var(--r-pill); color: inherit; cursor: pointer; }
-button.brand:hover .brand-why { background: var(--surface-strong); color: var(--text); }
 button.brand:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.brand-why { font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--surface-3); border-radius: var(--r-pill); padding: 3px 9px; margin-left: 2px; transition: background .15s, color .15s; }
 .why-card .clay-art { width: 170px; margin: -6px 0 2px -12px; }
 .why-section { display: grid; gap: 8px; padding: 16px 0 4px; }
 .why-section p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text-2); }
@@ -2720,7 +2216,6 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 }
 @media (max-width: 420px) {
   /* The logo still opens the Why story; the pill makes room for Your head. */
-  .brand-why { display: none; }
 }
 .toast { max-width: calc(100vw - 32px); white-space: normal; text-align: center; }
 
@@ -2744,7 +2239,7 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 
 /* Press states for the controls that had none (the browser’s tap highlight is off). */
 .menu-item:active { background: var(--surface-3); }
-.overlay-close:active, .reorder-btn:active, .choice-chip:active, .toast-action:active { transform: scale(.94); }
+.overlay-close:active, .choice-chip:active, .toast-action:active { transform: scale(.94); }
 
 /* ── CAPTURE ── */
 .capture-input { min-height: 64px; resize: none; overflow: hidden; }
@@ -2764,17 +2259,12 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
   transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .12s ease;
 }
 .kind-pick:active { transform: scale(.96); }
-.kind-pick .kind-dot { width: 8px; height: 8px; }
-.kind-pick.do .kind-dot { background: var(--do); } .kind-pick.decide .kind-dot { background: var(--decide); }
-.kind-pick.ask .kind-dot { background: var(--ask); } .kind-pick.schedule .kind-dot { background: var(--schedule); }
-.kind-pick.let_go .kind-dot { background: var(--let_go); }
 .kind-pick.on { border-color: transparent; }
 .kind-pick.do.on { background: var(--do); color: var(--do-ink); }
 .kind-pick.decide.on { background: var(--decide); color: var(--decide-ink); }
 .kind-pick.ask.on { background: var(--ask); color: var(--ask-ink); }
 .kind-pick.schedule.on { background: var(--schedule); color: var(--schedule-ink); }
 .kind-pick.let_go.on { background: var(--let_go); color: var(--let_go-ink); }
-.kind-pick.on .kind-dot { background: currentColor; }
 
 /* ── DEFINE ── */
 .define-card { overflow-x: hidden; }
@@ -2828,14 +2318,13 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 }
 .kind-tile:active { transform: scale(.97); }
 .kind-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.kind-tile-dot { width: 12px; height: 12px; border-radius: 50%; }
 .kind-tile-label { font-size: 16px; font-weight: 600; }
 .kind-tile-hint { grid-column: 1 / -1; font-size: 13px; line-height: 1.35; color: var(--text-2); }
-.kind-tile.do { background: var(--do-dim); } .kind-tile.do .kind-tile-dot { background: var(--do); }
-.kind-tile.decide { background: var(--decide-dim); } .kind-tile.decide .kind-tile-dot { background: var(--decide); }
-.kind-tile.ask { background: var(--ask-dim); } .kind-tile.ask .kind-tile-dot { background: var(--ask); }
-.kind-tile.schedule { background: var(--schedule-dim); } .kind-tile.schedule .kind-tile-dot { background: var(--schedule); }
-.kind-tile.let_go { background: var(--let_go-dim); } .kind-tile.let_go .kind-tile-dot { background: var(--let_go); }
+.kind-tile.do { background: var(--do-dim); }
+.kind-tile.decide { background: var(--decide-dim); }
+.kind-tile.ask { background: var(--ask-dim); }
+.kind-tile.schedule { background: var(--schedule-dim); }
+.kind-tile.let_go { background: var(--let_go-dim); }
 .kind-tile.on { border-color: var(--text); }
 .kind-tile:focus-visible, .route-big:focus-visible, .kind-pick:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
@@ -2950,7 +2439,6 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .why-voice-toggle:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 /* ── REASONS: why a card is where it is ── */
-.loop-card-top-left { flex-wrap: wrap; min-width: 0; }
 .loop-reason {
   display: inline-flex; align-items: center; gap: 6px;
   max-width: 100%; height: 26px; padding: 0 10px; box-sizing: border-box;
@@ -3121,7 +2609,6 @@ textarea.act-input { min-height: 52px; resize: none; overflow: hidden; }
 .sweep-loop.kind-let_go   { background: var(--let_go);   color: var(--let_go-ink); }
 .sweep-loop.kind-inbox    { background: var(--inbox);    color: var(--inbox-ink); }
 .sweep-loop .kind-chip { background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; }
-.sweep-loop .kind-dot { background: currentColor !important; }
 .sweep-loop-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .sweep-count { font-size: 13px; font-weight: 600; opacity: .85; }
 .sweep-reason { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
@@ -3190,7 +2677,7 @@ button.closed-shelf:hover .shelf-more { color: var(--text); }
 .head-longest b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
 .head-longest span { display: block; margin-top: 2px; font-size: 14px; color: var(--text-2); }
 .head-speeds { display: grid; gap: 12px; }
-.head-speed { display: grid; grid-template-columns: 74px minmax(0, 1fr) 84px; align-items: center; gap: 10px; }
+.head-speed { display: grid; grid-template-columns: 92px minmax(0, 1fr) 84px; align-items: center; gap: 10px; }
 .head-speed-kind { font-size: 14px; font-weight: 600; color: var(--text); }
 .head-bar { height: 12px; border-radius: var(--r-pill); background: var(--surface-strong); overflow: hidden; }
 .head-bar span { display: block; height: 100%; border-radius: var(--r-pill); }
@@ -3307,9 +2794,9 @@ ol.nudge-help.nudge-steps { padding-left: 34px; }
 .settings-credit .settings-helper a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── Press feedback on the controls that didn’t have it ── */
-.icon-btn, .tab, .bottom-nav-btn, .seg-row button, .show-more, .inline-link { transition: transform .12s ease, background-color .15s ease, color .15s ease; }
-.icon-btn:active, .bottom-nav-btn:active, .seg-row button:active { transform: scale(.94); }
-.tab:active, .show-more:active { transform: scale(.97); }
+.icon-btn, .list-link, .seg-row button, .show-more, .inline-link { transition: transform .12s ease, background-color .15s ease, color .15s ease; }
+.icon-btn:active, .list-link:active, .seg-row button:active { transform: scale(.94); }
+.show-more:active { transform: scale(.97); }
 
 /* ── Auxila credit: the parent brand, kept small ── */
 .aux-credit { display: inline-flex; align-items: baseline; gap: 6px; color: var(--text-2); font-family: var(--sans); font-size: 13px; text-decoration: none; white-space: nowrap; }
@@ -3339,6 +2826,324 @@ ol.nudge-help.nudge-steps { padding-left: 34px; }
 }
 @keyframes boot-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 @keyframes bars-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+/* Workspace: one navigation rail, moved to the thumb area on phones. */
+:root, :root[data-theme="light"] {
+  --text:#153731; --text-2:#415952; --text-3:#5e6c65;
+  --accent:#153f38; --accent-hot:#215b50;
+  --bg:#fffbf3; --surface:#fffefa; --surface-2:#f7f4eb; --surface-3:#eeeee3;
+  --border:#e5e3d8; --border-soft:#eeece4;
+  --do-dim:#d5efe4; --ask-dim:#ffe0ec; --schedule-dim:#eae3ff;
+  --decide-dim:#ffedb7; --let_go-dim:#ffe1cd;
+  --rail:#f7f5ec; --strong:#153f38;
+}
+:root[data-theme="dark"] {
+  --rail:#0e211f; --surface:#142b28; --text-2:#c6d8d2; --text-3:#a3b8b3; --strong:#abe6ce;
+  --accent:#b2ecd6; --accent-hot:#c6f7e5;
+}
+:root { --rail-width:clamp(218px,19vw,278px); }
+html { scroll-padding-block:22px; }
+button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline-offset:3px; }
+.glyph, .find-loops svg { width:20px; height:20px; flex:none; }
+.app { display:block; }
+.app-body, .main, .row-copy, .loop-next > *, .overlay-card, .loop-card { min-width:0; overflow-wrap:anywhere; }
+.main { max-width:946px; padding:0 44px 76px; }
+.topbar { background:var(--bg); backdrop-filter:none; -webkit-backdrop-filter:none; }
+.brand-name, .auth-gate-logo-name { color:var(--strong); font-weight:650; font-size:20px; }
+.brand-mark .mascot { width:36px; height:36px; }
+.brand-mark { width:36px; height:36px; }
+.find-loops, .list-link, .new-loop {
+  display:flex; align-items:center; gap:12px; border-radius:14px;
+  font-weight:550; color:var(--text-2); padding:0 15px; min-height:48px;
+  transition:background .18s, transform .18s;
+}
+.find-loops svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; }
+.find-loops kbd { margin-left:auto; font:500 12px var(--sans); border:1px solid var(--border); border-radius:6px; padding:2px 5px; color:var(--text-3); }
+.find-loops:hover, .list-link:hover, .profile-btn:hover { background:var(--surface-3); }
+[data-tab="now"] { --tint:#d5eee2; --tone:#175647; }
+[data-tab="later"] { --tint:#eae3ff; --tone:#56408e; }
+[data-tab="inbox"] { --tint:#ffe2cc; --tone:#984415; }
+[data-tab="done"] { --tint:#f9ebbf; --tone:#735311; }
+.list-link[aria-current] { background:var(--tint); color:var(--tone); font-weight:650; }
+.list-count { font-size:13px; margin-left:auto; font-variant-numeric:tabular-nums; }
+.list-link[aria-current] .list-count:not(:empty) { background:#ffffff99; border-radius:8px; min-width:24px; padding:3px 6px; }
+.new-loop { background:var(--accent); color:var(--accent-ink); justify-content:center; font-weight:600; }
+.new-loop:hover { background:var(--accent-hot); }
+.new-loop:active { transform:scale(.96); }
+.topbar .icon-btn, .profile-btn { width:40px; height:40px; }
+.topbar .icon-btn svg { width:19px; height:19px; }
+.profile-dot { box-shadow:0 0 0 2px var(--rail); }
+.profile-face { background:var(--accent); color:var(--accent-ink); width:34px; height:34px; }
+.profile-label { display:none; }
+@media (min-width:900px) {
+  .app { padding-left:var(--rail-width); }
+  .topbar {
+    position:fixed; inset:0 auto 0 0; height:100dvh; width:var(--rail-width); padding:32px 20px 20px;
+    background:var(--rail); border-right:1px solid var(--border); overflow:auto;
+    flex-direction:column; justify-content:flex-start; align-items:stretch; gap:6px;
+  }
+  .topbar .brand { padding:0 8px; min-height:44px; margin:0 0 24px; }
+  .loop-nav { display:flex; flex-direction:column; gap:5px; }
+  .new-loop { order:-1; margin-bottom:20px; }
+  .find-loops { margin-top:6px; }
+  .topbar-right { margin-top:auto; border-top:1px solid var(--border); padding-top:12px; flex-wrap:wrap; }
+  .profile-btn { order:1; width:100%; justify-content:flex-start; padding:0 10px; gap:12px; height:60px; border-radius:12px; }
+  .profile-dot { right:auto; bottom:12px; left:35px; }
+  .profile-label { display:grid; text-align:left; gap:3px; font-size:14px; font-weight:600; }
+  .profile-label small { font-weight:450; font-size:12px; color:var(--text-3); }
+  #settings-btn { order:-1; width:auto; margin-right:auto; gap:10px; padding:0 9px; font-weight:550; font-size:14px; border-radius:12px; }
+  #settings-btn::after { content:"Settings"; }
+  .topbar-right { gap:3px; }
+  #install-btn { display:none; } /* Also offered in Settings. */
+  .toast { bottom:32px; }
+}
+.page-head { padding:42px 2px 24px; align-items:center; }
+.page-title { display:flex; gap:13px; align-items:center; color:var(--strong); font-weight:600; font-size:42px; letter-spacing:-.05em; }
+.page-title .glyph { color:var(--tone); background:var(--tint); width:44px; height:44px; border-radius:15px; padding:10px; }
+.today { font-size:15px; color:var(--text-3); margin-bottom:8px; font-weight:500; }
+.page-sub { line-height:1.5; margin-top:10px; }
+.page-lead { flex:1; min-width:0; }
+.page-head[data-tab="now"] { align-items:flex-end; }
+.page-head .cap-meter { flex-direction:column; align-items:flex-end; gap:8px; padding:8px 0; border-radius:6px; }
+.cap-meter-dot { width:19px; height:6px; border-radius:6px; background:var(--surface-strong); }
+.cap-meter-dot.on { background:var(--strong); }
+.cap-meter:hover .cap-meter-label { text-decoration:underline; text-underline-offset:3px; }
+.page-head .closed-shelf { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:0; margin-top:12px; font-weight:600; font-size:14px; max-width:100%; }
+.closed-shelf .glyph { width:16px; height:16px; vertical-align:middle; }
+.page-head:not([data-tab="now"]):has(.loop-scene) {
+  border-radius:24px; margin:38px 0 22px; padding:20px 26px; min-height:154px;
+  background:color-mix(in srgb,var(--tint) 58%,var(--surface));
+}
+:root[data-theme="dark"] .page-head:not([data-tab="now"]):has(.loop-scene) { background:color-mix(in srgb,var(--tint) 13%,var(--surface)); }
+.loop-scene { flex:none; display:grid; width:170px; color:var(--tone); pointer-events:none; }
+.loop-scene > svg { display:block; grid-area:1 / 1; width:100%; height:auto; }
+.loop-stack { gap:12px; }
+.row-tags { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.loop-card .loop-title { display:block; margin:8px 0 0; padding:0; max-width:100%; font-size:18px; font-weight:600; color:inherit; text-align:start; cursor:text; overflow-wrap:anywhere; }
+.loop-card .loop-title:hover { text-decoration:underline; text-decoration-color:color-mix(in srgb,currentColor 35%,transparent); text-underline-offset:4px; }
+.loop-next { margin-top:6px; font-size:14px; }
+.loop-next-label { font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; }
+.loop-meta { margin-top:8px; }
+.loop-card-bottom .btn-action {
+  display:inline-flex; justify-content:center; align-items:center; gap:7px; border-radius:24px; min-height:40px; height:auto;
+  padding:9px 16px; line-height:1.3; background:var(--surface); color:var(--text); max-width:100%; overflow-wrap:anywhere;
+}
+.btn-action .glyph { width:16px; height:16px; }
+.loop-card-bottom .btn-action:hover { background:var(--surface-2); border-color:var(--text-3); }
+.card-overflow { width:40px; height:40px; border-radius:50%; }
+.loop-card.list-row { display:flex; align-items:center; padding:18px 14px 18px 22px; gap:12px; border-radius:18px; }
+.list-row .drag-handle { margin:0 0 0 -10px; width:18px; }
+.list-row .row-copy { flex:1; }
+.list-row .loop-card-bottom { margin:0; justify-content:flex-end; max-width:43%; }
+.list-row .loop-title { line-height:1.3; }
+#tab-inbox .btn-action { background:var(--tint,#ffe2cc); color:#793912; border-color:transparent; flex-direction:row-reverse; }
+#tab-inbox .btn-action:hover { background:#ffcfad; }
+#tab-later .btn-action:first-child { background:#eae3ff; border-color:transparent; color:#4b3883; }
+#tab-later .btn-action:first-child:hover { background:#dcd2ff; }
+#tab-done .loop-title { color:var(--text-2); }
+.editing label { font-weight:600; display:block; margin-bottom:10px; }
+.editing .char-counter { margin-right:auto; }
+.up-next-label { font-size:21px; font-weight:600; color:var(--text); letter-spacing:-.035em; padding:14px 2px 2px; }
+.loop-card.is-focus {
+  padding:30px 34px; border-radius:26px; border:none; overflow:hidden; isolation:isolate;
+  background:#153f38; color:#fffdf6; display:flex; align-items:center; gap:14px; min-height:245px;
+}
+.loop-card.is-focus:focus-within { --strong:#fcf6b4; }
+.loop-card.is-focus::before {
+  display:block; pointer-events:none; z-index:-1; inset:0 0 0 auto; width:42%; height:100%; border-radius:0;
+  background:repeating-radial-gradient(ellipse at 80% 53%,transparent 0 28px,#c0ffe11a 29px,transparent 30px 49px);
+  mask-image:linear-gradient(to right,transparent,#000);
+}
+.is-focus .focus-content { flex:1; min-width:0; }
+.is-focus .loop-scene { width:27%; color:#a1dbc3; }
+.is-focus .card-overflow { position:absolute; right:13px; top:13px; color:inherit; background:#ffffff10; }
+.is-focus .card-overflow:hover { background:#ffffff29; color:white; }
+.focus-eyebrow { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; color:#b7ebd8; margin-right:5px; }
+.loop-card.is-focus .focus-eyebrow { margin-bottom:0; }
+.is-focus .loop-title { margin:17px 0 0; font-size:clamp(25px,2.35vw,34px); line-height:1.16; letter-spacing:-.04em; text-wrap:balance; }
+.is-focus .loop-next, .is-focus .loop-meta { color:#deede7; font-size:15px; margin-top:10px; }
+.is-focus .loop-next-label { color:#b7d8cd; font-size:13px; }
+.is-focus .loop-card-bottom { margin-top:24px; }
+.loop-card.is-focus .btn-action { background:transparent; color:inherit; border-color:#ffffff55; min-height:43px; padding-inline:19px; }
+.loop-card.is-focus .btn-action:first-child { background:#fffaf0; color:#153f38; border-color:transparent; }
+.loop-card.is-focus .btn-action:hover { background:#ffffff23; }
+.loop-card.is-focus .btn-action:first-child:hover { background:#c2eddb; }
+.loop-card.highlighted, .loop-card.drag-over { box-shadow:0 0 0 3px #5aaf94; }
+
+/* Each kind has a symbol as well as a color and a plain-language name. */
+:is(.kind-chip,.kind-tile,.kind-pick).do { --hue:#d5efe4; --ink:#125440; }
+:is(.kind-chip,.kind-tile,.kind-pick).ask { --hue:#ffdfeb; --ink:#9a2556; }
+:is(.kind-chip,.kind-tile,.kind-pick).decide { --hue:#ffedb7; --ink:#704e00; }
+:is(.kind-chip,.kind-tile,.kind-pick).schedule { --hue:#eae3ff; --ink:#574097; }
+:is(.kind-chip,.kind-tile,.kind-pick).let_go { --hue:#ffe1cd; --ink:#923e16; }
+:is(.kind-chip,.kind-tile,.kind-pick).inbox { --hue:#ffe9d5; --ink:#864019; }
+.kind-chip[class], .kind-pick[class]:not(.on) { color:var(--ink); background:var(--hue); border-color:transparent; }
+.kind-chip .glyph, .kind-pick .glyph, .head-speed-kind .glyph { width:16px; height:16px; stroke-width:2.2; vertical-align:middle; }
+.kind-chip[class] { font-size:13px; padding:5px 10px; gap:5px; }
+.kind-pick[class] { min-height:40px; padding-inline:12px; font-size:14px; }
+.kind-pick[class].on { background:var(--ink); color:white; }
+:root[data-theme="dark"] :is(.kind-chip[class],.kind-pick[class]:not(.on)) {
+  background:color-mix(in srgb,var(--ink) 50%,#182623);
+  color:var(--hue);
+}
+:root[data-theme="dark"] .kind-pick[class].on { background:var(--hue); color:var(--ink); }
+.kind-pick:hover { box-shadow:0 0 0 1px currentColor; }
+.kind-tile .glyph, .kind-option .kind-chip { background:var(--hue); color:var(--ink); }
+.kind-tile .glyph { padding:5px; width:32px; height:32px; border-radius:10px; background:var(--ink); color:white; }
+.kind-tile:hover { border-color:currentColor; }
+.kind-option .kind-chip { padding:9px; border-radius:12px; }
+.kind-option .glyph { width:20px; height:20px; }
+.head-speed-kind .glyph { margin-right:4px; }
+.capture-card .overlay-eyebrow { display:flex; align-items:center; gap:6px; color:var(--text-2); }
+.capture-card .overlay-eyebrow .glyph { background:#ffe1cd; color:#8d3c14; border-radius:7px; padding:3px; width:23px; height:23px; }
+.capture-card .overlay-title { font-weight:600; letter-spacing:-.04em; }
+.overlay-close { width:40px; height:40px; }
+.overlay-actions .btn { height:auto; min-height:44px; padding-block:10px; white-space:normal; }
+.overlay-card { max-height:calc(100dvh - 34px); }
+.search-card { align-self:flex-start; margin-top:clamp(0px,10vh,100px); max-height:calc(85dvh - 40px); }
+#search-title { margin:0; font-size:25px; letter-spacing:-.035em; }
+#loop-search { display:block; padding:14px; background:var(--surface); border-radius:14px; border:1px solid var(--text-3); color:var(--text); width:100%; font-size:16px; }
+#loop-search:focus { outline:2px solid var(--strong); }
+.find-summary { color:var(--text-3); font-size:14px; margin:20px 0 8px; }
+.find-result { width:100%; display:flex; text-align:left; align-items:center; gap:12px; padding:12px 8px; border-bottom:1px solid var(--border); }
+.find-result .glyph { background:var(--tint); color:var(--tone); width:34px; height:34px; padding:7px; border-radius:12px; }
+.find-result small { margin-left:auto; color:var(--text-3); }
+.find-result > small { white-space:nowrap; flex:none; }
+.find-result > span { min-width:0; overflow-wrap:anywhere; }
+.find-result span small { display:block; margin-top:3px; }
+.find-result:hover { background:var(--surface-2); }
+.auth-gate { overflow-y:auto; align-items:safe center; }
+.sign-in { gap:clamp(50px,8vw,140px); padding:40px; }
+.sign-in-art { display:grid; place-items:center; width:min(41vw,550px); aspect-ratio:1.1; border-radius:50% 55% 54% 45% / 55% 44% 56% 45%; background:#dcefe5; }
+.sign-in-art .loop-scene { width:97%; color:#277a62; }
+.auth-gate-card { max-width:412px; min-width:0; }
+.auth-gate-headline { color:var(--strong); font-size:clamp(38px,4.5vw,60px); line-height:1.02; font-weight:600; margin:22px 0 14px; text-wrap:balance; }
+.auth-gate-sub { margin-bottom:28px; color:var(--text-2); }
+.auth-gate-hint { line-height:1.5; margin-top:0; }
+.auth-label { font-size:14px; font-weight:600; margin-bottom:9px; }
+.auth-gate-input { background:var(--surface); border:1px solid var(--text-3); }
+.auth-gate-sent-body { overflow-wrap:anywhere; }
+.auth-gate-btn { border-radius:25px; margin-top:5px; }
+.app-locked { visibility:hidden; }
+@media (max-width:899px) {
+  html { scroll-padding-block:80px calc(100px + env(safe-area-inset-bottom)); }
+  .topbar { gap:4px; height:64px; padding-inline:16px; border-bottom:1px solid var(--border-soft); }
+  .topbar .brand { margin-right:auto; gap:6px; }
+  .topbar .brand-name { font-size:18px; }
+  .topbar-right { gap:3px; }
+  .loop-nav { position:fixed; bottom:0; left:0; right:0; display:grid; grid-template-columns:repeat(5,1fr); background:var(--surface); border-top:1px solid var(--border); padding:7px 6px calc(7px + env(safe-area-inset-bottom)); gap:2px; }
+  .list-link, .new-loop { min-width:0; flex-direction:column; justify-content:center; font-size:12px; gap:5px; padding:6px 0; min-height:58px; position:relative; }
+  .list-link .glyph, .new-loop .glyph { width:22px; height:22px; }
+  .list-link .list-count:not(:empty), .list-link[aria-current] .list-count:not(:empty) {
+    position:absolute; top:2px; left:calc(50% + 7px); font-size:10px; border-radius:12px; padding:2px 4px;
+    line-height:1.1; background:var(--accent); color:var(--accent-ink); min-width:15px; font-weight:600;
+  }
+  .list-link[data-tab="done"] .list-count { display:none; }
+  .new-loop { width:100%; max-width:85px; justify-self:center; }
+  .find-loops span, .find-loops kbd { display:none; }
+  .find-loops { min-height:40px; width:40px; padding:0; justify-content:center; border-radius:50%; }
+  .main { padding:0 22px calc(104px + env(safe-area-inset-bottom)); max-width:765px; }
+  .page-head { padding:25px 0 18px; }
+  .page-head:not([data-tab="now"]):has(.loop-scene) { margin:21px 0 16px; }
+  .page-title { font-size:35px; }
+  .today { font-size:14px; }
+  .toast { bottom:calc(88px + env(safe-area-inset-bottom)); }
+  .sign-in { gap:20px; }
+}
+@media (max-width:767px) {
+  .overlay-card { max-height:calc(100dvh - 14px - env(safe-area-inset-top)); }
+  .search-card { align-self:flex-end; margin:0; width:100%; }
+  .capture-card { padding-top:14px; padding-bottom:0; scroll-padding-bottom:88px; }
+  .capture-card .overlay-actions { position:sticky; bottom:0; background:var(--bg); margin-top:12px; border-top:1px solid var(--border); padding:12px 0 calc(14px + env(safe-area-inset-bottom)); flex-wrap:nowrap; }
+  :root[data-theme="dark"] .capture-card .overlay-actions { background:var(--surface-2); }
+  .capture-card .overlay-actions .btn-primary { flex:1; }
+  .capture-card .overlay-header { margin-bottom:12px; }
+  .capture-card .overlay-title { font-size:26px; }
+  .capture-card .overlay-subtitle { margin-bottom:14px; }
+  .sign-in { flex-direction:column; justify-content:safe center; padding:24px; gap:12px; }
+  .sign-in-art { width:min(245px,34vh); flex:none; aspect-ratio:1.36; }
+  .sign-in .auth-gate-card { text-align:center; padding:4px 0; }
+  .sign-in .auth-gate-logo { justify-content:center; margin:0; }
+  .sign-in .auth-gate-logo-mark { display:none; }
+  .auth-gate-headline { margin-top:14px; font-size:38px; }
+  .auth-label { text-align:left; }
+  .auth-gate-sub { margin-bottom:18px; }
+  .auth-gate-hint { text-align:center; }
+  .sign-in .aux-credit { align-self:center; margin-top:12px; }
+}
+@media (max-width:640px) {
+  .main { padding-inline:15px; }
+  .page-head { flex-direction:row; flex-wrap:nowrap; gap:8px; }
+  .page-head:not([data-tab="now"]):has(.loop-scene) { padding:18px; min-height:132px; border-radius:20px; }
+  .page-title { font-size:32px; gap:8px; }
+  .page-title .glyph { width:32px; height:32px; padding:6px; border-radius:11px; }
+  .cap-meter-label { font-size:12px; }
+  .cap-meter-dot { width:14px; }
+  .page-head .cap-meter { padding-bottom:3px; }
+  .page-head .loop-scene { width:34%; }
+  .page-sub { font-size:14px; }
+  .page-head .closed-shelf { flex-direction:row; align-items:center; font-size:13px; }
+  .page-head .ring-shelf { display:flex; gap:0; }
+  .page-head .ring-shelf .clay-ring { width:19px; height:19px; }
+  .page-head .closed-shelf { gap:5px; text-align:left; }
+  .loop-card.is-focus { min-height:0; padding:21px 19px; border-radius:22px; display:block; }
+  .is-focus .row-tags { padding-right:30px; gap:5px; }
+  .is-focus .loop-title { font-size:25px; margin-top:14px; }
+  .is-focus .loop-next { font-size:14px; }
+  .is-focus .loop-card-bottom { margin-top:21px; padding-right:27%; min-height:44px; }
+  .loop-card.is-focus .btn-action { padding:10px 14px; gap:6px; }
+  .is-focus .loop-scene { position:absolute; right:12px; bottom:8px; width:min(29%,114px); }
+  .loop-card.list-row { padding:15px 17px; display:block; }
+  .list-row .row-tags { padding-right:26px; }
+  .list-row .drag-handle { display:none; }
+  .list-row .loop-card-bottom { justify-content:flex-start; max-width:none; margin-top:13px; }
+  .list-row .card-overflow { position:absolute; right:7px; top:9px; }
+  .loop-card-bottom .btn-action { min-height:42px; padding:9px 14px; }
+  .up-next-label { font-size:19px; padding-top:10px; }
+  .loop-card .loop-title { text-wrap:pretty; }
+  .loop-card .loop-next { line-height:1.4; }
+  .kind-tile { padding:12px; column-gap:7px; }
+  .kind-pick[class] { padding-inline:10px; }
+  .route-big-title { flex-wrap:wrap; }
+  .overlay-actions .btn { padding-inline:12px; }
+}
+@media (max-width:360px) {
+  .topbar { padding-inline:9px; }
+  .topbar .brand-name { font-size:16px; }
+  .list-link, .new-loop { font-size:11px; }
+  .main { padding-inline:11px; }
+  .cap-meter-dot { width:10px; }
+  .today { font-size:12px; }
+  .page-title { font-size:28px; }
+  .loop-card.is-focus { padding:18px 15px; }
+  .loop-card.is-focus .btn-action { padding:10px 12px; font-size:13px; }
+  .kind-tile-label { font-size:14px; }
+  .kind-tile .glyph { width:24px; height:24px; padding:4px; }
+  .kind-tile { padding:10px 8px; }
+  .overlay-card { padding-inline:15px; }
+}
+@media (max-width:380px), (max-height:620px) {
+  .onboarding-overlay { padding:12px; }
+  .onboarding-card { padding:20px; }
+  .capture-card .overlay-header { margin-bottom:5px; }
+  .capture-card .overlay-subtitle { margin:4px 0 10px; font-size:14px; }
+  .capture-card .capture-input { padding:10px 12px; }
+  .capture-when { gap:4px; margin-bottom:8px; }
+  .capture-kinds { margin-top:10px; gap:6px; }
+  .kind-picks { gap:6px; }
+  .kind-pick[class] { padding-inline:9px; }
+}
+@media (max-height:620px) and (max-width:767px) {
+  .capture-card .overlay-subtitle { display:none; }
+  .capture-card .overlay-title { margin-bottom:12px; font-size:23px; }
+  .capture-card .overlay-actions { margin-top:8px; padding-top:8px; }
+  .sign-in-art { display:none; }
+  .sign-in { padding-block:16px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  .loop-card { animation:none !important; }
+}
+
 </style>
 </head>
 <body>
@@ -3382,7 +3187,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     <button class="brand" type="button" data-action="open-why" title="Why Open Loops" aria-label="Open Loops: why it exists and how to use it">
       <div class="brand-mark"><svg class="mascot mascot-awake" width="30" height="30" viewBox="71 22 180 180" aria-hidden="true" focusable="false"><defs><filter id="ol-mascot-head" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b"/><feDiffuseLighting in="b" surfaceScale="5" diffuseConstant="1.05" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="48"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.05" result="lit"/><feSpecularLighting in="b" surfaceScale="5" specularConstant="0.55" specularExponent="16" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="55"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="lit" in2="s2" operator="arithmetic" k2="1" k3="0.6" result="o"/><feComposite in="o" in2="SourceAlpha" operator="in"/></filter><filter id="ol-mascot-head-sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs><g class="mascot-body" ><g filter="url(#ol-mascot-head)"><path d="M 196 72 A 58 58 0 1 0 200 150" fill="none" stroke="#ffb084" stroke-width="32" stroke-linecap="round"/><circle cx="236" cy="104" r="10" fill="#ff4d8b"/></g><g transform="translate(150 58) scale(1.4) translate(-150 -58)"><g class="mascot-eyes"><ellipse cx="136" cy="52" rx="6" ry="8" fill="#0a0a0a"/><ellipse cx="164" cy="52" rx="6" ry="8" fill="#0a0a0a"/></g><path d="M141 63 Q150 69 159 63" fill="none" stroke="#0a0a0a" stroke-width="3" stroke-linecap="round"/></g></g></svg></div>
       <span class="brand-name">Open Loops</span>
-    <span class="brand-why">Why?</span>
+    </button>
+    <nav class="loop-nav" id="bottom-nav" aria-label="Loop lists"></nav>
+    <button type="button" class="find-loops" data-action="open-search" title="Search loops (Ctrl or ⌘ K)" aria-label="Search loops" aria-keyshortcuts="Control+k Meta+k">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      <span>Search</span><kbd>Ctrl K</kbd>
     </button>
     <div class="topbar-right">
       <button class="icon-btn" id="install-btn" type="button" data-action="install-app" title="Install app" aria-label="Install app" hidden>
@@ -3394,24 +3203,20 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       <button class="icon-btn" id="settings-btn" type="button" data-action="open-settings" title="Settings" aria-label="Settings">
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M12.5 8c0-.3 0-.7-.1-1l1.4-1.1-1-1.7-1.7.7c-.5-.4-1-.7-1.6-.9L9.2 2H6.8l-.3 2c-.6.2-1.1.5-1.6.9l-1.7-.7-1 1.7L3.6 7C3.5 7.3 3.5 7.7 3.5 8s0 .7.1 1l-1.4 1.1 1 1.7 1.7-.7c.5.4 1 .7 1.6.9l.3 2h2.4l.3-2c.6-.2 1.1-.5 1.6-.9l1.7.7 1-1.7L12.4 9c.1-.3.1-.7.1-1z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
       </button>
-      <button class="icon-btn" id="archive-btn" type="button" data-action="set-tab" data-tab="done" title="Archive" aria-label="Archive">
-        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4h10l-.7 8.5H3.7L3 4Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.5 4h11V2.7h-11V4ZM6 7.2h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button class="profile-btn idle" id="profile-btn" type="button" data-action="open-profile" title="Your head" aria-label="Your head and account">
+      <button class="profile-btn idle" id="profile-btn" type="button" data-action="open-profile" title="Account and progress" aria-label="Account and progress">
         <span class="profile-face" aria-hidden="true"></span>
-        <span class="profile-dot" aria-hidden="true"></span>
+        <span class="profile-dot" aria-hidden="true"></span><span class="profile-label">Your account<small></small></span>
       </button>
     </div>
   </header>
 
   <div class="app-body">
-    <aside class="sidebar" id="sidebar"></aside>
     <main class="main" id="app-main"></main>
     <aside class="context-panel" id="context-panel"></aside>
   </div>
 </div>
 
-<nav class="bottom-nav" id="bottom-nav"></nav>
+
 
 <div class="overlay-root" id="overlay-root"></div>
 <div id="auth-gate-root"></div>
@@ -3447,7 +3252,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: 31, date: '15 Dec 2026 · preview 2' };
+  const APP_VERSION = { number: 32, date: '16 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -3523,11 +3328,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   const VALID_STATUSES = new Set(['active', 'waiting', 'released', 'inbox']);
 
   const kindMeta = {
-    do:       { label: 'Do',       action: 'Done',            question: 'What is the one next visible step?', helper: 'Concrete enough that you could start right now without planning.' },
-    decide:   { label: 'Decide',   action: 'I decided',       question: 'What decision needs to be made?',    helper: 'Name the choice in one line.' },
-    ask:      { label: 'Ask',      action: 'Reach out',       question: 'Who do you need something from?',    helper: 'One person, one ask. Nothing more.' },
+    do:       { label: 'Do',       action: 'Done',            question: 'What is the one next visible step?', helper: 'Name the first step you can take.' },
+    decide:   { label: 'Decide',   action: 'Decide',       question: 'What decision needs to be made?',    helper: 'Compare your options and record your choice.' },
+    ask:      { label: 'Ask',      action: 'Draft message',       question: 'Who do you need something from?',    helper: 'Draft a message and follow up later.' },
     schedule: { label: 'Schedule', action: 'Add to calendar', question: 'What needs time on a calendar?',     helper: 'Give it a day and a time.' },
-    let_go:   { label: 'Let go',   action: 'Let go',          question: 'What are you choosing to release?',  helper: 'Letting go counts as an ending.' },
+    let_go:   { label: 'Let go',   action: 'Let go',          question: 'What are you choosing to release?',  helper: 'Close this loop without doing it.' },
     inbox:    { label: 'Inbox', action: 'Shape it',   question: '',                                   helper: '' }
   };
 
@@ -3738,7 +3543,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
     if (!writes.length) return false;
     // Write after this turn, once the close that caused it has been queued.
-    setTimeout(() => writes.forEach(w => w[0] === 'create' ? Sync.createLoop(w[1]) : Sync.updateLoop(w[1], w[2])), 0);
+    const owner = currentLocalUserId;
+    setTimeout(() => {
+      if (!owner || currentLocalUserId !== owner) return;
+      writes.forEach(w => w[0] === 'create' ? Sync.createLoop(w[1]) : Sync.updateLoop(w[1], w[2]));
+    }, 0);
     return true;
   }
 
@@ -3900,6 +3709,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     syncStatus: 'idle',
     syncText: 'Sync',
     inlineEditId: null,
+    editDraft: null,
+    archiveLimit: 40,
     draggingLoopId: null,
     // Auth gate state
     authGateSent: false,     // magic link sent confirmation
@@ -3914,7 +3725,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     overlayOpenerEl: null,
   };
   let toastTimer = null;
-  let fabTucked = false;   // the Capture button, tucked away while scrolling down
   let shownActiveIds = null; // Active loops last on screen (see noteHiddenActive)
   let captureWhenTimer = null; // the date chip waits for a pause in typing
   let mainTab = null;          // the tab renderMain last drew
@@ -3997,6 +3807,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     view.reentryDismissedFor = null;
     view.expanded = false;
     view.inlineEditId = null;
+    view.editDraft = null;
+    view.archiveLimit = 40;
     view.draggingLoopId = null;
     view.overlayOpenerEl = null;
     view.onboardingStep = -1;
@@ -4901,7 +4713,60 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       .replace(/'/g,'&#39;');
   }
 
-  // ── KIND CHIP HTML ──
+  // ── KIND CHIP HTML AND NAVIGATION ──
+  // Both layouts use the same buttons. Keep them mounted as counts change
+  // so tab switches, sync updates and sheet dismissals preserve focus.
+  const lists = [
+    { key: 'now', status: 'active', mood: 'awake', sub: 'Start with one loop. The rest can wait.' },
+    { key: 'later', status: 'waiting', mood: 'sleepy', sub: 'Set a time for a loop to return to Active.' },
+    { key: 'inbox', status: 'inbox', mood: 'curious', sub: 'Choose a next step when you’re ready.' },
+    { key: 'done', status: 'released', mood: 'proud', sub: 'Everything you finished or let go of, newest first.' }
+  ];
+  const symbols = {
+    now: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>',
+    later: '<path d="M20.6 14.3A9 9 0 0 1 9.7 3.4a9 9 0 1 0 10.9 10.9Z"/><path d="M17 3v6m-3-3h6"/>',
+    inbox: '<path d="M3 13 6.5 5h11l3.5 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M3 13h5l1.5 2h5l1.5-2h5"/>',
+    done: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.6 5.6-5.6"/>',
+    do: '<path d="m5 12 4.5 4.5L19 7"/>',
+    ask: '<path d="M20.5 11a8.5 8.5 0 0 1-8.5 8 10 10 0 0 1-3.8-.8L3 20l1.5-5a8 8 0 0 1-1-4c0-4.5 3.8-8 8.5-8s8.5 3.5 8.5 8Z"/><path d="M8.5 11h.1m3.4 0h.1m3.4 0h.1"/>',
+    schedule: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h3"/>',
+    decide: '<path d="M12 21v-6c0-5 6.5-5 6.5-10M12 15c0-5-6.5-5-6.5-10m-3 3 3-4 4 3M15 7l3.5-3 3 4"/>',
+    let_go: '<path d="M3 9h12a3 3 0 1 0-3-3M4 13h14a3 3 0 1 1-3 3M5 17h5"/>',
+    plus: '<path d="M5 12h14M12 5v14"/>',
+    arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+    undo: '<path d="m8 5-5 5 5 5m-5-5h11a6 6 0 0 1 6 6v2"/>',
+    more: '<path stroke-width="3" d="M5 12h.1M12 12h.1M19 12h.1"/>',
+    close: '<path d="m6 6 12 12M6 18 18 6"/>'
+  };
+  function glyph(name) {
+    return `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${symbols[name] || symbols.inbox}</svg>`;
+  }
+  function renderBottomNav() {
+    const nav = document.getElementById('bottom-nav');
+    if (!nav.childElementCount) {
+      const buttons = lists.map(({key, status}) => `
+        <button class="list-link" type="button" data-action="set-tab" data-tab="${key}"${key === 'done' ? ' id="archive-btn"' : ''}>
+          ${glyph(key)}<span>${TAB_LABEL[status]}</span><span class="list-count${key === 'done' ? ' archive-count' : ''}"></span>
+        </button>`);
+      buttons.splice(2, 0, `<button type="button" class="new-loop" data-action="open-capture">${glyph('plus')}Capture</button>`);
+      nav.innerHTML = buttons.join('');
+      if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('.find-loops kbd').textContent = '⌘ K';
+    }
+    const known = dataKnown();
+    const totals = {active:0, waiting:0, inbox:0, released:0};
+    if (known) for (const l of data.loops) totals[l.status]++;
+    for (const {key, status} of lists) {
+      const btn = nav.querySelector(`[data-tab="${key}"]`);
+      if (view.activeTab === key || view.activeTab === status) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+      const n = totals[status];
+      btn.querySelector('.list-count').textContent = known && n ? (n > 99 ? '99+' : String(n)) : '';
+      btn.title = known ? `${TAB_LABEL[status]} (${n})` : TAB_LABEL[status];
+      btn.setAttribute('aria-label', TAB_LABEL[status] + (known ? `, ${n}` : ''));
+    }
+  }
+
+  // ── Loop dates ──
   function formatLoopDate(value) {
     if (!value) return '';
     const d = new Date(value);
@@ -5107,20 +4972,43 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (!key) return;
     try { localStorage.setItem(key, JSON.stringify({ ...sweepState(), ...patch })); } catch (_) {}
   }
+  // Review at most six cards per batch. Track each wake separately so a
+  // different reminder for the same loop still appears after an interruption.
+  function sweepWakeKey(loop) { return Date.parse(loop.wakeAt) + '|' + loop.id; }
+  function recordSweepPick(item) {
+    const st = sweepState();
+    const reviewed = new Set(Array.isArray(st.reviewedWakes) ? st.reviewedWakes : []);
+    if (item.wakeKey) reviewed.add(item.wakeKey);
+    const now = Date.now();
+    const since = Date.parse(st.sweptAt) || now - 36 * 3600000;
+    // A reminder may be due while the sheet is open, before the next
+    // one-minute check moves it to Active. Don't skip those either.
+    const pending = data.loops.some(l => {
+      if (!l.wakeAt || (l.status !== 'active' && l.status !== 'waiting')) return false;
+      const t = Date.parse(l.wakeAt);
+      return t > since && t <= now && !reviewed.has(sweepWakeKey(l));
+    });
+    saveSweepState({
+      sweptAt: new Date(pending ? since : now).toISOString(),
+      reviewedWakes: pending ? [...reviewed] : [],
+      laterOn: null, laterIds: []
+    });
+  }
   function sweepItems() {
     const now = Date.now();
     const st = sweepState();
-    const since = st.sweptAt ? new Date(st.sweptAt).getTime() : now - 36 * 3600000;
+    const reviewed = new Set(Array.isArray(st.reviewedWakes) ? st.reviewedWakes : []);
+    const since = Date.parse(st.sweptAt) || now - 36 * 3600000;
     const woke = data.loops
       .filter(l => l.status === 'active' && l.wakeAt)
-      .filter(l => { const t = new Date(l.wakeAt).getTime(); return t <= now && t > since; })
+      .filter(l => { const t = Date.parse(l.wakeAt); return t <= now && t > since && !reviewed.has(sweepWakeKey(l)); })
       .sort((a, b) => new Date(a.wakeAt) - new Date(b.wakeAt));
     const seen = new Set(woke.map(l => l.id));
     const dry = data.loops
       .filter(l => !seen.has(l.id) && (dryness(l) || {}).level === 'cracked')
       .sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt))
       .slice(0, 3);
-    return woke.map(l => ({ id: l.id, why: 'woke' }))
+    return woke.map(l => ({ id: l.id, why: 'woke', wakeKey: sweepWakeKey(l) }))
       .concat(dry.map(l => ({ id: l.id, why: 'dry' })))
       .slice(0, 6);
   }
@@ -5165,7 +5053,19 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
   function sweepable(item) {
     const l = item && getLoop(item.id);
-    return !!(l && (l.status === 'active' || l.status === 'waiting'));
+    if (!l) return false;
+    if (item.why === 'dry') return dryness(l)?.level === 'cracked';
+    return l.status === 'active' && item.wakeKey === sweepWakeKey(l);
+  }
+  function focusSweepStep() {
+    const sheet = document.querySelector('#overlay-root .sweep-sheet');
+    if (!sheet) return;
+    sheet.scrollTop = 0;
+    const title = sheet.querySelector('.sweep-loop-title, #sweep-title:not(.sr-only)');
+    if (title) {
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    }
   }
   function renderSweep(ov) {
     const items = ov.items || [];
@@ -5188,21 +5088,23 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         </div>`);
     }
     if (ov.step === 'done') {
+      const more = sweepItems().length;
       const count = k => ov.picks.filter(p => p === k).length;
       const nowLoop = ov.nowId ? getLoop(ov.nowId) : null;
       const line = nowLoop && nowLoop.status === 'active'
-        ? `Your Now is “${esc(shortText(nowLoop.rawText, 60))}”. Everything else knows where it lives.`
-        : 'Everything knows where it lives.';
+        ? `In focus now — “${esc(shortText(nowLoop.rawText, 60))}”.`
+        : more ? 'Keep going or come back later.' : 'You’re all caught up.';
       const chips = [['now', 'Now'], ['next', 'Up next'], ['park', 'Parked'], ['go', 'Let go']]
         .filter(([k]) => count(k))
         .map(([k, label]) => `<span class="sweep-chip">${label}: ${count(k)}</span>`).join('');
       return sheet(`
         <div class="sweep-hero">
           ${mascotSvg('proud', { width: 210, className: 'mascot-sealing', label: 'The mascot, proud, closed into a ring' })}
-          <h2 class="sweep-h rise" id="sweep-title">Swept.</h2>
+          <h2 class="sweep-h rise" id="sweep-title">${more ? 'More to review' : 'Swept.'}</h2>
           <p class="sweep-p rise">${line}</p>
           <div class="sweep-chips rise">${chips}</div>
-          <button type="button" class="btn btn-primary sweep-go rise" data-action="sweep-finish">Go to Active</button>
+          ${more ? `<button type="button" class="btn btn-primary sweep-go rise" data-action="open-sweep">Review ${more === 1 ? 'one more' : 'next ' + more}</button>` : ''}
+          <button type="button" class="btn ${more ? 'btn-ghost sweep-later-btn' : 'btn-primary sweep-go'} rise" data-action="sweep-finish">Go to Active</button>
         </div>`);
     }
     const it = items[ov.idx];
@@ -5265,12 +5167,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           ${detail}
         </article>
         <div class="sweep-grid">
-          <button type="button" class="btn btn-primary" data-action="sweep-pick" data-pick="now">Make it Now</button>
+          <button type="button" class="btn btn-primary" data-action="sweep-pick" data-pick="now">Move to focus</button>
           <button type="button" class="btn btn-ghost" data-action="sweep-pick" data-pick="next">${dry ? 'Keep it' : 'Up next'}</button>
           <button type="button" class="btn btn-ghost" data-action="sweep-pick" data-pick="park">${dry ? 'Park it' : loop.kind === 'schedule' ? 'Move it' : 'Park again'}</button>
           <button type="button" class="btn btn-ghost" data-action="sweep-pick" data-pick="go">Let go</button>
         </div>
-        <p class="sweep-note">${hasOtherNow ? 'Make it Now puts it above your current Now. Up next leaves your Now as it is.' : 'Make it Now puts it at the top of Active.'}</p>`);
+        <p class="sweep-note">${hasOtherNow ? 'Move to focus puts this first. Up next keeps your current focus.' : 'Move to focus puts this first in Active.'}</p>`);
   }
   // The sweep starts with the mascot still asleep; it wakes up as you arrive.
   function wakeSweepMascot(ov) {
@@ -5381,7 +5283,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     let body = `
         <div class="head-hero">
           ${mascotSvg(s.closed.length ? 'proud' : 'curious', { width: 104 })}
-          <div><h2 class="overlay-title head-title" id="head-title">Your head</h2><p class="head-since">${esc(since)}</p></div>
+          <div><h2 class="overlay-title head-title" id="head-title">Your progress</h2><p class="head-since">${esc(since)}</p></div>
         </div>
         ${accountHtml()}
         <div class="head-tiles">
@@ -5405,7 +5307,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (s.speeds.length) {
         const max = Math.max(...s.speeds.map(x => x.days), 0.5);
         const rows = s.speeds.map(x => `
-          <div class="head-speed"><span class="head-speed-kind">${esc(kindMeta[x.kind].label)}</span><span class="head-bar"><span style="width:${Math.max(4, Math.round(x.days / max * 100))}%;background:var(--${x.kind})"></span></span><span class="head-speed-days">${daysText(x.days)}</span></div>`).join('');
+          <div class="head-speed"><span class="head-speed-kind">${glyph(x.kind)}${esc(kindMeta[x.kind].label)}</span><span class="head-bar"><span style="width:${Math.max(4, Math.round(x.days / max * 100))}%;background:var(--${x.kind})"></span></span><span class="head-speed-days">${daysText(x.days)}</span></div>`).join('');
         let insight = '';
         if (s.speeds.length >= 2) {
           const slow = s.speeds.reduce((a, b) => (b.days > a.days ? b : a));
@@ -6245,10 +6147,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       renderOverlay();
       return;
     }
-    view.activeTab = l.status === 'waiting' ? 'later' : l.status === 'inbox' ? 'inbox' : 'now';
-    view.highlightedId = l.id;
-    renderAll();
-    setTimeout(() => { if (view.highlightedId === l.id) { view.highlightedId = null; renderMain(); } }, 2400);
+    revealLoop(l);
   }
 
   // What the card’s main button says. An Ask that was sent asks the real
@@ -6308,7 +6207,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   function chipHtml(kind) {
     const m = kindMeta[kind] || kindMeta.inbox;
     const cls = kind || 'inbox';
-    return `<span class="kind-chip ${cls}"><span class="kind-dot"></span>${m.label}</span>`;
+    return `<span class="kind-chip ${cls}">${glyph(cls)}${m.label}</span>`;
   }
 
   // A loop that was on screen and is still active but now sits behind
@@ -6334,77 +6233,87 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     </span>`;
   }
 
-  // â”€â”€ LOOP CARD â”€â”€
+  // Illustration uses the same clay character as the brand. The small
+  // orbiting pieces give the character a different setting in each list.
+  function loopScene(mood) {
+    const accent = {
+      sleepy: '<path d="M42 30a17 17 0 1 0 20 21A17 17 0 0 1 42 30" fill="#b8a4ed"/>',
+      curious: '<g transform="rotate(-17 45 45)"><rect x="26" y="31" width="44" height="32" rx="6" fill="#fff1c9"/><path d="m30 36 18 14 18-14" stroke="#e38357" stroke-width="4" fill="none"/></g>',
+      proud: '<path d="m20 42 11 11 24-27" fill="none" stroke="#68b799" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>',
+      awake: '<path d="M33 62 54 45" stroke="#b8a4ed" stroke-width="22" stroke-linecap="round"/>'
+    };
+    return `<div class="loop-scene" aria-hidden="true">
+      <svg viewBox="0 0 300 220" class="scene-bits">
+        <g filter="url(#ol-clay-sm)">${accent[mood]}
+          <circle cx="257" cy="167" r="16" fill="#f5c757"/>
+          <circle cx="63" cy="174" r="9" fill="#9ce5c9"/>
+        </g>
+        <path fill="currentColor" d="M263 64q1 11 11 12-10 1-11 12-1-11-11-12 10-1 11-12M82 22q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8"/>
+      </svg>
+      ${mascotSvg(mood,{ width:300, faceScale:1.23 })}
+    </div>`;
+  }
+
   function cardHtml(loop, idx, opts = {}) {
-    const m = kindMeta[loop.kind] || kindMeta.inbox;
+    const id = esc(loop.id);
+    const kind = loop.kind || 'inbox';
+    const focus = opts.focus;
     const hl = view.highlightedId === loop.id ? ' highlighted' : '';
-    const delay = `animation-delay:${idx*0.04}s`;
-    // Suppress drag while this card is in inline-edit mode. Otherwise a
-    // mid-edit drag triggers re-render before save and the user’s typed
-    // (but not yet saved) text is silently discarded.
-    const isEditing = view.inlineEditId === loop.id;
-    const dragEnabled = opts.draggable && !isEditing;
-    const draggable = dragEnabled ? ' draggable="true" data-draggable-loop="1"' : '';
-    const handle = dragHandleHtml(dragEnabled);
-    const canMoveUp = dragEnabled && idx > 0;
-    const canMoveDown = dragEnabled && idx < (opts.total || 0) - 1;
-    const reorderControls = dragEnabled ? `
-      <span class="reorder-controls" aria-label="Reorder loop">
-        <button class="reorder-btn" type="button" data-action="move-loop-up" data-loop-id="${esc(loop.id)}" title="Move up" aria-label="Move loop up" ${canMoveUp ? '' : 'disabled'}>
-          <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 3.2 3.8 6.4M7 3.2l3.2 3.2M7 3.2v7.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <button class="reorder-btn" type="button" data-action="move-loop-down" data-loop-id="${esc(loop.id)}" title="Move down" aria-label="Move loop down" ${canMoveDown ? '' : 'disabled'}>
-          <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 10.8 3.8 7.6M7 10.8l3.2-3.2M7 10.8V3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </span>` : '';
-
-    if (isEditing) {
-      const editLen = (loop.rawText || '').length;
-      const editCounterClass = editLen >= MAX_LOOP_TEXT_LEN
-        ? ' at-limit'
-        : editLen >= MAX_LOOP_TEXT_LEN - 50 ? ' near-limit' : '';
-      return `
-        <article class="loop-card kind-${loop.kind || 'inbox'}${hl}" style="${delay}" data-loop-id="${esc(loop.id)}"${draggable}>
-          <div class="loop-card-top">
-            <div class="loop-card-top-left">${handle}${chipHtml(loop.kind)}</div>
-            <div class="loop-card-tools">
-              <button class="card-overflow" data-action="open-menu" data-loop-id="${esc(loop.id)}" title="More" aria-label="More options">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="3" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="11" cy="7" r="1.2" fill="currentColor"/></svg>
-              </button>
-            </div>
-          </div>
-          <textarea class="inline-edit-input" id="inline-edit-${esc(loop.id)}" rows="2" maxlength="${MAX_LOOP_TEXT_LEN}">${esc(loop.rawText)}</textarea>
-          <div class="inline-edit-meta">
-            <span class="char-counter${editCounterClass}" id="inline-edit-counter-${esc(loop.id)}" aria-live="polite">${editLen}/${MAX_LOOP_TEXT_LEN}</span>
-          </div>
-          <div class="loop-card-bottom">
-            <button class="btn-action btn btn-sm" data-action="inline-edit-save" data-loop-id="${esc(loop.id)}">Save</button>
-            <button class="btn-ghost btn btn-sm" data-action="inline-edit-cancel">Cancel</button>
-          </div>
-        </article>`;
-    }
-
-    const focus = opts.focus ? ' is-focus' : '';
-    return `
-      <article class="loop-card kind-${loop.kind || 'inbox'}${hl}${focus}${dryClass(loop)}" style="${delay}" data-loop-id="${esc(loop.id)}"${draggable}>
-        ${opts.focus ? `<div class="focus-eyebrow">Now</div>` : ''}
-        <div class="loop-card-top">
-          <div class="loop-card-top-left">${handle}${chipHtml(loop.kind)}${reasonHtml(loop)}</div>
-          <div class="loop-card-tools">
-            ${reorderControls}
-            <button class="card-overflow" data-action="open-menu" data-loop-id="${esc(loop.id)}" title="More" aria-label="More options">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="3" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="11" cy="7" r="1.2" fill="currentColor"/></svg>
-            </button>
-          </div>
-        </div>
-        <p class="loop-title" data-action="inline-edit-start" data-loop-id="${esc(loop.id)}" title="Click to edit" style="cursor:text">${esc(loop.rawText)}</p>
-        ${nextLineHtml(loop)}
-        ${loopMetaHtml(loop)}
+    const delay = `animation-delay:${Math.min(idx, 4) * .035}s`;
+    if (view.inlineEditId === loop.id) {
+      const draft = view.editDraft ?? loop.rawText;
+      return `<article class="loop-card editing" data-loop-id="${id}">
+        <label for="inline-edit-${id}">Edit loop</label>
+        <textarea class="inline-edit-input" id="inline-edit-${id}" rows="2" maxlength="${MAX_LOOP_TEXT_LEN}">${esc(draft)}</textarea>
         <div class="loop-card-bottom">
-          <button class="btn-action kind-${loop.kind || 'inbox'}" data-action="primary-action" data-loop-id="${esc(loop.id)}">${esc(actionLabel(loop))}</button>
-          ${stillYoursBtn(loop)}
+          <span class="char-counter" id="inline-edit-counter-${id}">${draft.length}/${MAX_LOOP_TEXT_LEN}</span>
+          <button class="btn btn-ghost" data-action="inline-edit-cancel" data-loop-id="${id}">Cancel</button>
+          <button class="btn btn-primary" data-action="inline-edit-save" data-loop-id="${id}" ${draft.trim() ? '' : 'disabled'}>Save</button>
         </div>
       </article>`;
+    }
+
+    const active = loop.status === 'active';
+    const parked = loop.status === 'waiting';
+    const closed = loop.status === 'released';
+    const menu = `<button class="card-overflow" data-action="open-menu" data-loop-id="${id}" title="More options" aria-label="Options for ${esc(shortText(loop.rawText,60))}">${glyph('more')}</button>`;
+    const title = `<button type="button" class="loop-title" data-action="inline-edit-start" data-loop-id="${id}" title="Edit loop" dir="auto">${esc(loop.rawText)}</button>`;
+    const action = (name, label, icon = '') => `<button class="btn-action" data-action="${name}" data-loop-id="${id}">${icon ? glyph(icon) : ''}${esc(label)}</button>`;
+    const decision = closed && loop.details?.decision;
+    const note = decision ? `<div class="loop-next"><span class="loop-next-label">Decided</span><span>${esc(decision)}</span></div>`
+      : (loop.promptAnswer || (kind === 'schedule' && loop.details?.at)) ? nextLineHtml(loop, active ? 'Next' : 'Note') : '';
+    // Scheduled dates already appear in the When line. Keep a separate
+    // return time if the loop will wake before the event.
+    const timed = kind === 'schedule' && loop.details?.at;
+    const reason = timed && parked && loop.wakeAt && !wakeIsScheduleNudge(loop)
+      ? `<span class="loop-reason">Back ${esc(formatWake(loop.wakeAt))}</span>`
+      : timed && reasonFor(loop)?.icon === 'cal' && !loop.wakeAt ? '' : reasonHtml(loop);
+    let buttons;
+    if (active) {
+      buttons = action('primary-action', actionLabel(loop), focus ? kind : '');
+      if (focus && kind !== 'schedule') buttons += action('open-when', 'Park', 'later');
+    } else if (parked) {
+      buttons = action('restore-active','Make active') + action('open-when', loop.wakeAt ? 'Change time' : 'Set time');
+    } else if (closed) {
+      buttons = action('restore-active','Reopen','undo');
+    } else {
+      buttons = action('define-raw','Shape it','arrow');
+    }
+    const actions = `<div class="loop-card-bottom">${buttons}${(active || parked) ? stillYoursBtn(loop) : ''}</div>`;
+    return `<article class="loop-card kind-${kind}${hl}${focus ? ' is-focus' : ' list-row'}${dryClass(loop)}" style="${delay}" data-loop-id="${id}" ${active && opts.draggable ? 'draggable="true" data-draggable-loop="1"' : ''}>
+      ${focus ? `
+        <div class="focus-content">
+          <div class="row-tags"><span class="focus-eyebrow">${glyph('now')}In focus</span>${chipHtml(kind)}${reason}</div>
+          ${title}${note}${loopMetaHtml(loop)}${actions}
+        </div>
+        ${loopScene('awake')}${menu}` : `
+        ${dragHandleHtml(active && opts.draggable)}
+        <div class="row-copy">
+          <div class="row-tags">${chipHtml(kind)}${reason}</div>
+          ${title}${note}${loopMetaHtml(loop)}
+        </div>
+        ${actions}${menu}`}
+    </article>`;
   }
 
   // Where an empty list would go while the app doesn’t know yet: loop bars,
@@ -6416,181 +6325,154 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     return `<div class="loop-bars" role="status" aria-label="Loading your loops"><span></span><span></span><span></span></div>`;
   }
 
+  // Search only this account's loaded loops. Queries never leave the sheet.
+  function foundLoops(ov) {
+    const term = ov.query.trim().toLowerCase();
+    const matches = data.loops.filter(l => !term || [l.rawText, l.promptAnswer, l.details?.decision]
+      .some(value => value && String(value).toLowerCase().includes(term)));
+    matches.sort((a,b) => (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0));
+    if (!matches.length && !dataKnown()) return notKnownYetHtml();
+    const summary = !matches.length ? (term ? 'No matches. Try a shorter phrase.' : 'No loops yet.')
+      : term ? `${matches.length} match${matches.length === 1 ? '' : 'es'}` : 'Recent loops';
+    return `<p class="find-summary" role="status">${summary}</p>` + matches.slice(0, ov.limit).map(l => {
+      const list = lists.find(item => item.status === l.status);
+      const extra = term && !l.rawText.toLowerCase().includes(term)
+        ? [l.promptAnswer, l.details?.decision].find(value => value?.toLowerCase().includes(term)) : '';
+      const snippet = extra ? `<small>${esc(shortText(extra,100))}</small>` : '';
+      return `<button type="button" class="find-result" data-action="find-result" data-loop-id="${esc(l.id)}" data-tab="${list.key}">
+        ${glyph(list.key)}<span>${esc(shortText(l.rawText,110))}${snippet}</span><small>${TAB_LABEL[l.status]}</small></button>`;
+    }).join('') + (matches.length > ov.limit ? '<button class="show-more" data-action="find-more">Show more results</button>' : '');
+  }
+  function renderSearch(ov) {
+    return `<div class="overlay-card search-card" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <div class="overlay-header"><h2 id="search-title">Search loops</h2>
+        <button class="overlay-close" data-action="close-overlay" aria-label="Close">${glyph('close')}</button>
+      </div>
+      <input type="search" id="loop-search" aria-label="Search all lists" placeholder="Search titles, notes and decisions" autocomplete="off" value="${esc(ov.query)}">
+      <div id="find-results">${foundLoops(ov)}</div>
+    </div>`;
+  }
+  function closedLoops() {
+    return byStatus('released').sort((a,b) => (Date.parse(b.completedAt) || 0) - (Date.parse(a.completedAt) || 0));
+  }
+  function revealLoop(loop) {
+    const list = lists.find(item => item.status === loop.status);
+    view.activeTab = list.key;
+    if (loop.status === 'active' && byStatus('active').indexOf(loop) >= view.loopCap) view.expanded = true;
+    if (loop.status === 'released') view.archiveLimit = Math.max(view.archiveLimit, closedLoops().indexOf(loop) + 1);
+    view.highlightedId = loop.id;
+    // A search pick moves focus to the destination, not back to Search.
+    if (view.overlay) {
+      view.overlayOpenerEl = null;
+      closeOverlay();
+    }
+    save();
+    renderAll();
+    requestAnimationFrame(() => {
+      const row = document.querySelector(`.loop-card[data-loop-id="${CSS.escape(loop.id)}"]`);
+      if (!row) return;
+      row.querySelector('.loop-title, .inline-edit-input')?.focus({preventScroll:true});
+      row.scrollIntoView({block:'center',behavior:'instant'});
+      setTimeout(() => {
+        if (view.highlightedId === loop.id) view.highlightedId = null;
+        row.classList.remove('highlighted');
+      }, 2200);
+    });
+  }
+
   // ── HOME RENDER ──
   function renderHome() {
     const active = byStatus('active');
     const cap = view.loopCap || DEFAULT_LOOP_CAP;
     const visible = view.expanded ? active : active.slice(0, cap);
     const waiting = byStatus('waiting');
-    const released = byStatus('released');
+    const released = (view.activeTab === 'done' || view.activeTab === 'released') ? closedLoops() : [];
     const inbox = byStatus('inbox');
-    const hidden = Math.max(0, active.length - visible.length);
+    const hidden = Math.max(0, active.length - cap);
 
     let html = '';
 
-    const HEAD = {
-      now:   { title: TAB_LABEL.active,   sub: 'Only a few things, on purpose.' },
-      later: { title: TAB_LABEL.waiting,  sub: 'Set aside for later.' },
-      inbox: { title: TAB_LABEL.inbox,    sub: 'New thoughts, not shaped yet.' },
-      done:  { title: TAB_LABEL.released, sub: 'Done or let go.' }
-    };
-    const tabKey = view.activeTab === 'waiting' ? 'later' : view.activeTab === 'released' ? 'done' : view.activeTab;
-    const head = HEAD[tabKey] || HEAD.now;
-    let meter = '';
+    const list = lists.find(l => l.key === view.activeTab || l.status === view.activeTab) || lists[0];
+    const tabKey = list.key;
     const known = dataKnown();
-    // Counts are claims too: "0" while loading is as false as an empty state.
-    const count = n => known ? ` <span class="tab-count">${n}</span>` : '';
+    let meter = '';
     if (tabKey === 'now' && known) {
       const used = Math.min(active.length, cap);
       const dots = Array.from({ length: cap }, (_, i) => `<span class="cap-meter-dot${i < used ? ' on' : ''}"></span>`).join('');
-      const over = active.length > cap ? ` · +${active.length - cap} waiting` : '';
-      meter = `<div class="cap-meter" title="Focus cap"><div class="cap-meter-dots">${dots}</div><div class="cap-meter-label">${used} of ${cap} focus slots${over}</div></div>`;
+      meter = `<button type="button" class="cap-meter" data-action="open-settings" data-section="focus-limit" title="Change your focus limit" aria-label="${used} of ${cap} focus slots. Change limit">
+        <span class="cap-meter-dots" aria-hidden="true">${dots}</span>
+        <span class="cap-meter-label">${used} of ${cap} focus slots</span></button>`;
     }
     if (tabKey === 'done' && known) {
       const week = closedThisWeek();
       if (week.length) {
-        const shown = week.slice(-21);
-        const letGoCount = week.filter(isLetGo).length;
-        const doneCount = week.length - letGoCount;
-        const label = letGoCount ? `${doneCount} closed · ${letGoCount} let go this week` : `${doneCount} closed this week`;
-        meter = `<button type="button" class="cap-meter closed-shelf" data-action="open-profile" title="See your whole shelf"><div class="ring-shelf" role="img" aria-label="${esc(label)}">${shown.map(shelfItemHtml).join('')}</div><div class="cap-meter-label">${esc(label)} <span class="shelf-more">Your head →</span></div></button>`;
+        meter = `<button type="button" class="closed-shelf" data-action="open-profile">
+          <span class="ring-shelf" aria-hidden="true">${week.slice(-8).map(shelfItemHtml).join('')}</span>
+          <span>${week.length} closed this week ${glyph('arrow')}</span></button>`;
       }
     }
-    html += `
-      <header class="page-head">
-        <div>
-          <h1 class="page-title">${head.title}</h1>
-          <p class="page-sub">${head.sub}</p>
-        </div>
-        ${meter}
-      </header>`;
+    const today = new Date().toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+    const rows = { now:active, later:waiting, inbox, done:released }[tabKey];
+    const hasRows = rows.length > 0;
+    html += `<header class="page-head" data-tab="${tabKey}">
+      <div class="page-lead">
+        ${tabKey === 'now' ? `<div class="today">${esc(today)}</div>` : ''}
+        <h1 class="page-title">${tabKey === 'now' ? '' : glyph(tabKey)}${TAB_LABEL[list.status]}</h1>
+        ${tabKey !== 'now' && hasRows ? `<p class="page-sub">${list.sub}</p>` : ''}
+        ${tabKey === 'done' ? meter : ''}
+      </div>
+      ${tabKey === 'now' ? meter : hasRows ? loopScene(list.mood) : ''}
+    </header>`;
 
-    html += `
-      <div class="tabs">
-        <button class="tab ${view.activeTab === 'now' ? 'active' : ''}" data-action="set-tab" data-tab="now">
-          ${TAB_LABEL.active}${count(active.length)}
-        </button>
-        <button class="tab ${view.activeTab === 'later' ? 'active' : ''}" data-action="set-tab" data-tab="later">
-          ${TAB_LABEL.waiting}${count(waiting.length)}
-        </button>
-        <button class="tab ${view.activeTab === 'inbox' ? 'active' : ''}" data-action="set-tab" data-tab="inbox">
-          ${TAB_LABEL.inbox}${count(inbox.length)}
-        </button>
-      </div>`;
-
-    if (view.activeTab === 'now') {
+    if (tabKey === 'now') {
       html += `<div class="tab-panel active" id="tab-now">`;
       const sweepNow = sweepBannerItems();
       if (sweepNow.length) html += sweepBannerHtml(sweepNow);
-      noteHiddenActive(visible, known);
+      // Defer the focus-cap toast until it can no longer cover Sweep actions.
+      if (view.overlay?.type !== 'sweep') noteHiddenActive(visible, known);
       if (visible.length) {
-        html += `<div class="loop-stack" data-active-stack="1">${visible.map((l,i) => (i === 1 ? `<div class="up-next-label">Up next</div>` : '') + cardHtml(l,i, { draggable: true, total: visible.length, focus: i === 0 })).join('')}</div>`;
-        if (hidden > 0 && !view.expanded) {
-          html += `<button class="show-more" data-action="show-more">Show ${hidden} more loop${hidden > 1 ? 's' : ''}</button>`;
+        html += `<div class="loop-stack" data-active-stack="1">${visible.map((l,i) => (i === 1 ? `<div class="up-next-label">Up next</div>` : '') + cardHtml(l,i, { draggable: active.length > 1, focus: i === 0 })).join('')}</div>`;
+        if (hidden > 0) {
+          html += `<button class="show-more" data-action="show-more" aria-expanded="${view.expanded}">${view.expanded ? 'Show fewer' : `Show ${hidden} more loop${hidden > 1 ? 's' : ''}`}</button>`;
         }
       } else if (!known) {
         html += notKnownYetHtml();
       } else if (Combo.count() >= 2) {
         const n = Combo.count();
-        html += `<div class="empty-state cleared">${mascotSvg('proud', { width: 210, className: Combo.fresh() ? 'mascot-sealing' : '', label: 'The mascot, proud, closed into a ring' })}<strong>Active is clear.</strong>${n} closes, one full chord.${sharePromptHtml()}</div>`;
+        html += `<div class="empty-state cleared">${mascotSvg('proud', { width: 210, className: Combo.fresh() ? 'mascot-sealing' : '', label: 'The mascot, proud, closed into a ring' })}<strong>Active is clear.</strong>${n} loops closed this session.${sharePromptHtml()}</div>`;
       } else if (inbox.length) {
         // Unsorted captures are still open loops, so the head isn’t clear.
-        html += `<div class="empty-state">${mascotSvg('calm', { width: 190 })}<strong>Active is clear.</strong>${inbox.length} in Inbox to shape.<div><button class="btn btn-ghost" type="button" data-action="set-tab" data-tab="inbox">Shape Inbox</button></div></div>`;
+        html += `<div class="empty-state">${mascotSvg('calm', { width: 190 })}<strong>Nothing active yet</strong>${inbox.length} in Inbox. Pick one to work on.<div><button class="btn btn-ghost" type="button" data-action="set-tab" data-tab="inbox">Open Inbox</button></div></div>`;
       } else {
-        html += `<div class="empty-state">${mascotSvg('calm', { width: 190 })}<strong>Your head is clear.</strong>Capture a loop, then shape it when you’re ready.</div>`;
+        html += `<div class="empty-state">${mascotSvg('calm', { width: 190 })}<strong>Nothing active yet</strong>Capture a thought to get started.<div><button class="btn btn-primary" data-action="open-capture">Capture a loop</button></div></div>`;
       }
       html += `</div>`;
     }
 
-    if (view.activeTab === 'later' || view.activeTab === 'waiting') {
-      html += `<div class="tab-panel active" id="tab-later">`;
-      if (waiting.length) {
-        html += `<div class="loop-stack">`;
-        // Soonest wake time first; loops with no wake time keep their order at the end.
-        const byWake = waiting.slice().sort((a, b) => {
-          const wa = a.wakeAt ? new Date(a.wakeAt).getTime() : Infinity;
-          const wb = b.wakeAt ? new Date(b.wakeAt).getTime() : Infinity;
-          return wa !== wb ? wa - wb : (b.position || 0) - (a.position || 0);
-        });
-        byWake.forEach((loop, i) => {
-          html += `
-            <article class="loop-card kind-${loop.kind || 'inbox'}${dryClass(loop)}" data-loop-id="${esc(loop.id)}" style="animation-delay:${i*0.04}s">
-              <div class="loop-card-top"><div class="loop-card-top-left">${chipHtml(loop.kind)}${reasonHtml(loop)}</div><button class="card-overflow" data-action="open-menu" data-loop-id="${esc(loop.id)}" title="More" aria-label="More options"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="3" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="11" cy="7" r="1.2" fill="currentColor"/></svg></button></div>
-              <p class="loop-title">${esc(loop.rawText)}</p>
-              ${nextLineHtml(loop, 'Note', '-')}
-              ${loopMetaHtml(loop)}
-              <div class="loop-card-bottom">
-                <button class="btn-action" data-action="restore-active" data-loop-id="${esc(loop.id)}">Make active</button>
-                <button class="btn-action" data-action="open-when" data-loop-id="${esc(loop.id)}">${loop.wakeAt ? 'Change time' : 'Set a time'}</button>
-                ${stillYoursBtn(loop)}
-              </div>
-            </article>`;
-        });
-        html += `</div>`;
+    if (tabKey !== 'now') {
+      if (tabKey === 'later') {
+        // Stable sort retains the original order of untimed loops.
+        const wake = l => l.wakeAt ? Date.parse(l.wakeAt) : Infinity;
+        rows.sort((a,b) => wake(a) - wake(b));
+      }
+      const limit = tabKey === 'done' ? view.archiveLimit : rows.length;
+      const blank = {
+        later: ['Nothing parked', 'Choose Park on a loop to bring it back to Active later.'],
+        done: ['Nothing closed yet', 'Finish a loop or let it go. You can always reopen it here.'],
+        inbox: ['Inbox clear', 'Capture a thought now and choose its next step later.']
+      }[tabKey];
+      html += `<div class="tab-panel active" id="tab-${tabKey}">`;
+      if (rows.length) {
+        html += `<div class="loop-stack">${rows.slice(0,limit).map((loop,i) => cardHtml(loop,i)).join('')}</div>`;
+        if (rows.length > limit) html += `<button class="show-more" data-action="older-loops">Show older loops (${rows.length - limit} left)</button>`;
       } else if (!known) {
         html += notKnownYetHtml();
       } else {
-        html += `<div class="empty-state">${mascotSvg('sleepy', { width: 190 })}<strong>Nothing parked.</strong>Park loops here when the next move isn’t yours yet.</div>`;
+        html += `<div class="empty-state">${mascotSvg(list.mood,{ width: 190 })}<strong>${blank[0]}</strong>${blank[1]}
+          <div>${tabKey === 'inbox' ? '<button class="btn btn-primary" data-action="open-capture">Capture a loop</button>' : '<button class="btn btn-ghost" data-action="set-tab" data-tab="now">Go to Active</button>'}</div></div>`;
       }
-      html += `</div>`;
+      html += '</div>';
     }
-
-    if (view.activeTab === 'done' || view.activeTab === 'released') {
-      html += `<div class="tab-panel active" id="tab-done">`;
-      if (released.length) {
-        html += `<div class="loop-stack">`;
-        released.forEach((loop, i) => {
-          html += `
-            <article class="loop-card kind-${loop.kind || 'inbox'}" data-loop-id="${esc(loop.id)}" style="animation-delay:${i*0.04}s;opacity:0.72">
-              <div class="loop-card-top">${chipHtml(loop.kind)}<button class="card-overflow" data-action="open-menu" data-loop-id="${esc(loop.id)}" title="More" aria-label="More options"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="3" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="11" cy="7" r="1.2" fill="currentColor"/></svg></button></div>
-              <p class="loop-title" style="text-decoration:line-through;color:var(--text-2)">${esc(loop.rawText)}</p>
-              ${loop.details && loop.details.decision
-                ? `<div class="loop-next"><span class="loop-next-label">Decided</span><span>${esc(loop.details.decision)}</span></div>`
-                : `<div class="loop-next"><span class="loop-next-label">Note</span><span>${esc(loop.promptAnswer || '-')}</span></div>`}
-              ${loopMetaHtml(loop)}
-              <div class="loop-card-bottom">
-                <button class="btn-action" data-action="restore-active" data-loop-id="${esc(loop.id)}">Reopen</button>
-              </div>
-            </article>`;
-        });
-        html += `</div>`;
-      } else if (!known) {
-        html += notKnownYetHtml();
-      } else {
-        html += `<div class="empty-state">${mascotSvg('curious', { width: 190 })}<strong>Nothing closed yet.</strong>When a loop is done, close it here.</div>`;
-      }
-      html += `</div>`;
-    }
-
-    if (view.activeTab === 'inbox') {
-      html += `<div class="tab-panel active" id="tab-inbox">`;
-      if (inbox.length) {
-        html += `<div class="loop-stack">`;
-        inbox.forEach((loop, i) => {
-          html += `
-            <article class="loop-card kind-${loop.kind || 'inbox'}" data-loop-id="${esc(loop.id)}" style="animation-delay:${i*0.04}s">
-              <div class="loop-card-top">${chipHtml(loop.kind || 'inbox')}<button class="card-overflow" data-action="open-menu" data-loop-id="${esc(loop.id)}" title="More" aria-label="More options"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="3" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="11" cy="7" r="1.2" fill="currentColor"/></svg></button></div>
-              <p class="loop-title">${esc(loop.rawText)}</p>
-              ${loopMetaHtml(loop)}
-              <div class="loop-card-bottom">
-                <button class="btn-action" data-action="define-raw" data-loop-id="${esc(loop.id)}">Shape it</button>
-              </div>
-            </article>`;
-        });
-        html += `</div>`;
-      } else if (!known) {
-        html += notKnownYetHtml();
-      } else {
-        html += `<div class="empty-state">${mascotSvg('cheeky', { width: 190 })}<strong>Inbox zero.</strong>New loops wait here until you shape them.</div>`;
-      }
-      html += `</div>`;
-    }
-
-    html += `
-      <button class="fab${fabTucked ? ' tucked' : ''}" data-action="open-capture" type="button">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><line x1="7" y1="2" x2="7" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="7" x2="12" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        Capture
-      </button>`;
 
     return html;
   }
@@ -6603,24 +6485,24 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const len = (ov.rawText || '').length;
     const added = ov.added || 0;
     const chips = ['do','decide','ask','schedule','let_go'].map(k => `
-      <button type="button" class="kind-pick ${k}${ov.kind === k ? ' on' : ''}" data-action="pick-raw-kind" data-kind="${k}" aria-pressed="${ov.kind === k}"><span class="kind-dot"></span>${kindMeta[k].label}</button>`).join('');
+      <button type="button" class="kind-pick ${k}${ov.kind === k ? ' on' : ''}" data-action="pick-raw-kind" data-kind="${k}" aria-pressed="${ov.kind === k}">${glyph(k)}${kindMeta[k].label}</button>`).join('');
     const hasText = !!(ov.rawText || '').trim();
     return `
       <div class="overlay-card capture-card" role="dialog" aria-modal="true" aria-labelledby="capture-title">
         <div class="overlay-header">
-          <div class="overlay-meta"><div class="overlay-eyebrow">New loop</div></div>
+          <div class="overlay-meta"><div class="overlay-eyebrow">${glyph('plus')} Capture</div></div>
           ${closeBtn}
         </div>
-        <h2 class="overlay-title" id="capture-title">Get it out of your head.</h2>
-        <p class="overlay-subtitle">It lands in Inbox. Shape it later.</p>
-        <textarea class="big-input capture-input" id="capture-input" rows="2" placeholder="One unfinished thing…" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-hint" enterkeyhint="next">${esc(ov.rawText)}</textarea>
+        <h2 class="overlay-title" id="capture-title">What’s on your mind?</h2>
+        <p class="overlay-subtitle">Save a thought now. Choose the next step later.</p>
+        <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="e.g. Call the bank tomorrow at 3pm" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-hint" enterkeyhint="next">${esc(ov.rawText)}</textarea>
         <div class="input-hint-row">
-          <p class="input-hint" id="capture-hint">${added ? `<b class="capture-added">${added} added.</b> ` : ''}Press Enter to add it and write the next one.</p>
-          <span class="char-counter" id="capture-counter" aria-live="polite">${len}/${MAX_LOOP_TEXT_LEN}</span>
+          <p class="input-hint" id="capture-hint">${added ? `<b class="capture-added">${added} added.</b> ` : ''}Press Enter to save and add another.</p>
+          <span class="char-counter" id="capture-counter">${len}/${MAX_LOOP_TEXT_LEN}</span>
         </div>
         <div class="capture-when" id="capture-when" aria-live="polite">${captureWhenHtml(ov)}</div>
         <div class="capture-kinds">
-          <div class="capture-kinds-label">Already know the kind? <span>Optional</span></div>
+          <div class="capture-kinds-label">Loop kind <span>(optional)</span></div>
           <div class="kind-picks" role="group" aria-label="Kind (optional)">${chips}</div>
         </div>
         <div class="overlay-actions">
@@ -6635,12 +6517,17 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   // parks the loop until then instead of adding it to Inbox.
   function captureWhen(ov) {
     // A Schedule loop’s time is when it happens, not when to bring it back.
-    if (!ov || ov.kind === 'schedule') return null;
-    const text = (ov.rawText || '').trim();
-    if (!text) return null;
-    const hit = parseWhen(text);
-    if (!hit || !hit.date || hit.date.getTime() <= Date.now() + 60000) return null;
-    return hit.date;
+    if (!ov) return null;
+    const text = ov.kind === 'schedule' ? '' : (ov.rawText || '').trim();
+    // Keep the instant that was shown. Re-parsing "in 15 minutes" on tap
+    // or save moves it and silently cancels the user's choice.
+    if (ov.whenText !== text) {
+      const hit = text && parseWhen(text);
+      ov.whenText = text;
+      ov.whenDate = hit?.date?.getTime() > Date.now() + 60000 ? hit.date : null;
+      ov.wakeFor = null;
+    }
+    return ov.whenDate || null;
   }
   function captureWakeOn(ov) {
     const d = captureWhen(ov);
@@ -6656,9 +6543,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       : REASON_ICON.sun;
     return `
       <button type="button" class="when-chip${on ? ' on' : ''}" data-action="capture-when-toggle" aria-pressed="${on}">
-        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">${icon}</svg><span>${on ? `Wakes ${esc(label)}` : `Wake it ${esc(label)}?`}</span>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">${icon}</svg><span>${on ? `Wakes ${esc(label)}` : `Bring it back ${esc(label)}?`}</span>
       </button>
-      <span class="when-chip-hint">${on ? 'It goes to Parked until then. Tap to undo.' : 'Back in Up next then, instead of Inbox.'}</span>`;
+      <span class="when-chip-hint">${on ? 'It’ll return to Active then. Tap again to undo.' : 'Park it until then, or save it to Inbox.'}</span>`;
   }
   function captureSaveLabel(ov) {
     if (!captureWakeOn(ov)) return 'Add to Inbox';
@@ -6697,20 +6584,20 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   // Three short steps, one question each:
   //   1. What kind of attention?  (tap = next)
   //   2. The kind’s own next-step question  (the part that quiets the loop)
-  //   3. Where does it go?  (tap = done)
+  //   3. Where should it go?  (tap = done)
   const DEFINE_Q = {
-    do:       { q: "What’s the very next step you can see?", ph: 'e.g. Open the doc and write the first line' },
+    do:       { q: "What’s the first small step?", ph: 'e.g. Open the doc and write the first line' },
     decide:   { q: 'What exactly are you deciding?',          ph: 'e.g. Air 15 or X1, decide by Friday' },
     ask:      { q: 'Who do you need, and for what?',          ph: 'e.g. Bilal: can he start before the 15th?' },
     schedule: { q: 'When will it happen?',                    ph: 'e.g. Saturday 10am, book it on Thursday' },
     let_go:   { q: 'What are you letting go of?',             ph: 'Optional' }
   };
   const KIND_HINT = {
-    do: 'A concrete action you can start now',
-    decide: "A choice you’re holding open",
-    ask: 'Something you need from someone',
-    schedule: 'Needs a real time on the calendar',
-    let_go: 'Choose to release it'
+    do: 'Take an action',
+    decide: "Make a choice",
+    ask: 'Get someone’s input',
+    schedule: 'Pick a date and time',
+    let_go: 'Close it without doing it'
   };
 
   // Where Define’s "When is it?" starts: the time already picked, else what
@@ -6736,19 +6623,19 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       : '';
     const bars = [1, 2, 3].map(i => `<span class="${i <= step ? 'on' : ''}"></span>`).join('');
     const kindChip = kind
-      ? `<button type="button" class="kind-chip ${kind} define-kind-chip" data-action="define-change-kind" title="Change kind"><span class="kind-dot"></span>${kindMeta[kind].label}<span class="define-chip-edit">Change</span></button>`
+      ? `<button type="button" class="kind-chip ${kind} define-kind-chip" data-action="define-change-kind" title="Change kind">${glyph(kind)}${kindMeta[kind].label}<span class="define-chip-edit">Change</span></button>`
       : '';
 
     let body = '';
     if (step === 1) {
       const tiles = ['do','decide','ask','schedule','let_go'].map(k => `
         <button type="button" class="kind-tile ${k}${kind === k ? ' on' : ''}" data-action="define-pick-kind" data-kind="${k}" aria-pressed="${kind === k}">
-          <span class="kind-tile-dot"></span>
+          ${glyph(k)}
           <span class="kind-tile-label">${kindMeta[k].label}</span>
           <span class="kind-tile-hint">${KIND_HINT[k]}</span>
         </button>`).join('');
       body = `
-        <h3 class="step-q" id="define-step-q">What kind of attention does this need?</h3>
+        <h3 class="step-q" id="define-step-q">What does this loop need?</h3>
         <div class="kind-tiles" role="group" aria-labelledby="define-step-q">${tiles}</div>`;
     } else if (step === 2 && kind === 'schedule') {
       const when = defineWhen(loop, ov);
@@ -6791,17 +6678,18 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const suggest = kind === 'let_go' ? 'released' : schedNudge ? 'waiting' : (full && !wasActive ? 'waiting' : 'active');
       const activeHint = schedNudge
         ? `${wasActive ? 'Stays in Active' : 'Into Active now'}, with a nudge ${nudgeWhen}.`
-        : wasActive ? 'Stays where it is in Active.' : 'Into Active, right under your Now card.';
+        : wasActive ? 'Keep its place in Active.'
+        : active ? 'Add it below your focus loop.' : 'Make this your first focus loop.';
       const parkHint = schedNudge
         ? `Out of your head until ${nudgeWhen}, then back with a nudge.`
-        : 'Not now. It waits in Parked.';
+        : 'Set it aside until you’re ready.';
       const routes = [
-        { key: 'active',   title: wasActive ? 'Keep in Active' : 'Up next', hint: activeHint },
+        { key: 'active',   title: wasActive ? 'Keep in Active' : active ? 'Up next' : 'Make active', hint: activeHint },
         { key: 'waiting',  title: 'Park',  hint: parkHint },
-        { key: 'released', title: 'Close', hint: kind === 'let_go' ? 'Let it go. It lands on your shelf.' : 'Already done. It lands on your shelf.' }
+        { key: 'released', title: 'Close', hint: kind === 'let_go' ? 'Let it go. You can reopen it from Closed.' : 'Mark it done and move it to Closed.' }
       ].map(r => `
         <button type="button" class="route-big ${r.key}${suggest === r.key ? ' suggested' : ''}" data-action="finish-define-raw" data-status="${r.key}" data-loop-id="${esc(loop.id)}">
-          <span class="route-big-title">${r.title}${suggest === r.key ? '<span class="route-suggest">Suggested</span>' : ''}</span>
+          <span class="route-big-title">${glyph(lists.find(l => l.status === r.key).key)}${r.title}${suggest === r.key ? '<span class="route-suggest">Suggested</span>' : ''}</span>
           <span class="route-big-hint">${r.hint}</span>
         </button>`).join('');
       body = `
@@ -6876,7 +6764,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="${path}" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
             ${label}
           </button>`;
-    return (i > 0 ? item('make-now', 'Make it Now', 'M3 3h8M7 11V5.5M4.5 8 7 5.5 9.5 8') : '') +
+    return (i > 0 ? item('make-now', 'Move to focus', 'M3 3h8M7 11V5.5M4.5 8 7 5.5 9.5 8') : '') +
       (i > 1 ? item('move-loop-up', 'Move up', 'M7 11V3M4 6l3-3 3 3') : '') +
       (i < order.length - 1 ? item('move-loop-down', 'Move down', 'M7 3v8M4 8l3 3 3-3') : '');
   }
@@ -6930,7 +6818,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           </button>` : ''}
           ${active || waiting ? `<button class="menu-item" data-action="complete-done" data-loop-id="${esc(loop.id)}">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.8 7.4 5.6 10.2 11.2 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Done, close it
+            Mark as done
           </button>` : ''}
           ${active ? `<button class="menu-item" data-action="move-released" data-loop-id="${esc(loop.id)}">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 11.5V4.5M7 4.5 4.5 7M7 4.5 9.5 7M3.5 2.5h7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -6973,14 +6861,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       // Switching to Schedule asks when it happens (Define’s time step).
       const act = k === 'schedule' && loop.kind !== 'schedule' ? 'define-schedule' : 'set-kind-direct';
       return `<button class="kind-option${sel}" data-action="${act}" data-kind="${k}" data-loop-id="${esc(loop.id)}" type="button">
-        <div class="kind-option-dot"></div>
+        <span class="kind-chip ${k}">${glyph(k)}</span>
         <div><span class="kind-option-label">${m.label}</span><span class="kind-option-desc">${esc(m.helper)}</span></div>
       </button>`;
     }).join('');
     return `
       <div class="overlay-card" role="dialog" aria-modal="true" aria-label="Change kind">
         <div class="overlay-header">
-          <div class="overlay-meta"><div class="overlay-eyebrow">Change kind</div></div>
+          <div class="overlay-meta"><div class="overlay-eyebrow">Change loop kind</div></div>
           <button class="overlay-close" data-action="close-overlay" title="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><line x1="4" y1="4" x2="12" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12" y1="4" x2="4" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
         </div>
         <div class="kind-grid">${opts}</div>
@@ -7370,7 +7258,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
         <section class="settings-section">
           <div class="settings-label">Theme</div>
-          <div class="settings-helper">Light or dark. It remembers your choice.</div>
+          <div class="settings-helper">Choose a theme for this device.</div>
           <div class="seg-row" role="group" aria-label="Theme">
             <button type="button" data-action="set-theme" data-theme="dark" class="${view.theme === 'dark' ? 'active' : ''}" aria-pressed="${view.theme === 'dark'}">Dark</button>
             <button type="button" data-action="set-theme" data-theme="light" class="${view.theme === 'light' ? 'active' : ''}" aria-pressed="${view.theme === 'light'}">Light</button>
@@ -7389,15 +7277,15 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         ${nudgeSectionHtml()}
 
         <section class="settings-section">
-          <div class="settings-label">Your head</div>
+          <div class="settings-label">Account and progress</div>
           <p class="settings-helper">Your account, everything you’ve closed, how long things take, and what you decided.</p>
-          <button class="btn btn-ghost" data-action="open-profile">Open Your head</button>
+          <button class="btn btn-ghost" data-action="open-profile">View account and progress</button>
         </section>
 
-        <section class="settings-section">
-          <div class="settings-label">Active loop cap</div>
-          <p class="settings-helper">How many loops to show in the Active view before "Show more".</p>
-          <div class="seg-row" role="group" aria-label="Active loop cap">
+        <section class="settings-section" id="focus-limit">
+          <div class="settings-label">Focus slots</div>
+          <p class="settings-helper">Choose how many loops to show in Active. You can always expand the list.</p>
+          <div class="seg-row" role="group" aria-label="Focus slots">
             ${ALLOWED_LOOP_CAPS.map(n => `
               <button type="button" data-action="set-loop-cap" data-cap="${n}" class="${cap === n ? 'active' : ''}" aria-pressed="${cap === n}">${n}</button>
             `).join('')}
@@ -7458,7 +7346,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (!root) return;
     hideSplash();
     const app = document.getElementById('app');
-    if (app) app.classList.add('app-locked');
+    if (app) { app.classList.add('app-locked'); app.inert = true; }
 
     const clientIssue = supabaseClientIssue();
     if (clientIssue) {
@@ -7484,8 +7372,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
               <div class="auth-gate-logo-mark">${mascotSvg('awake', { mark: true, width: 30 })}</div>
               <span class="auth-gate-logo-name">Open Loops</span>
             </div>
-            <div class="auth-gate-sent">
-              <div class="auth-gate-sent-icon">✉️</div>
+            <div class="auth-gate-sent" role="status">
+              ${mascotSvg('cheeky',{width:155})}
               <div class="auth-gate-sent-title">Check your inbox.</div>
               <div class="auth-gate-sent-body">Sign-in link sent to <strong>${esc(view.authGateEmail)}</strong>.<br>Tap the link to sign in. No password needed.</div>
             </div>
@@ -7499,26 +7387,27 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
 
     root.innerHTML = `
-      <div class="auth-gate">
+      <div class="auth-gate sign-in">
+        <div class="sign-in-art">${loopScene('awake')}</div>
         <div class="auth-gate-card">
           <div class="auth-gate-logo">
             <div class="auth-gate-logo-mark">${mascotSvg('awake', { mark: true, width: 30 })}</div>
             <span class="auth-gate-logo-name">Open Loops</span>
           </div>
-          ${mascotSvg('awake', { width: 220, className: 'clay-art mascot-bob', label: 'The Open Loops mascot' })}
-          <h1 class="auth-gate-headline">Clear your head everywhere.</h1>
-          <p class="auth-gate-sub">Sign in with your email and your loops follow you to every phone and computer you use.</p>
+          <h1 class="auth-gate-headline">A little more headspace.</h1>
+          <p class="auth-gate-sub">Sign in to pick up your loops on any device.</p>
+          <label class="auth-label" for="auth-gate-email">Email address</label>
           <div class="auth-gate-email-row">
-            <input type="email" class="auth-gate-input" id="auth-gate-email" placeholder="your@email.com" autocomplete="email" value="${esc(view.authGateEmail)}">
-            <button class="auth-gate-btn" id="auth-gate-btn" data-action="auth-gate-send">Send link</button>
+            <input type="email" class="auth-gate-input" id="auth-gate-email" placeholder="you@example.com" autocomplete="email" inputmode="email" required aria-describedby="email-hint" value="${esc(view.authGateEmail)}">
+            <button class="auth-gate-btn" id="auth-gate-btn" data-action="auth-gate-send">Email me a sign-in link</button>
           </div>
-          <p class="auth-gate-hint">A sign-in link comes by email. No password.</p>
+          <p class="auth-gate-hint" id="email-hint">Open the link in your email to sign in. No password needed.</p>
           <a class="aux-credit" href="https://auxila.cc" target="_blank" rel="noopener">Powered by <span class="aux-word">auxila<i>.cc</i></span></a>
         </div>
       </div>`;
 
-    // Focus email input
-    setTimeout(() => {
+    // Avoid opening the keyboard automatically on phones.
+    if (matchMedia("(pointer:fine)").matches) setTimeout(() => {
       const inp = document.getElementById('auth-gate-email');
       if (inp) inp.focus();
     }, 80);
@@ -7528,7 +7417,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const root = document.getElementById('auth-gate-root');
     if (root) root.innerHTML = '';
     const app = document.getElementById('app');
-    if (app) app.classList.remove('app-locked');
+    if (app) { app.classList.remove('app-locked'); app.inert = false; }
   }
 
   // ── ONBOARDING ──
@@ -7539,38 +7428,38 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     {
       eyebrow: '1 of 4',
       title: 'Capture.',
-      body: 'Something on your mind? Write it down, one thing at a time.',
+      body: 'Tap Capture to save a thought in Inbox. One line is enough.',
       visual: `
         <div class="onboarding-visual">
-          <div class="onboarding-visual-row"><span class="kind-chip inbox"><span class="kind-dot"></span>Inbox</span><span>Reply to the contractor quote</span></div>
-          <div class="onboarding-visual-row"><span class="kind-chip inbox"><span class="kind-dot"></span>Inbox</span><span>Choose a new laptop</span></div>
-          <div class="onboarding-visual-row"><span class="kind-chip inbox"><span class="kind-dot"></span>Inbox</span><span>Check in with Sarah</span></div>
+          <div class="onboarding-visual-row">${chipHtml('inbox')}<span>Reply to the contractor quote</span></div>
+          <div class="onboarding-visual-row">${chipHtml('inbox')}<span>Choose a new laptop</span></div>
+          <div class="onboarding-visual-row">${chipHtml('inbox')}<span>Check in with Sarah</span></div>
         </div>`,
       next: 'Next',
     },
     {
       eyebrow: '2 of 4',
       title: 'Shape.',
-      body: 'Give it a kind: Do, Decide, Ask, Schedule or Let go. The kind says what it needs next.',
+      body: 'Choose a kind in Inbox. Each one gives you a different way to move forward.',
       visual: `
         <div class="onboarding-visual">
           <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
-            <span class="kind-chip do"><span class="kind-dot"></span>Do</span>
-            <span class="kind-chip decide"><span class="kind-dot"></span>Decide</span>
-            <span class="kind-chip ask"><span class="kind-dot"></span>Ask</span>
-            <span class="kind-chip schedule"><span class="kind-dot"></span>Schedule</span>
-            <span class="kind-chip let_go"><span class="kind-dot"></span>Let go</span>
+            ${chipHtml('do')}
+            ${chipHtml('decide')}
+            ${chipHtml('ask')}
+            ${chipHtml('schedule')}
+            ${chipHtml('let_go')}
           </div>
         </div>`,
       next: 'Next',
     },
     {
       eyebrow: '3 of 4',
-      title: 'Park what isn’t yours.',
-      body: 'If the next move belongs to someone else, or to a later day, park it and pick when it should come back.',
+      title: 'Save it for later.',
+      body: 'Waiting for a reply? Park the loop and choose when to check back.',
       visual: `
         <div class="onboarding-visual" style="text-align:center;padding:18px 20px;">
-          <div style="font-size:13px;color:var(--text-2);line-height:1.7;">Parked loops sit quietly, then come back<br>to Up next on the day you picked.</div>
+          <div style="font-size:13px;color:var(--text-2);line-height:1.7;">${mascotSvg('sleepy',{width:130})}It’ll return to Active at the time you pick.</div>
         </div>`,
       next: 'Next',
     },
@@ -7580,9 +7469,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       body: 'When a loop is done, or you decide to let it go, close it.',
       visual: `
         <div class="onboarding-visual" style="text-align:center;padding:18px 20px;">
-          <div style="font-size:13px;color:var(--text-2);line-height:1.7;">Closed loops stay on your shelf.<br>You can always look back.</div>
+          <div style="font-size:13px;color:var(--text-2);line-height:1.7;">${mascotSvg('proud',{width:130})}You can reopen it from Closed at any time.</div>
         </div>`,
-      next: 'Start capturing',
+      next: 'Get started',
     },
   ];
 
@@ -7607,7 +7496,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const content = `
           <div class="onboarding-step-indicator">${dots}</div>
           <div class="onboarding-eyebrow">${s.eyebrow}</div>
-          <h2 class="onboarding-title">${s.title}</h2>
+          <h2 id="onboarding-title" class="onboarding-title" tabindex="-1">${s.title}</h2>
           <p class="onboarding-body">${s.body}</p>
           ${s.visual}
           <div class="onboarding-actions">
@@ -7623,6 +7512,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (prevStep === step) return;
       existing.dataset.step = String(step);
       existing.innerHTML = content;
+      existing.parentElement.scrollTop = 0;
+      existing.querySelector('.onboarding-title').focus({ preventScroll:true });
       const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!calm) {
         const dir = step > prevStep ? 1 : -1;
@@ -7636,19 +7527,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
     root.innerHTML = `
       <div class="onboarding-overlay">
-        <div class="onboarding-card" data-step="${step}">
-          <div class="onboarding-step-indicator">${dots}</div>
-          <div class="onboarding-eyebrow">${s.eyebrow}</div>
-          <h2 class="onboarding-title">${s.title}</h2>
-          <p class="onboarding-body">${s.body}</p>
-          ${s.visual}
-          <div class="onboarding-actions">
-            <button class="onboarding-btn-primary" data-action="onboarding-next">${s.next}</button>
-            ${step > 0 ? `<button class="onboarding-btn-ghost" data-action="onboarding-prev">Back</button>` : ''}
-          </div>
-          ${!isLast ? `<div class="onboarding-skip"><button type="button" class="inline-link" data-action="onboarding-skip">Skip tutorial</button></div>` : ''}
-        </div>
+        <div class="onboarding-card" data-step="${step}" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">${content}</div>
       </div>`;
+    root.querySelector('.onboarding-title').focus({ preventScroll:true });
   }
 
   function hasCompletedOnboarding() {
@@ -7749,13 +7630,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (kind === 'decide') {
       if (step === 'next') {
         const spawn = (ov.spawnText || '').trim();
-        title = `${ov.decision}. Good.`;
+        title = `${ov.decision}`;
         sub = 'Does it need a next step?';
-        body = actField('act-spawn', 'New Do (optional)',
+        body = actField('act-spawn', 'Next task (optional)',
             `<textarea class="big-input act-input" id="act-spawn" rows="1" maxlength="${MAX_LOOP_TEXT_LEN}" placeholder="The first thing to do about it" enterkeyhint="done">${esc(ov.spawnText || '')}</textarea>`) + `
           <div class="act-list">
-            ${actBtn({ action: 'decide-close', label: 'Close it and add the Do', sub: 'The Do lands in Up next', primary: true, loopId: id, attrs: `data-spawn="1" ${spawn ? '' : 'disabled'}`, icon: ACT_ICON.ring })}
-            ${actBtn({ action: 'decide-close', label: 'No next step, just close it', loopId: id, icon: ACT_ICON.ring })}
+            ${actBtn({ action: 'decide-close', label: 'Close and add task', sub: 'Find the new task in Active', primary: true, loopId: id, attrs: `data-spawn="1" ${spawn ? '' : 'disabled'}`, icon: ACT_ICON.ring })}
+            ${actBtn({ action: 'decide-close', label: 'Close without adding a task', loopId: id, icon: ACT_ICON.ring })}
           </div>
           <button type="button" class="act-link" data-action="act-step" data-step="main">Back</button>`;
       } else {
@@ -7926,7 +7807,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     return actSheet({
       eyebrow: 'Not yet', titleId: 'when-title', step: 'when',
       title: 'When should it come back?',
-      sub: `It returns to Up next at that time. You choose when it’s Now.${current}`,
+      sub: `It’ll return to Active at the time you choose.${current}`,
       body
     });
   }
@@ -8015,37 +7896,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       </div>`;
   }
 
-  // ── RENDER SIDEBAR ──
+
   // The sidebar element is hidden via CSS (display:none) on every viewport.
   // Kept as a no-op so renderAll() doesn’t need a special case; if a sidebar
   // is reintroduced, this is the place to wire it.
-  function renderSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    if (sidebar) sidebar.innerHTML = '';
-  }
-
-  function renderBottomNav() {
-    const nav = document.getElementById('bottom-nav');
-    if (!nav) return;
-      const counts = {
-        now: byStatus('active').length,
-        later: byStatus('waiting').length,
-        inbox: byStatus('inbox').length
-      };
-    const items = [
-      { key: 'now',   label: TAB_LABEL.active,   icon: '<path d="M13.6 5.2A6 6 0 1 0 14 12.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="9" r="2" fill="currentColor"/>' },
-      { key: 'later', label: TAB_LABEL.waiting,  icon: '<circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M9 6.8v2.6l1.7 1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' },
-      { key: 'inbox', label: TAB_LABEL.inbox,    icon: '<path d="M3.5 5.5h11l-1 7h-9l-1-7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.5 8.8h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' }
-    ];
-    nav.innerHTML = items.map(item => `
-      <button class="bottom-nav-btn ${view.activeTab === item.key ? 'active' : ''}" type="button" data-action="set-tab" data-tab="${item.key}">
-        ${counts[item.key] && dataKnown() ? `<span class="bottom-nav-badge">${counts[item.key]}</span>` : ''}
-        <svg class="bottom-nav-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true">${item.icon}</svg>
-        <span>${item.label}</span>
-      </button>
-    `).join('');
-  }
-
   // ── RENDER CONTEXT PANEL ──
   // The context panel previously showed keyboard shortcuts. With shortcuts
   // removed it has no content, and its container is hidden via CSS.
@@ -8555,12 +8409,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
       const archive = document.getElementById('archive-btn');
       const count = archive && archive.querySelector('.archive-count');
-      const finalCount = count ? count.textContent : '';
-      if (count) {
-        const n = parseInt(finalCount, 10) || 0;
-        count.textContent = String(Math.max(0, n - 1));
-        archive.classList.toggle('has-count', n - 1 > 0);
-      }
 
       // Timeline (ms): condense, seal, fly, land.
       const T = quick
@@ -8655,8 +8503,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             ], { duration: 520, easing: 'ease-out' });
           }
           if (count) {
-            count.textContent = finalCount;
-            archive.classList.toggle('has-count', parseInt(finalCount, 10) > 0);
             count.animate([
               { transform: 'translateY(6px)', opacity: 0 }, { transform: 'none', opacity: 1 }
             ], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -8858,6 +8704,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   function renderMain() {
     const main = document.getElementById('app-main');
     if (!main) return;
+    const focused = document.activeElement;
+    const editing = focused?.classList.contains('inline-edit-input');
+    const selection = editing ? [focused.selectionStart, focused.selectionEnd] : null;
+    const started = view.inlineEditId && !document.getElementById(`inline-edit-${view.inlineEditId}`);
     const snap = Motion.snapshot(main);
     main.innerHTML = renderHome();
     // Another tab opens at its top, like any app’s tab bar, instead of
@@ -8866,7 +8716,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (mainTab && mainTab !== view.activeTab && window.scrollY > 0) jumpToTop();
     mainTab = view.activeTab;
     Motion.play(main, snap);
-    focusInlineEdit();
+    if (!view.overlay && (started || editing)) focusInlineEdit(selection);
   }
 
   function jumpToTop() {
@@ -8876,10 +8726,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     html.style.scrollBehavior = '';
   }
 
-  function focusInlineEdit() {
+  function focusInlineEdit(selection) {
     if (view.inlineEditId) {
       const el = document.getElementById(`inline-edit-${view.inlineEditId}`);
-      if (el) { el.focus(); el.selectionStart = el.selectionEnd = el.value.length; }
+      if (el) { el.focus(); el.setSelectionRange(...(selection || [el.value.length, el.value.length])); }
     }
   }
 
@@ -8888,7 +8738,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (!root) return;
     const ov = view.overlay;
     if (!ov) { root.innerHTML = ''; delete root.dataset.sheet; return; }
-    // A tip leaves at once: fading out, the light toast would cross the
+    // Dismiss tips when opening a sheet: fading out, the light toast would cross the
     // rising sheet (a pale flash in dark mode).
     const tipEl = document.getElementById('toast');
     if (tipEl && tipEl.dataset.tip) {
@@ -8908,6 +8758,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     else if (ov.type === 'repeat')         inner = renderRepeat(getLoop(ov.loopId));
     else if (ov.type === 'delete-account') inner = renderDeleteAccount();
     else if (ov.type === 'sync')           inner = renderSync();
+    else if (ov.type === 'search')         inner = renderSearch(ov);
     else if (ov.type === 'settings')       inner = renderSettings();
     else if (ov.type === 'why')            inner = renderWhy();
     else if (ov.type === 'primary-action') inner = renderPrimaryAction(getLoop(ov.loopId));
@@ -8949,11 +8800,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
     // Focus first input/button so keyboard users don’t have to hunt.
     // Define’s title is editable but not the first job, so skip it.
-    const firstInput = root.querySelector('textarea:not(#define-raw-input):not(.no-autofocus), input[type="email"], input[type="text"]:not(.no-autofocus)');
+    const firstInput = root.querySelector('textarea:not(#define-raw-input):not(.no-autofocus), input[type="search"], input[type="email"], input[type="text"]:not(.no-autofocus)');
     // No text input — focus the first actionable button instead.
     // Long reading sheets (Your head) start at the top: focus the close
     // button instead of a button at the bottom that would scroll the sheet.
-    const target = firstInput || root.querySelector('.overlay-card button:not([data-action="close-overlay"]):not([disabled]):not(.no-autofocus)')
+    const focusLimit = ov.section === 'focus-limit' && root.querySelector('#focus-limit [aria-pressed="true"]');
+    if (focusLimit) focusLimit.scrollIntoView({block:'center',behavior:'instant'});
+    const target = focusLimit || firstInput || root.querySelector('.overlay-card button:not([data-action="close-overlay"]):not([disabled]):not(.no-autofocus)')
       || root.querySelector('.overlay-card .overlay-close');
     if (target) focusWhenLanded(target, switching ? null : root.querySelector('.overlay-card'));
   }
@@ -8990,29 +8843,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         face.dataset.initial = initial || '-';
         face.innerHTML = initial ? esc(initial) : PERSON_ICON;
       }
-      prof.title = signedIn ? `Your head · ${view.syncText}` : 'Your head';
-      prof.setAttribute('aria-label', signedIn ? `Your head and account. Sync: ${view.syncText}.` : 'Your head and account');
-    }
-    const archive = document.getElementById('archive-btn');
-    if (archive) {
-      archive.classList.toggle('active', view.activeTab === 'done' || view.activeTab === 'released');
-      let badge = archive.querySelector('.archive-count');
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.className = 'archive-count';
-        archive.appendChild(badge);
-      }
-      const n = dataKnown() ? closedThisWeek().length : 0;
-      badge.textContent = String(n);
-      archive.classList.toggle('has-count', n > 0);
-      archive.setAttribute('aria-label', n ? `Closed loops, ${n} this week` : 'Closed loops');
-      archive.title = n ? `${n} closed this week` : 'Closed';
+      prof.title = signedIn ? `Account and progress · ${view.syncText}` : 'Account and progress';
+      prof.setAttribute('aria-label', signedIn ? `Account and progress. ${view.syncText}.` : 'Account and progress');
+      prof.querySelector('.profile-label small').textContent = view.syncText;
     }
   }
 
   function renderAll() {
     renderHeader();
-    renderSidebar();
     renderBottomNav();
     renderMain();
     renderContextPanel();
@@ -9104,7 +8942,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (action === 'auth-gate-send') {
       const input = document.getElementById('auth-gate-email');
       const email = input ? input.value.trim() : view.authGateEmail;
-      if (!email) { toast('Enter your email.'); return; }
+      if (!email || !input?.checkValidity()) { input?.reportValidity(); return; }
       const sinceLast = Date.now() - lastMagicLinkAt;
       if (sinceLast < MAGIC_LINK_COOLDOWN_MS) {
         const wait = Math.ceil((MAGIC_LINK_COOLDOWN_MS - sinceLast) / 1000);
@@ -9120,9 +8958,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         view.authGateSent = true;
         renderAuthGate();
       } catch(err) {
-        // Keep label consistent with initial state ("Send link") so repeated
-        // attempts don’t look like a different button.
-        if (btn) { btn.disabled = false; btn.textContent = 'Send link'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Email me a sign-in link'; }
         toast(linkErrorText(err));
       }
       return;
@@ -9160,18 +8996,40 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
     if (action === 'set-tab') {
       // The tab you’re already on: back to its top.
-      if (el.dataset.tab === view.activeTab && window.scrollY > 0) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      if (el.dataset.tab === view.activeTab) { window.scrollTo({top:0}); return; }
       view.activeTab = el.dataset.tab;
       if (view.activeTab === 'done') view.expanded = false;
       save();
       renderHeader();
-      renderMain();
-      renderSidebar();
       renderBottomNav();
+      renderMain();
       return;
     }
 
-    // FAB
+    if (action === 'open-search') {
+      if (requireLogin()) return;
+      rememberOverlayOpener(el);
+      view.overlay = { type:'search', query:'', limit:30 };
+      renderOverlay();
+      return;
+    }
+    if (action === 'find-more' && view.overlay?.type === 'search') {
+      const ov = view.overlay;
+      const start = ov.limit;
+      ov.limit += 30;
+      const results = document.getElementById('find-results');
+      results.innerHTML = foundLoops(ov);
+      results.querySelectorAll('.find-result')[start]?.focus();
+      return;
+    }
+    if (action === 'find-result') {
+      const target = getLoop(loopId);
+      if (target) revealLoop(target);
+      else { closeOverlay(); toast('This loop is no longer available.'); }
+      return;
+    }
+
+    // Capture
     if (action === 'open-capture') {
       if (requireLogin()) return;
       rememberOverlayOpener(el);
@@ -9217,6 +9075,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (!raw) return;
       ov.rawText = raw;
       const wake = captureWakeOn(ov) ? captureWhen(ov) : null;
+      if (wake && wake.getTime() <= Date.now()) {
+        ov.whenText = null;
+        refreshCaptureWhen(ov);
+        toast('That time has passed. Choose a new time or save to Inbox.');
+        return;
+      }
       const l = createLoop({
         rawText: raw, kind: ov.kind || null, promptAnswer: '',
         status: wake ? 'waiting' : 'inbox', wakeAt: wake ? wake.toISOString() : null
@@ -9240,7 +9104,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       closeOverlay();
       await persistAndRender();
       Sync.createLoop(l);
-      if (wake) toast(parkedNote);
+      if (wake) toast(parkedNote, {tip:true});
       else announce(n > 1 ? `${n} loops added to Inbox.` : 'Added to Inbox.');
       return;
     }
@@ -9249,6 +9113,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (!ov || ov.type !== 'capture') return;
       const d = captureWhen(ov);
       if (!d) return;
+      if (d.getTime() <= Date.now()) {
+        ov.whenText = null;
+        refreshCaptureWhen(ov);
+        toast('That time has passed. Check the time and try again.');
+        return;
+      }
       const on = captureWakeOn(ov);
       ov.wakeFor = on ? null : d.toISOString();
       Sound.play(on ? 'down' : 'ask');
@@ -9365,13 +9235,21 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         const when = formatWake(sched.wakeAt);
         announce(finalStatus === 'waiting' ? `Parked. Back with a nudge ${when}.` : `In Up next. Nudge ${when}.`);
       } else {
-        announce(finalStatus === 'active' ? 'Shaped. Now in Up next.' : finalStatus === 'waiting' ? 'Shaped and parked.' : 'Shaped and closed.');
+        announce(finalStatus === 'active' ? 'Saved to Active.' : finalStatus === 'waiting' ? 'Shaped and parked.' : 'Shaped and closed.');
       }
       return;
     }
 
     // Show more
-    if (action === 'show-more') { view.expanded = true; renderMain(); return; }
+    if (action === 'show-more' || action === 'older-loops') {
+      const index = document.querySelectorAll('#app-main .loop-card').length;
+      if (action === 'older-loops') view.archiveLimit += 40;
+      else view.expanded = !view.expanded;
+      renderMain();
+      const next = document.querySelectorAll('#app-main .loop-card')[index];
+      (next?.querySelector('.loop-title') || document.querySelector('.show-more'))?.focus();
+      return;
+    }
 
     // Menu open
     if (action === 'open-menu') {
@@ -9489,7 +9367,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       Sync.updateLoop(target.id, patch);
       if (spawned) Sync.createLoop(spawned);
       if (positionChanges && positionChanges.length) syncPositionChanges({ ok: true, changes: positionChanges });
-      announce(spawned ? 'Decided and closed. The new Do is in Up next.' : 'Decided and closed.');
+      announce(spawned ? 'Decided and closed. The new task is in Active.' : 'Decided and closed.');
       return;
     }
     if (action === 'ask-share') {
@@ -9685,7 +9563,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       await persistAndRender();
       Sync.updateLoop(loopId, patch);
       if (positionChanges) syncPositionChanges({ ok: true, changes: positionChanges });
-      announce(prevStatus === 'released' ? 'Reopened. Now in Up next.' : 'Made active. Now in Up next.');
+      announce(prevStatus === 'released' ? 'Reopened in Active.' : 'Moved to Active.');
       return;
     }
     if (action === 'delete-loop') {
@@ -9794,36 +9672,35 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       return;
     }
 
-    // Inline edit
-    if (action === 'inline-edit-start') {
+    // Editing is available in every list. Keep drafts out of synced data.
+    if (action === 'inline-edit-start' || action === 'inline-edit-open') {
+      if (view.inlineEditId && view.inlineEditId !== loopId && view.editDraft !== null) {
+        const editing = getLoop(view.inlineEditId);
+        if (editing && editing.rawText !== view.editDraft) {
+          revealLoop(editing);
+          toast('Save or cancel your other edit first.');
+          return;
+        }
+      }
+      if (view.overlay) closeOverlay();
       view.inlineEditId = loopId;
+      view.editDraft = null;
       renderMain();
       return;
     }
-    if (action === 'inline-edit-open') {
-      view.inlineEditId = loopId;
-      closeOverlay();
-      renderMain();
-      return;
-    }
-    if (action === 'inline-edit-save') {
-      if (requireLogin()) return;
-      const inp = document.getElementById(`inline-edit-${loopId}`);
-      const val = inp ? inp.value.trim() : null;
-      if (val) {
-        const patch = { rawText: val };
-        updateLoop(loopId, patch);
-        await persistAndRender();
-        Sync.updateLoop(loopId, patch);
-        announce('Updated.');
+    if (action === 'inline-edit-save' || action === 'inline-edit-cancel') {
+      if (action === 'inline-edit-save') {
+        const rawText = document.getElementById(`inline-edit-${loopId}`)?.value.trim();
+        if (!rawText || requireLogin()) return;
+        updateLoop(loopId, {rawText});
+        save();
+        Sync.updateLoop(loopId, {rawText});
+        announce('Loop updated.');
       }
       view.inlineEditId = null;
+      view.editDraft = null;
       renderMain();
-      return;
-    }
-    if (action === 'inline-edit-cancel') {
-      view.inlineEditId = null;
-      renderMain();
+      document.querySelector(`.loop-title[data-loop-id="${CSS.escape(loopId)}"]`)?.focus({preventScroll:true});
       return;
     }
 
@@ -9925,7 +9802,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (!result.ok) return;
       await persistAndRender();
       syncPositionChanges(result);
-      announce(action === 'make-now' ? 'Now it’s your Now.' : action === 'move-loop-up' ? 'Moved up.' : 'Moved down.');
+      announce(action === 'make-now' ? 'Moved to focus.' : action === 'move-loop-up' ? 'Moved up.' : 'Moved down.');
       return;
     }
 
@@ -10027,9 +9904,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (requireLogin()) return;
       const items = sweepItems();
       if (!items.length) { toast('Nothing to sweep right now.'); renderMain(); return; }
+      const continuing = view.overlay?.type === 'sweep';
       rememberOverlayOpener(el);
       view.overlay = { type: 'sweep', step: 'card', items, idx: 0, picks: [] };
       renderOverlay();
+      if (continuing) focusSweepStep();
       return;
     }
     if (action === 'sweep-start' || action === 'sweep-back') {
@@ -10037,6 +9916,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (!ov || ov.type !== 'sweep') return;
       ov.step = 'card';
       renderOverlay();
+      focusSweepStep();
       return;
     }
     if (action === 'sweep-later') {
@@ -10052,7 +9932,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const it = ov.items[ov.idx];
       const loop = it && getLoop(it.id);
       const pick = action === 'sweep-park' ? 'park' : el.dataset.pick;
-      if (loop && action === 'sweep-pick' && pick === 'park') { ov.step = 'park'; renderOverlay(); return; }
+      if (loop && action === 'sweep-pick' && pick === 'park') { ov.step = 'park'; renderOverlay(); focusSweepStep(); return; }
       let schedIso = null;
       let schedRepeat;
       if (loop && action === 'sweep-park' && loop.kind === 'schedule' && el.dataset.when === 'schedule') {
@@ -10064,21 +9944,22 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (loop && sweepable(it)) {
         const wakeAt = action === 'sweep-park' && el.dataset.when && el.dataset.when !== 'schedule' ? validIso(el.dataset.when) : null;
         result = sweepApply(loop, pick, wakeAt, schedIso, schedRepeat);
+        recordSweepPick(it);
         if (pick === 'now') ov.nowId = loop.id;
+        ov.picks.push(pick);
+        Sound.play('sweepNote', ov.picks.length - 1);
       }
-      ov.picks.push(pick);
-      Sound.play('sweepNote', ov.picks.length - 1);
       ov.idx += 1;
       while (ov.idx < ov.items.length && !sweepable(ov.items[ov.idx])) ov.idx += 1;
       if (ov.idx >= ov.items.length) {
         ov.step = 'done';
-        saveSweepState({ sweptAt: nowIso(), laterOn: null, laterIds: [] });
         setTimeout(() => Sound.play('sweepDone'), 420);
       } else {
         ov.step = 'card';
       }
       Motion.forget();
       persistAndRender();
+      focusSweepStep();
       if (result) {
         Sync.updateLoop(loop.id, result.patch);
         if (result.positionChanges) syncPositionChanges({ ok: true, changes: result.positionChanges });
@@ -10242,7 +10123,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       rememberOverlayOpener(el);
       nudgeUi.note = null;
       nudgeUi.waiting = false;   // a prompt left unanswered earlier isn’t on screen now
-      view.overlay = { type: 'settings' };
+      view.overlay = { type: 'settings', section: el.dataset.section };
       renderOverlay();
       return;
     }
@@ -10260,9 +10141,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (action === 'set-loop-cap') {
       const n = parseInt(el.dataset.cap, 10);
       saveLoopCap(n);
+      view.expanded = false;
       // Re-render the settings overlay (to update selected button) and the
       // main view (visible loop count may change immediately).
-      if (view.overlay && view.overlay.type === 'settings') renderOverlay();
+      if (view.overlay && view.overlay.type === 'settings') {
+        renderOverlay();
+        document.querySelector('#focus-limit [aria-pressed="true"]')?.focus({preventScroll:true});
+      }
       renderMain();
       return;
     }
@@ -10354,7 +10239,15 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       view.authGateEmail = e.target.value;
       return;
     }
+    if (e.target.id === 'loop-search' && view.overlay?.type === 'search') {
+      view.overlay.query = e.target.value;
+      view.overlay.limit = 30;
+      document.getElementById('find-results').innerHTML = foundLoops(view.overlay);
+      return;
+    }
     if (e.target.classList.contains('inline-edit-input')) {
+      view.editDraft = e.target.value;
+      e.target.closest('article').querySelector('[data-action="inline-edit-save"]').disabled = !view.editDraft.trim();
       const counterId = e.target.id.replace('inline-edit-', 'inline-edit-counter-');
       updateCounter(counterId, e.target.value.length);
       return;
@@ -10390,7 +10283,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       // Mid-word the date comes and goes ("fri" is Friday, "frid" isn't yet):
       // update the chip once typing pauses, so it doesn't blink.
       clearTimeout(captureWhenTimer);
-      captureWhenTimer = setTimeout(() => { if (view.overlay === ov) refreshCaptureWhen(ov); }, 250);
+      if (ov.whenDate) refreshCaptureWhen(ov);
+      else captureWhenTimer = setTimeout(() => { if (view.overlay === ov) refreshCaptureWhen(ov); }, 250);
     }
   });
 
@@ -10446,26 +10340,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Enter key on auth gate email → submit
   document.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && e.target.id === 'auth-gate-email') {
+    if (!e.isComposing && e.key === 'Enter' && e.target.id === 'auth-gate-email') {
       e.preventDefault();
       const btn = document.getElementById('auth-gate-btn');
       if (btn && !btn.disabled) btn.click();
     }
   }, true); // capture phase so it fires before the main keydown handler
-
-  // The Capture button floats over the list. Scrolling down tucks it away so
-  // it never sits on a card’s buttons; scrolling up, or reaching the end of
-  // the list, brings it back.
-  let lastScrollY = window.scrollY || 0;
-  window.addEventListener('scroll', () => {
-    const y = window.scrollY || 0;
-    const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 40;
-    const tuck = !atEnd && y > 80 && y > lastScrollY + 4 ? true : (y < lastScrollY - 4 || atEnd || y <= 80 ? false : fabTucked);
-    lastScrollY = y;
-    if (tuck === fabTucked) return;
-    fabTucked = tuck;
-    document.querySelectorAll('.fab').forEach(b => b.classList.toggle('tucked', tuck));
-  }, { passive: true });
 
   // Tab stays inside whatever is on top (the first-run tour, a sheet, the
   // sign-in screen): the page behind it can’t be reached until it closes.
@@ -10495,26 +10375,26 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   //   Escape               → exit inline edit or close overlay
   //   Enter in inline edit → save (Shift+Enter inserts a newline)
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (view.inlineEditId) { view.inlineEditId = null; renderMain(); }
-      else closeOverlay();
+    if (e.isComposing) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !topLayer()) {
+      e.preventDefault();
+      document.querySelector('.find-loops').click();
       return;
     }
-
+    if (e.key === 'Escape') {
+      if (view.overlay) { e.preventDefault(); closeOverlay(); }
+      else document.querySelector('[data-action="inline-edit-cancel"]')?.click();
+      return;
+    }
+    if (e.target.id === 'loop-search' && ['Enter','ArrowDown'].includes(e.key)) {
+      e.preventDefault();
+      const first = document.querySelector('.find-result');
+      if (e.key === 'Enter') first?.click();
+      else first?.focus();
+    }
     if (e.key === 'Enter' && e.target.classList.contains('inline-edit-input') && !e.shiftKey) {
       e.preventDefault();
-      const loopId = e.target.id.replace('inline-edit-', '');
-      const val = e.target.value.trim();
-      if (val) {
-        if (requireLogin()) return;
-        const patch = { rawText: val };
-        updateLoop(loopId, patch);
-        persistAndRender();
-        Sync.updateLoop(loopId, patch);
-        announce('Updated.');
-      }
-      view.inlineEditId = null;
-      renderMain();
+      e.target.closest('article').querySelector('[data-action="inline-edit-save"]').click();
     }
   });
 
@@ -10538,10 +10418,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   // operations. Individual edits already sync immediately when online.
   window.addEventListener('online', async () => {
     if (Sync.isLoggedIn()) {
-      await Sync.processQueue();
-      // Network just came back — the realtime channel may have died during
-      // the outage. Ask Sync to verify/repair it.
-      Sync.ensureRealtime();
+      const result = await Sync.processQueue();
+      // One tab may have drained several tabs' edits without receiving all
+      // their realtime echoes. Reconcile once after a successful reconnect.
+      await Sync.ensureRealtime({ catchUp: result.ok && !result.pending });
       resyncNudges();
     }
   });
@@ -10637,6 +10517,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     });
 
     let currentUser = null;
+    let accountEpoch = 0;
     let channel     = null;
     let channelHealthy = false;
     let channelConnecting = false;
@@ -10945,15 +10826,19 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (missingNewColumns) row = withoutNewColumns(row);
       if (!Object.keys(row).length) return;
       markEcho(id);
-      let { data: updated, error } = await db.from('loops').update(row).eq('id', id).select('id').maybeSingle();
+      // A soft-deleted row still exists. Updating it would acknowledge a change
+      // that can never appear on the next pull. Only explicit Undo restores it.
+      const updateLive = values => db.from('loops').update(values).eq('id', id)
+        .is('deleted_at', null).select('id').maybeSingle();
+      let { data: updated, error } = await updateLive(row);
       if (error && !missingNewColumns && isMissingNewColumn(error)) {
         noteMissingColumns();
         row = withoutNewColumns(row);
         if (!Object.keys(row).length) return;
-        ({ data: updated, error } = await db.from('loops').update(row).eq('id', id).select('id').maybeSingle());
+        ({ data: updated, error } = await updateLive(row));
       }
       if (error) throw error;
-      if (!updated) throw gone('No matching loop was updated for this signed-in user.');
+      if (!updated) throw gone('This loop was deleted or is unavailable. Your edit is kept on this device.');
     }
 
     // Server rows from a database without the new columns carry no wake time
@@ -11035,29 +10920,32 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       } catch(_) { noteStorageFull(); return false; }
     }
 
-    async function processQueue() {
-      const owner = currentUser && currentUser.id;
+    async function processQueue(retryRejected = false) {
+      const owner = currentUser;
       if (!owner || draining || pulling) return { ok: true, pending: true };
+      const run = async () => {
+        if (currentUser !== owner || draining || pulling) return { ok: true, pending: true };
+        // Retry must take the same lock as the writer adding rejected entries.
+        if (retryRejected) requeueDead();
+        return drainQueue();
+      };
       if (navigator.locks && typeof navigator.locks.request === 'function') {
-        return navigator.locks.request(`open-loops-drain:${owner}`, async () => {
-          if (currentUser?.id !== owner) return { ok: true, pending: true };
-          return drainQueue();
-        });
+        return navigator.locks.request(`open-loops-drain:${owner.id}`, run);
       }
-      return drainQueue();
+      return run();
     }
     async function drainQueue() {
       if (!currentUser) return { ok: true, pending: true };
       if (draining) return { ok: true, pending: loadQueue().length > 0 };
       if (pulling) return { ok: true, pending: loadQueue().length > 0 };
       if (!loadQueue().length) return settleSyncStatus();
-      draining = true;
-      const drainOwner = currentUser.id;
+      const drainOwner = currentUser;
+      draining = drainOwner;
       let chainAfterRun = true;
       setSyncStatus(navigator.onLine ? 'syncing' : 'offline', navigator.onLine ? 'Saving…' : 'Saved offline');
       try {
         while (true) {
-          if (currentUser?.id !== drainOwner) { chainAfterRun = false; return { ok: true, pending: true }; }
+          if (currentUser !== drainOwner) return { ok: true, pending: true };
           if (!navigator.onLine) {
             setSyncStatus('offline', 'Saved offline');
             scheduleRetry(1);
@@ -11068,7 +10956,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           if (!q.length) {
             return settleSyncStatus();
           }
-          const entry = q[0];
+          // Later edits to the same loop must follow a rejected write. If
+          // they passed it, Retry could overwrite the user's correction.
+          const blocked = new Set(keptDeadQueue().map(item => item.id));
+          const entry = q.find(item => !blocked.has(item.id));
+          if (!entry) {
+            chainAfterRun = false;
+            return settleSyncStatus();
+          }
           if (entry.ownerUserId && entry.ownerUserId !== currentUser.id) {
             chainAfterRun = false;
             throw new Error('Queued write belongs to a different signed-in user.');
@@ -11080,10 +10975,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             else if (entry.op === 'delete')   await netDelete(entry.id);
             else if (entry.op === 'undelete') await netUndelete(entry.id);
             // Account changes or another tab must never remove an unrelated operation.
-            if (currentUser?.id !== drainOwner) { chainAfterRun = false; return { ok: true, pending: true }; }
+            if (currentUser !== drainOwner) return { ok: true, pending: true };
             removeQueue(entry);
           } catch(e) {
-            if (currentUser?.id !== drainOwner) return { ok: true, pending: true };
+            if (currentUser !== drainOwner) return { ok: true, pending: true };
             console.error(`Queue drain error (attempt ${entry.attempts}):`, e?.code || 'unknown');
             chainAfterRun = false;
 
@@ -11092,7 +10987,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             // A write that never got an answer stays at the head and keeps
             // retrying; dropping it would lose it at the next pull.
             const invalidPayload = ['PGRST102', '22021', '22P02'].includes(String(e?.code || ''));
-            if ((invalidPayload || entry.attempts >= MAX_QUEUE_ATTEMPTS) && !isRetryableError(e) && moveToDeadQueue(entry, e)) {
+            if ((e?.permanent || invalidPayload || entry.attempts >= MAX_QUEUE_ATTEMPTS) && !isRetryableError(e) && moveToDeadQueue(entry, e)) {
               removeQueue(entry);
               deadQueueDirty = true;
               console.warn('[open-loops] Moved rejected operation to dead queue:', entry.opId);
@@ -11109,8 +11004,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           }
         }
       } finally {
-        const shouldChain = chainAfterRun && currentUser && navigator.onLine && loadQueue().length;
-        draining = false;
+        const shouldChain = chainAfterRun && currentUser === drainOwner && navigator.onLine && loadQueue().length;
+        if (draining === drainOwner) draining = false;
         if (shouldChain) {
           // More work showed up while we were draining — chain another pass
           // without awaiting so we don’t deepen the call stack.
@@ -11316,6 +11211,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
     function setupRealtime(opts) {
       if (!currentUser) return;
+      const owner = currentUser;
       skipNextSubscribePull = !!(opts && opts.skipInitialPull);
       const seq = ++channelSeq;
       channelHealthy = false;
@@ -11332,16 +11228,19 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         .on('postgres_changes',
           { event: '*', schema: 'public', table: 'loops', filter: `user_id=eq.${currentUser.id}` },
           payload => {
-            if (seq !== channelSeq || channel !== nextChannel) return;
+            if (currentUser !== owner || seq !== channelSeq || channel !== nextChannel) return;
             const eventType = payload.eventType || payload.event;
-            const row = payload.new || payload.old;
-            if (!row || !row.id) return;
+            const row = eventType === 'DELETE' ? payload.old : payload.new;
+            if (!row?.id || (row.user_id && row.user_id !== owner.id)) return;
+            if (eventType !== 'DELETE' && row.user_id !== owner.id) return;
 
             // Ignore echoes of our own recent writes.
             if (isEcho(row.id)) return;
 
-            if (eventType === 'DELETE') {
-              // Hard delete (rare — we soft-delete).
+            // Keep unsaved work visible even if another device deleted the
+            // row. A conflicting update is retained for recovery by netUpdate.
+            if ([...keptDeadQueue(), ...loadQueue()].some(entry => entry.id === row.id)) return;
+            if (eventType === 'DELETE' || row.deleted_at) {
               data.loops = data.loops.filter(l => l.id !== row.id);
               if (data.lastLoopId === row.id) data.lastLoopId = null;
               save();
@@ -11349,25 +11248,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
               return;
             }
 
-            const incoming = payload.new;
-            if (!incoming) return;
-
-            // Soft delete: drop from local list.
-            if (incoming.deleted_at) {
-              data.loops = data.loops.filter(l => l.id !== incoming.id);
-              if (data.lastLoopId === incoming.id) data.lastLoopId = null;
-              save();
-              renderAll();
-              return;
-            }
-
+            const incoming = row;
             const mapped = rowToLoop(incoming);
-            const pending = [...keptDeadQueue(), ...loadQueue()].filter(entry => entry.id === mapped.id);
-            if (pending.length) {
-              // Keep local pending intent visible, not a competing remote snapshot.
-              // The full pull after reconnection will reconcile server state.
-              return;
-            }
             const idx = data.loops.findIndex(l => l.id === mapped.id);
             if (idx === -1) {
               // New row from another device — insert at top (matches createLoop).
@@ -11392,7 +11274,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             renderAll();
           })
         .subscribe(async (status, err) => {
-          if (seq !== channelSeq || channel !== nextChannel) return;
+          if (currentUser !== owner || seq !== channelSeq || channel !== nextChannel) return;
           if (status === 'SUBSCRIBED') {
             channelHealthy = true;
             channelConnecting = false;
@@ -11416,22 +11298,75 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         });
     }
 
+    // Clear the outgoing account synchronously. An old subscription, menu,
+    // or Undo action must never have access to the next user's cache.
+    function leaveAccount() {
+      accountEpoch++;
+      currentUser = null;
+      setLocalUser(null);
+      channelHealthy = channelConnecting = skipNextSubscribePull = false;
+      channelSeq++;
+      if (channel) { try { db.removeChannel(channel); } catch (_) {} channel = null; }
+      clearTimeout(retryTimer);
+      clearTimeout(realtimeReconnectTimer);
+      retryTimer = realtimeReconnectTimer = null;
+      draining = pulling = deadQueueDirty = false;
+      recentEchoes.clear();
+      shownActiveIds = null;
+      if (view.overlay?.type === 'why') { clearTimeout(whyTimer); whyToken++; StoryAudio.stopAll(); }
+      resetLocalAppState();
+      view.authGateSent = false;
+      view.authGateEmail = '';
+      renderOverlay();
+      renderOnboarding();
+      clearTimeout(toastTimer);
+      const tip = document.getElementById('toast');
+      tip?.classList.remove('visible', 'has-action');
+      tip?.replaceChildren();
+      document.getElementById('sr-announce')?.replaceChildren();
+      document.querySelector('.motion-layer')?.replaceChildren();
+      document.getElementById('app-main')?.replaceChildren();
+      hideSyncErrorBanner();
+      forgetAccount();
+    }
+
+    function loadAccountCache() {
+      load();
+      // An offline tab may have saved an older snapshot of the same account.
+      // Recover every still-queued change before showing the cached list.
+      data.loops = applyPendingQueueOverlay(data.loops);
+      bootFromSavedCopy();
+    }
+
     async function handleAuthStateChange(event, session) {
-      if (event === 'SIGNED_IN' && session) {
-        currentUser = session.user;
+      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session) {
+        if (currentUser && currentUser.id === session.user.id) {
+          // Supabase can re-emit SIGNED_IN on focus. Preserve this session's
+          // identity, in-flight pull, active sheet, selection and draft text.
+          Object.assign(currentUser, session.user);
+          if (event === 'TOKEN_REFRESHED') {
+            try { db.realtime?.setAuth?.(session.access_token); } catch (_) {}
+            setupRealtime();
+          } else if (!channel && !pulling && !draining) setupRealtime();
+          if (loadQueue().length) await processQueue();
+          return;
+        }
+        if (currentUser) leaveAccount();
+        const epoch = ++accountEpoch;
+        currentUser = { ...session.user };
         setLocalUser(currentUser);
         const foundLegacyData = quarantineLegacyLocalData();
         const foundLegacyQueue = quarantineLegacyQueueData();
         const foundLegacy = foundLegacyData || foundLegacyQueue;
-        load();
+        loadAccountCache();
         rememberAccount(currentUser.id);
-        // Draw this phone’s saved loops now; the pull below corrects them.
-        bootFromSavedCopy();
         cleanUrl();
         setSyncStatus('syncing', 'Syncing…');
         // Drain only this user’s offline queue, then pull server truth.
         if (loadQueue().length) await processQueue();
+        if (accountEpoch !== epoch) return;
         await pullAll();
+        if (accountEpoch !== epoch) return;
         setupRealtime({ skipInitialPull: true });
         // Auth gate → hide; reveal app
         authReady = true;
@@ -11444,35 +11379,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         renderAll();
         if (foundLegacy) toast('An older copy of your loops is kept on this device, just in case.');
         else wakeDueLoops();
-      } else if (event === 'TOKEN_REFRESHED' && session) {
-        // Fix 4: the JWT was refreshed. Realtime uses this token — if we
-        // don’t tell it about the new one, the channel will die the next
-        // time the old token expires at the server. Also re-subscribe so
-        // any silently-dropped channel gets rebuilt.
-        currentUser = session.user;
-        setLocalUser(currentUser);
-        try {
-          if (db.realtime && typeof db.realtime.setAuth === 'function') {
-            db.realtime.setAuth(session.access_token);
-          }
-        } catch(_) {}
-        setupRealtime();
       } else if (event === 'SIGNED_OUT') {
-        currentUser = null;
-        setLocalUser(null);
-        channelHealthy = false;
-        channelConnecting = false;
-        channelSeq++;
-        if (channel) { db.removeChannel(channel); channel = null; }
-        // Clean up any pending retry timers so they don’t fire stale.
-        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
-        if (realtimeReconnectTimer) { clearTimeout(realtimeReconnectTimer); realtimeReconnectTimer = null; }
-        resetLocalAppState();
-        // A signed-out phone must never paint the previous person’s loops.
-        forgetAccount();
+        leaveAccount();
+        authReady = true;
         bootState = 'ready';
         setSyncStatus('idle', 'Sync');
-        hideSyncErrorBanner();
         renderAll();
       }
     }
@@ -11489,10 +11400,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
     return {
       async init() {
+        const epoch = accountEpoch;
         try {
           const { data: { session }, error: sessionError } = await db.auth.getSession();
+          if (accountEpoch !== epoch) return;
           if (session) {
-            currentUser = session.user;
+            currentUser = { ...session.user };
             const sameAsShown = currentLocalUserId === currentUser.id && bootState !== 'starting';
             setLocalUser(currentUser);
             const foundLegacyData = quarantineLegacyLocalData();
@@ -11501,12 +11414,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             // Already showing this account’s saved copy from the first frame:
             // keep it (and whatever tab or sheet you’ve touched since). Otherwise
             // load it now and draw it before going to the network.
-            if (!sameAsShown) { load(); bootFromSavedCopy(); }
+            if (!sameAsShown) loadAccountCache();
             rememberAccount(currentUser.id);
             cleanUrl();
             setSyncStatus('syncing', 'Syncing…');
             if (loadQueue().length) await processQueue();
+            if (accountEpoch !== epoch) return;
             await pullAll();
+            if (accountEpoch !== epoch) return;
             setupRealtime({ skipInitialPull: true });
             if (foundLegacy) toast('An older copy of your loops is kept on this device, just in case.');
             else wakeDueLoops({ quiet: /[?&](sweep|loop)=/.test(location.search) });
@@ -11516,6 +11431,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             forgetAccount();
           }
         } catch(e) {
+          if (accountEpoch !== epoch) return;
           console.error('Sync init error:', e);
           setSyncStatus('error', 'Still saving');
           showSyncErrorBanner();
@@ -11572,18 +11488,20 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
       async retry() {
         if (!currentUser) return { ok: true, pending: true };
+        const owner = currentUser;
         setSyncStatus('syncing', 'Syncing…');
-        requeueDead();
         try {
-          const r = await processQueue();
+          const r = await processQueue(true);
+          if (currentUser !== owner) return { ok: false };
           if (!r.ok || r.pending) return { ...r, ok: false };
           const pulled = await pullAll();
+          if (currentUser !== owner) return { ok: false };
           setupRealtime({ skipInitialPull: !!pulled });
           if (!pulled) return { ok: false };
           const status = settleSyncStatus();
           return { ...status, ok: status.ok && !status.pending };
         } catch(e) {
-          setSyncStatus('error', 'Still saving');
+          if (currentUser === owner) setSyncStatus('error', 'Still saving');
           return { ok: false, error: e };
         }
       },
@@ -11591,9 +11509,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       // Called from visibilitychange / focus / online handlers. Verifies the
       // realtime channel is still alive — if not, rebuilds it (which does a
       // pullAll on SUBSCRIBED to catch up on missed events).
-      ensureRealtime() {
+      async ensureRealtime({ catchUp = false } = {}) {
         if (!currentUser) return;
         if (!channel || (!channelHealthy && !channelConnecting)) setupRealtime();
+        else if (catchUp && channelHealthy && !draining && await pullAll()) renderBottomNav();
       },
 
       async sendMagicLink(email) {
@@ -11603,7 +11522,17 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         if (error) throw error;
       },
 
-      async signOut() { await db.auth.signOut(); },
+      async signOut() {
+        const owner = currentUser;
+        try {
+          const { error } = await db.auth.signOut();
+          if (error) throw error;
+        } catch (_) {
+          if (currentUser && currentUser === owner) {
+            toast('Couldn’t sign out. You’re still signed in on this device. Check your connection and try again.', { duration: 8000 });
+          }
+        }
+      },
       // Deletes every loop and nudge row and the sign-in itself (on the
       // server, delete_my_account), then forgets this account on this device.
       async deleteAccount() {
@@ -11697,7 +11626,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     try { localStorage.setItem(THEME_KEY, theme); } catch(e) {}
     // Swap the theme-color meta so browser chrome (Android/iOS) follows along.
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#fffaf0' : '#0a1a1a');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#fffbf3' : '#0a1a1a');
     renderThemeIcon();
   }
 
