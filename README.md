@@ -1,12 +1,35 @@
 # Open Loops
 
-> **v32.2.** Search across all four lists, edit loops in place and identify each kind by its icon and color. This release fixes relative reminders, interrupted Sweeps, account switching and offline recovery. It uses the v31 backend. See the [v31 verification notes](docs/v31-verification.md) for the interpretation results and outstanding issues.
-
 **A calm place for unfinished things.**
 
-Open Loops is a small PWA for getting unfinished thoughts out of your head, shaping them, and keeping only a few active commitments in view. It is intentionally simple: capture a loop, define what kind of attention it needs, park it if it is not for now, and close it when it is done or released.
+Capture a thought, decide what it needs, and keep just a few commitments in focus. Sign in with the same email to sync your loops across devices.
+
+[Open the web app](https://openloops.auxila.cc/open-loops.html) · [Download Android 32.3](https://openloops.auxila.cc/downloads/Open-Loops-32.3.apk) · [Visit the website](https://openloops.auxila.cc/)
 
 ![Open Loops](open-loops-icon-192-v4.png)
+
+## Get started
+
+| Device | How to install |
+| --- | --- |
+| Android | Download the signed APK from the website and open it to install. The web app also works in your browser. |
+| iPhone or iPad | Open the [web app](https://openloops.auxila.cc/open-loops.html) in Safari and choose **Share → Add to Home Screen**. |
+| Desktop | Use the web app in a browser or choose the browser’s install option where available. |
+
+**Android 32.3** is distributed directly through the website. **Web 32.2** remains available as an installable progressive web app (PWA). Both use the same Supabase accounts.
+
+On Android, request a sign-in link from the app and open the email on that phone. If the link stays in the browser, enable **Open supported links** for Open Loops in Android settings and request a fresh link. When switching from the PWA, let pending edits sync first. Turn off reminders in the old installation if you receive duplicates.
+
+<details>
+<summary>Verify the Android 32.3 download</summary>
+
+APK SHA-256
+
+```text
+797e2fecfa5855caf28139c0fec4c123ba99972eb967086cb02b7f138e4e2c1d
+```
+
+</details>
 
 ---
 
@@ -66,7 +89,7 @@ Open Loops is built around one personal workflow:
 - **Account and progress** opens from your initial, the weekly summary in Closed, or Settings. See sync status, sign out, review decisions and see how long different kinds of loops took.
 - **Share card** - "Share your October" draws a 1080×1350 card of your month: counts and colors only. What your loops say stays with you. Share it through the phone's share sheet or save the image.
 - **Tell a friend** - Asked once, at a high point: after ten closes, clearing Active shows "Know someone with a crowded head?" with **Send them Open Loops** and **Not now**. Either answer retires it for good. Settings → Tell a friend shares the link any time, and Settings mentions Morning Brief, the other Auxila app. The share card carries `openloops.auxila.cc` small in a corner.
-- **Nudges** - Optional web push, in one cheeky voice with copy that doesn't repeat and never streaks:
+- **Nudges** are optional reminders delivered through Firebase Cloud Messaging on Android or Web Push in the PWA. Tapping an Android reminder opens the relevant view. The notification action buttons below are available on the web.
   - **When a loop wakes up**, right on time (within a minute): "Knock knock. “Call the bank” just woke up." with **Done** and **Tomorrow** buttons, or "Did Bilal reply?" for an Ask you're waiting on. Loops that wake together share one nudge.
   - **When a Schedule loop's time comes**, at exactly the time you picked: "“Dentist” is now.", on its own, with **Done**. If the phone was offline it can still arrive up to 15 minutes late; after that the card asks "Did it happen?" instead.
   - **A check-in** at a time you pick (any minute of the day, kept exactly), only when there's something to say: the Sunday recap or a weekly "Still yours?". At most one a day; a time that has already passed today starts tomorrow, and Settings says when the next one comes.
@@ -105,23 +128,21 @@ Do not use `file://` for real sign-in testing. Supabase magic-link redirects nee
 
 ---
 
-## Deploy To GitHub Pages
+## Website and Android releases
 
-1. Push this folder to GitHub.
-2. Go to **Settings -> Pages**.
-3. Choose **Deploy from branch**.
-4. Select your main branch and root folder.
-5. Open:
+GitHub Pages serves the root of `main` at [openloops.auxila.cc](https://openloops.auxila.cc/). This repository contains the web app, deployed Android artifacts and Supabase sender. The Android build project and signing tools are maintained separately.
 
-```text
-https://YOUR_USERNAME.github.io/REPO_NAME/open-loops.html
-```
+| Change | How users receive it |
+| --- | --- |
+| Website or PWA | Publish the web files to Pages. Follow the PWA cache checklist below. |
+| Compatible Android HTML, CSS or JavaScript | Publish a signed over-the-air (OTA) bundle and manifest. The app downloads it on launch and activates it on a later cold start when safe. |
+| Native code, plugins or permissions | Sign a new APK with the same identity and a higher Android version code. Users install it over the existing app. |
 
-For this repo, the deployed app path is expected to look like:
+**A GitHub push alone does not update installed APKs.** Android 32.3 uses package `cc.auxila.openloops`, version code `1` and [OTA channel website-v1](https://openloops.auxila.cc/ota/website-v1/latest.json). Sequence 1 is bundled with the APK.
 
-```text
-https://hamzasaleem021.github.io/open-loops/open-loops.html
-```
+For an OTA release, publish the signed `latest.json` and its numbered ZIP together under `ota/website-v1/`. Use an increasing sequence and match the installed Android build, storage schema and messaging configuration. The app checks the signature and ZIP checksum before activation. A failed startup triggers rollback. To republish a known-good build, sign it with a higher sequence.
+
+Preserve `CNAME`, `.nojekyll`, `.well-known/assetlinks.json`, `auth/android.html`, `downloads/` and `ota/` during deployments. Keep signing keys and server credentials out of this public repository.
 
 ---
 
@@ -156,7 +177,7 @@ The SQL is written to be safe to re-run.
 
 ### 2b. Nudges (optional)
 
-Nudges need the `push` Edge Function in `supabase/functions/push` and five values in Supabase Vault. Everything stays on the free plan: the schedule runs every minute inside Postgres (a tiny query) and only calls the function when a loop just woke or a phone's check-in time came, so it is a handful of calls per phone per day against the 500,000 a month the free plan allows.
+Web Push uses the `push` Edge Function and five values in Supabase Vault. The scheduler checks for due reminders every minute and calls the function only when work is due.
 
 1. Make a key pair for signing nudges: `npx web-push generate-vapid-keys`. Put the public key in `open-loops-config.js` as `VAPID_PUBLIC_KEY`.
 2. Store the secrets in Vault (SQL editor), with your own values:
@@ -171,7 +192,13 @@ select vault.create_secret('<another random string>', 'open_loops_action_secret'
 
 3. Deploy the function with JWT checks off (it checks every request itself: the scheduler's secret, a signed token for Done / Tomorrow, or the signed-in user for Send a test): `supabase functions deploy push --no-verify-jwt`.
 
-Leave `VAPID_PUBLIC_KEY: null` to hide nudges entirely.
+Set `VAPID_PUBLIC_KEY` to `null` to hide Web Push in the PWA.
+
+### Android reminders
+
+The same sender handles Firebase Cloud Messaging (FCM) v1. When upgrading an existing web-only database, apply the [Android push migration](supabase/migrations/202612230001_android_push.sql) and deploy the [updated sender](supabase/functions/push/) together. The production project already has both.
+
+The sender reads `open_loops_fcm` from Supabase Vault through the service-role-only `push_config()` function. Its Google service account has only `cloudmessaging.messages.create`. The scheduler-authenticated `validate-fcm` job checks the connection without delivering a notification. Use **Settings → Nudges → Send a test** on an opted-in phone to verify actual delivery.
 
 ### 3. Configure The App
 
@@ -196,16 +223,18 @@ In Supabase, go to **Authentication -> URL Configuration** and add:
 
 ```text
 http://localhost:8000/open-loops.html
+https://openloops.auxila.cc/open-loops.html
+https://openloops.auxila.cc/auth/android.html
 https://YOUR_USERNAME.github.io/REPO_NAME/open-loops.html
 ```
 
+Keep the existing browser redirects. The Android callback uses [verified App Links](https://openloops.auxila.cc/.well-known/assetlinks.json). The Resend email template should use `{{ .ConfirmationURL }}` to preserve the requested redirect.
+
 ---
 
-## Upgrade / Upload Checklist
+## PWA upgrade checklist
 
-**Run `open-loops-supabase.sql` in the Supabase SQL editor first.** Version 30 changes only the app (`open-loops.html`, `open-loops-sw.js`, `index.html`): nothing to run in Supabase and no function to redeploy. Version 29 adds `push_subscriptions.hide_text` (nudges that leave out what a loop says), `loop_next_occurrence()` and a new `push_apply_action()` (Done on a repeating loop sets up the next one; `service_role` now gets `insert` on `loops` for that), `completed_at` in `batch_upsert_loops()`, and `delete_my_account()`. It drops and recreates `push_due_wakeups()` and `push_due_subscriptions()`, whose returned columns changed. Deploy order for 29: the SQL, then `supabase/functions/push`, then the app. An app deployed before the SQL keeps working: nudge settings save without `hide_text`, and a repeating loop closed from a nudge gets its next one the next time the app opens. Version 28 has one idempotent update that sets open Schedule loops still ahead to nudge at their time (older versions saved no wake time, and version 27 set it 30 minutes early); deploy order for 28 is `supabase/functions/push`, then the SQL, then the app. Version 17 added two columns (`wake_at`, `details`); version 19 added `push_subscriptions` and the nudge schedule; version 20 adds wake-up nudges (`push_due_wakeups`, `wake_checked_at`), check-ins at any time of day (`quiet_on`, `last_run_at`), and runs the schedule every minute. Then redeploy `supabase/functions/push`. The statements are idempotent, so running the whole file again is safe. If the app is deployed before the SQL runs, it keeps syncing everything else; wake times stay on the device until the columns exist, and nudges can't be turned on until the table exists.
-
-When deploying this version, upload the full app folder or at least:
+For an existing deployment, review database migrations separately from web changes. Keep the Android release files listed above when updating the following PWA assets.
 
 ```text
 open-loops.html
@@ -234,15 +263,9 @@ open-loops-icon-192-v3.png
 open-loops-icon-512-v3.png
 ```
 
-The service worker cache is currently:
+**On every PWA release, bump both** `CACHE` in `open-loops-sw.js` and `APP_VERSION` in `open-loops.html` (number and date). The new cache name is what tells installed apps there's a new version; `APP_VERSION` is what Settings → App version shows, so you can see which version a phone is running.
 
-```js
-open-loops-v30-shape-and-motion
-```
-
-**On every release, bump both** `CACHE` in `open-loops-sw.js` and `APP_VERSION` in `open-loops.html` (number and date). The new cache name is what tells installed apps there's a new version; `APP_VERSION` is what Settings → App version shows, so you can see which version a phone is running.
-
-How installed apps pick up a release:
+How installed PWAs pick up a release:
 
 - The app checks for a new version whenever it's opened or brought back from the background, and once a minute while it stays open.
 - The new version installs in the background, takes over, and the page reloads itself. It waits until no sheet is open and nothing is being typed, so a half-written loop is never lost.
@@ -302,7 +325,7 @@ After deploying, test on the real URL:
 11. Ask: Reach out → Send… → In 3 days. Confirm it shows "Waiting on …" in Parked, and `wake_at` / `details.sentAt` are set in Supabase.
 12. Schedule: shaping asks "When is it?" with empty Day and Time (no default). Pick a time 3 minutes ahead: the note under it says it nudges right then, Park is suggested, and the loop lands in Parked with "Nudge today …". Lock the phone: "“…” is now." arrives within a minute of that time, and the loop is in Up next. Not yet on a Schedule loop shows only a day-and-time picker. From the card, Put it on my calendar too → Google Calendar opens with that day and time; the .ics file opens in Apple Calendar; back in the app it asks "On your calendar?" and Yes closes it.
 13. Let go of a loop and confirm a pebble (not a ring) appears on the Closed shelf.
-14. On the installed phone app, open Settings → App version and confirm it shows the version you just released (tap Check for update if not).
+14. On the installed PWA, open Settings → App version and confirm it shows the version you just released (tap Check for update if not).
 15. Park two loops for a minute ahead, wait, and open Active: the sweep banner appears. Sweep them; each card's choice lands where it says.
 16. Capture "call the bank friday", accept "Wake it Fri 9:00 AM?" and confirm it lands in Parked with that wake time.
 17. Tap your initial in the header: Your head opens with your email, a green Synced dot and Sign out at the top. Tap Share your month and save the image. It shows counts and colors only.
@@ -322,6 +345,11 @@ After deploying, test on the real URL:
 
 ## File Structure
 
+downloads/                   Signed Android APK
+ota/website-v1/              Signed update manifest and numbered bundles
+.well-known/assetlinks.json  Android signing certificate association
+auth/android.html            Android sign-in fallback
+supabase/migrations/         Database upgrades
 ```text
 open-loops.html              Main app: HTML, CSS, and JS
 open-loops-config.js         Supabase credentials and app config
@@ -332,7 +360,7 @@ open-loops-icon-192-v4.png   Current PWA icon (the mascot)
 open-loops-icon-512-v4.png   Current large PWA icon (the mascot)
 open-loops-nudge-192.png     The mascot (winking) shown on notifications
 open-loops-badge-96.png      Small one-colour icon Android shows in the status bar for nudges
-supabase/functions/push/     The nudge sender (Edge Function): what to say, when, and Web Push
+supabase/functions/push/     Scheduled reminders, Web Push and Android FCM
 docs/loop-behavior.md        How loops behave: lifecycle, kinds, times, nudges, opening the app
 open-loops-icon-192-v3.png   Previous icon (Clay C) kept for cache compatibility
 open-loops-icon-512-v3.png   Previous large icon kept for cache compatibility
@@ -353,7 +381,7 @@ README.md                    This file
 - **Sync should be quiet when healthy.** Errors should be visible only when they matter now.
 - **Four lists** keep active work, parked items, incoming thoughts and completed loops separate.
 - **Constraints are features.** The focus cap is there to reduce noise.
-- **No build step.** The app stays inspectable and deployable as static files.
+- **Static web deployment.** The PWA runs directly from the repository. Android releases have a separate build and signing process.
 
 ---
 
