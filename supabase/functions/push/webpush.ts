@@ -5,13 +5,13 @@
 
 const enc = new TextEncoder();
 
-export function b64u(bytes: Uint8Array): string {
+export function b64u(bytes: Uint8Array<ArrayBuffer>): string {
   let s = '';
   for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export function unb64u(str: string): Uint8Array {
+export function unb64u(str: string): Uint8Array<ArrayBuffer> {
   const s = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
   const bin = atob(s + '='.repeat((4 - (s.length % 4)) % 4));
   const out = new Uint8Array(bin.length);
@@ -19,14 +19,14 @@ export function unb64u(str: string): Uint8Array {
   return out;
 }
 
-function concat(...parts: Uint8Array[]): Uint8Array {
+function concat(...parts: Uint8Array<ArrayBuffer>[]): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let o = 0;
   for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
 
-async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bytes: number): Promise<Uint8Array> {
+async function hkdf(salt: Uint8Array<ArrayBuffer>, ikm: Uint8Array<ArrayBuffer>, info: Uint8Array<ArrayBuffer>, bytes: number): Promise<Uint8Array<ArrayBuffer>> {
   const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, bytes * 8);
   return new Uint8Array(bits);
@@ -37,9 +37,9 @@ async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bytes: 
 export async function encryptPayload(
   p256dh: string,
   authSecret: string,
-  plaintext: Uint8Array,
-  opts: { salt?: Uint8Array; localKeys?: CryptoKeyPair } = {},
-): Promise<Uint8Array> {
+  plaintext: Uint8Array<ArrayBuffer>,
+  opts: { salt?: Uint8Array<ArrayBuffer>; localKeys?: CryptoKeyPair } = {},
+): Promise<Uint8Array<ArrayBuffer>> {
   const uaPublic = unb64u(p256dh);
   const auth = unb64u(authSecret);
   if (uaPublic.length !== 65 || auth.length < 16) throw new Error('bad subscription keys');

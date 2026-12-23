@@ -1,3 +1,5 @@
+import {sendFCM,validateFCM} from './fcm.ts';
+import {wakeWindow} from './mobile.ts';
 // Open Loops push sender (Supabase Edge Function, deployed with verify_jwt
 // off because it checks every request itself).
 //
@@ -119,14 +121,19 @@ async function run(req: Request, cfg: Config): Promise<Response> {
   const daily = (dailyRes.data || []) as DueSub[];
   const wakes = (wakeRes.data || []) as WakeDue[];
 
+  // Daily summaries still need history. Wake-only queries need just the
+  // union of the due devices' time windows, then the usual per-device filter.
+  const summaries = new Set(daily.map(s => s.user_id));
   const loopsByUser = new Map<string, Loop[]>();
   for (const userId of new Set([...daily, ...wakes].map(s => s.user_id))) {
+    const window = summaries.has(userId) ? null : wakeWindow(wakes.filter(s=>s.user_id===userId));
     const rows: Loop[] = [];
     let cursor: string | null = null;
     while (true) {
       let query = admin.from('loops')
         .select('id, raw_text, kind, status, prompt_answer, updated_at, completed_at, wake_at, details')
         .eq('user_id', userId).is('deleted_at', null).order('id', { ascending: true }).limit(200);
+      if (window) query = query.gt('wake_at',window.from).lte('wake_at',window.to).in('status',['waiting','active']);
       if (cursor !== null) query = query.gt('id', cursor);
       const { data: page, error } = await query;
       if (error) throw error;
@@ -146,7 +153,7 @@ async function run(req: Request, cfg: Config): Promise<Response> {
     const loop = loopsByUser.get(sub.user_id)?.find(l => l.id === nudge.loopId);
     let r;
     try {
-      r = await sendWebPush(sub, await payloadFor(nudge, sub, cfg, loop), vapid(cfg), opts);
+      r = sub.endpoint.startsWith('fcm:') ? await sendFCM(sub.endpoint,nudge,cfg.open_loops_fcm,opts?.ttl) : await sendWebPush(sub, await payloadFor(nudge, sub, cfg, loop), vapid(cfg), opts);
     } catch (_) {
       // One broken device must not stop the entire scheduled run.
       r = { ok: false, gone: false, status: 503, detail: 'push network or encryption failure' };
@@ -222,7 +229,7 @@ async function test(req: Request, body: Record<string, unknown>, cfg: Config): P
     .eq('endpoint', String(body.endpoint || ''));
   const sub = rows && rows[0];
   if (!sub) return json({ error: 'this phone is not set up for nudges' }, 404);
-  const r = await sendWebPush(sub, await payloadFor(composeTest(sub), sub, cfg), vapid(cfg), { ttl: 600, urgency: 'high' });
+  const r = sub.endpoint.startsWith('fcm:') ? await sendFCM(sub.endpoint,composeTest(sub),cfg.open_loops_fcm,600) : await sendWebPush(sub, await payloadFor(composeTest(sub), sub, cfg), vapid(cfg), { ttl: 600, urgency: 'high' });
   if (r.gone) {
     await admin.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
     return json({ error: 'this phone stopped accepting nudges' }, 410);
@@ -250,12 +257,17 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { return json({ error: 'expected JSON' }, 400); }
   try {
     const cfg = await config();
+    if (body.job === 'validate-fcm') {
+      if (!sameText(req.headers.get('x-cron-secret') || '', cfg.open_loops_cron_secret)) return json({ error: 'forbidden' }, 403);
+      const r = await validateFCM(cfg.open_loops_fcm);
+      return json({ ok: r.ok, status: r.status, dryRun: true }, r.ok ? 200 : 502);
+    }
     if (body.job === 'run') return await run(req, cfg);
     if (body.job === 'test') return await test(req, body, cfg);
     if (body.job === 'action') return await act(body, cfg);
     return json({ error: 'unknown job' }, 400);
   } catch (e) {
-    console.error('push error', e);
+    console.error('push error', e instanceof Error ? e.name : 'unknown');
     return json({ error: 'something went wrong' }, 500);
   }
 });

@@ -209,7 +209,11 @@ create table if not exists public.push_subscriptions (
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now(),
   constraint push_voice_valid      check (voice in ('cheeky', 'plain')),
-  constraint push_endpoint_https   check (endpoint like 'https://%')
+  constraint push_endpoint_transport check (endpoint like 'https://%' or (
+    left(endpoint,4)='fcm:' and length(endpoint) between 24 and 4096
+    and substring(endpoint from 5) !~ '[^[:alnum:]_:-]'
+    and p256dh='fcm' and auth='fcm'
+  ))
 );
 -- Upgrading from version 19: any time of day, and the newer bookkeeping.
 alter table public.push_subscriptions drop constraint if exists push_nudge_time_range;
@@ -434,7 +438,7 @@ language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_object_agg(name, decrypted_secret), '{}'::jsonb)
     from vault.decrypted_secrets
    where name in ('open_loops_cron_secret', 'open_loops_vapid_public',
-                  'open_loops_vapid_private', 'open_loops_action_secret');
+                  'open_loops_vapid_private', 'open_loops_action_secret', 'open_loops_fcm');
 $$;
 
 -- Only the sender (service role) may call these.
