@@ -11,9 +11,11 @@
 <meta property="og:url" content="https://openloops.auxila.cc/">
 <meta property="og:title" content="Keep less in your head">
 <meta property="og:description" content="An app for unfinished tasks, questions and decisions. Give each one a next step and bring the rest back on the day you pick.">
-<meta property="og:image" content="https://openloops.auxila.cc/open-loops-icon-512-v4.png">
-<meta property="og:image:alt" content="The Open Loops mascot, a smiling peach ring with a gap in it">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://openloops.auxila.cc/assets/open-loops-share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Four open rings for a message, a call, a trip and an appointment">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#103e35">
 <link rel="icon" href="./open-loops-icon-192-v4.png">
@@ -162,42 +164,35 @@ h1 em { display:block; color:var(--apricot); letter-spacing:-.045em; }
   .hero:not(:has(.started)) .intr.sana { animation:pair-cue .85s ease-in-out .85s 2; }
   @keyframes pair-cue { 50% { translate:0 -3px; box-shadow:0 0 0 4px #ffaabd35; } }
   .scene:not(.started) .satellite.sana { animation:object-cue .85s ease-in-out .85s 2; }
-  @keyframes object-cue { 50% { translate:0 -5px; scale:1.09; } }
+  @keyframes object-cue { 50% { scale:1.1; box-shadow:0 0 0 7px var(--cream); } }
 }
 .scene { grid-area:scene; position:relative; width:100%; max-width:550px; aspect-ratio:1.05; justify-self:center; isolation:isolate; }
-.scene::before {
-  content:''; position:absolute; left:21%; right:18%; bottom:1%; height:8%;
-  background:radial-gradient(ellipse,#041f18a6,transparent 68%); transform:rotate(-2deg);
-}
-.hero-art,.satellite { background-repeat:no-repeat; }
-.hero-art {
-  position:absolute; width:68%; aspect-ratio:1; left:15.5%; top:22%;
-  background-size:150% 100%; filter:drop-shadow(0 12px 10px #07291e44);
-  transition:transform .5s var(--ease);
-}
-.scene.clear .hero-art { transform:translateY(-7%) rotate(-7deg) scale(1.04); }
+/* The interruption sits in the gap of its matching loop. */
 .orbit { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.orbit path { transition:opacity .4s; }
-.scene.clear .trail { opacity:0; }
+.orbit circle {
+  stroke:var(--chip); stroke-width:31px; stroke-linecap:round;
+  stroke-dasharray:var(--arc) 100; transition:stroke-dasharray .62s var(--ease),opacity .25s;
+}
+.orbit circle.closed { stroke-dasharray:100 100; }
+.orbit .done {
+  stroke:var(--cream); stroke-width:9px; stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:100; stroke-dashoffset:100;
+}
+.clear .done { stroke-dashoffset:0; transition:stroke-dashoffset .35s .38s; }
+.scene:has(.satellite.highlight) circle:not(.highlight) { opacity:.48; }
 .satellite {
-  position:absolute; width:23%; aspect-ratio:340/254;
-  background-size:451.765% 403.15%; background-position-x:93%;
-  filter:drop-shadow(0 5px 6px #06221955);
-  transition:transform .25s var(--ease),filter .25s;
-  rotate:var(--angle); border-radius:12%;
+  position:absolute; left:var(--x); top:var(--y); translate:-50% -50%;
+  width:14%; min-width:44px; aspect-ratio:1; border-radius:50%;
+  display:grid; place-items:center; background:var(--chip); color:#102e27;
+  outline:4px solid var(--forest); transition:scale .22s,box-shadow .22s;
 }
-.satellite.sana { left:5%; top:12%; --angle:-12deg; background-position-y:1.3%; }
-.satellite.tap { left:0; top:69%; --angle:-15deg; background-position-y:34.28%; clip-path:inset(0 0 3%); }
-.satellite.trip { left:72%; top:5%; --angle:7deg; background-position-y:65.58%; clip-path:inset(0 0 6%); }
-.satellite.lease { left:79%; top:53%; --angle:12deg; background-position-y:96.88%; }
+.satellite svg { width:48%; height:48%; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.satellite.highlight,.satellite:focus-visible { scale:1.1; box-shadow:0 0 0 7px var(--cream); }
+.satellite.sana { --x:25.5%; --y:19.8%; }
+.satellite.tap { --x:23.6%; --y:67.3%; }
+.satellite.trip { --x:66.7%; --y:35.4%; }
+.satellite.lease { --x:53.4%; --y:64.2%; }
 .satellite.leaving { pointer-events:none; }
-.satellite.highlight,.satellite:focus-visible {
-  transform:translateY(-5%) scale(1.12); filter:drop-shadow(0 0 11px color-mix(in srgb,var(--chip) 45%,transparent));
-}
-@media (prefers-reduced-motion:no-preference) {
-  .hero-art { animation:arrive .6s var(--ease); }
-  @keyframes arrive { from { opacity:0; translate:0 8px; rotate:3deg; } }
-}
 .download-bar { background:var(--canvas); }
 .download-inner { display:flex; align-items:center; justify-content:space-between; gap:22px; padding-block:clamp(36px,4vw,60px); }
 .download-inner h2 { font:400 clamp(31px,3.2vw,46px)/1.08 var(--serif); letter-spacing:-.038em; }
@@ -357,7 +352,6 @@ footer { background:var(--deep); color:#cfe8de; padding-block:34px; } footer .co
 
 
 @font-face { font-family:Inter; font-style:normal; font-weight:100 900; font-display:swap; src:url(./assets/inter-latin.woff2) format('woff2'); }
-.hero-art,.satellite { background-image:url(./assets/open-loops-hero.png); }
 </style>
 </head>
 <body id="top">
@@ -435,19 +429,27 @@ footer { background:var(--deep); color:#cfe8de; padding-block:34px; } footer .co
     <div class="scene" role="group" aria-label="Clear a thought to see its next step">
       <p class="scene-hint" aria-hidden="true"><span class="hint-click">Click</span><span class="hint-tap">Tap</span> an icon to clear a thought</p>
       <svg class="orbit" viewBox="0 0 550 524" fill="none" aria-hidden="true">
-        <path class="hint-arrow" d="M156 12Q97 8 90 57m-10-16 10 16 15-13" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path class="trail" d="M66 388C-18 246 114 56 246 41c93-10 138 52 99 65-47 16-20-72 105-58M501 107c57 111-10 250-130 315-102 56-196 50-257 11" stroke="#b7e3ce" stroke-opacity=".55" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="6 9"/>
-        <g fill="#ffdfa5">
-          <path d="M177 82q2 18 15 19-13 2-15 19-2-17-15-19 13-1 15-19M482 200q3 22 19 24-16 2-19 24-3-22-19-24 16-2 19-24M339 419q1 15 12 16-11 1-12 16-2-15-12-16 10-1 12-16"/>
-          <circle cx="202" cy="83" r="3"/><circle cx="42" cy="282" r="4"/><circle cx="514" cy="207" r="3"/>
+        <path class="hint-arrow" d="M200 8Q141 6 139 52m-13-18 13 18 15-16" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(275 262)">
+          <circle class="sana" r="208" pathLength="100" style="--arc:89" transform="rotate(-110.2)"/>
+          <circle class="tap" r="162" pathLength="100" style="--arc:86" transform="rotate(175.2)"/>
+          <circle class="trip" r="116" pathLength="100" style="--arc:80" transform="rotate(-4)"/>
+          <circle class="lease" r="77" pathLength="100" style="--arc:70" transform="rotate(130)"/>
+          <path class="done" pathLength="100" d="M-26 0l17 17 35-37"/>
         </g>
-        <path d="M102 235l-17-6m24-11-12-13m0 48-15 2m308-93 12-16m-1 30 19-10" stroke="#fff6de" stroke-linecap="round" stroke-width="3.5"/>
       </svg>
-      <div class="hero-art" role="img" aria-label="The peach Open Loops mascot walking with a thoughtful smile"></div>
-      <button class="satellite sana" type="button" data-loop="sana" aria-label="Plan a follow-up with Sana"></button>
-      <button class="satellite tap" type="button" data-loop="tap" aria-label="Plan a call to the plumber"></button>
-      <button class="satellite trip" type="button" data-loop="trip" aria-label="Plan how to choose between train and flight"></button>
-      <button class="satellite lease" type="button" data-loop="lease" aria-label="Plan when to review the lease"></button>
+      <button class="satellite sana" type="button" data-loop="sana" aria-label="Clear the thought about Sana">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-ask"/></svg>
+      </button>
+      <button class="satellite tap" type="button" data-loop="tap" aria-label="Clear the thought about the plumber">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3H3a1 1 0 0 0-1 1c.7 9.6 8.4 17.3 18 18a1 1 0 0 0 1-1v-4l-5-2-2.5 2a18 18 0 0 1-6.5-6.5L9 8 7 3Z"/></svg>
+      </button>
+      <button class="satellite trip" type="button" data-loop="trip" aria-label="Clear the thought about travel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10 22 2l-8 20-3-9-9-3Zm9 3L22 2"/></svg>
+      </button>
+      <button class="satellite lease" type="button" data-loop="lease" aria-label="Clear the thought about the lease">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-schedule"/></svg>
+      </button>
     </div>
   </div>
 </header>
@@ -893,6 +895,7 @@ footer { background:var(--deep); color:#cfe8de; padding-block:34px; } footer .co
   const loops = Object.keys(plans).map(key => ({
     key,
     note: document.querySelector('.intr[data-loop="' + key + '"]'),
+    ring: scene.querySelector('circle.' + key),
     object: scene.querySelector('[data-loop="' + key + '"]')
   }));
 
@@ -900,14 +903,14 @@ footer { background:var(--deep); color:#cfe8de; padding-block:34px; } footer .co
     scene.classList.add('started');
     const focused = document.activeElement;
     let focusTarget;
-    for (const {key, note, object} of selected) {
+    for (const {key, note, object, ring} of selected) {
       if (note.hidden) continue;
       if (focused === note || focused === object) {
         const control = focused === note ? 'note' : 'object';
         focusTarget = loops.find(loop => !loop.note.hidden && !selected.includes(loop))?.[control] || quietButton;
       }
       if (!reducedMotion.matches && object.animate) {
-        const echo = object.cloneNode(false);
+        const echo = object.cloneNode(true);
         echo.disabled = true;
         echo.setAttribute('aria-hidden', 'true');
         echo.classList.remove('highlight');
@@ -920,6 +923,8 @@ footer { background:var(--deep); color:#cfe8de; padding-block:34px; } footer .co
         ], {duration:320, easing:'ease-out'});
         animation.finished.then(() => echo.remove(), () => echo.remove());
       }
+      ring.classList.add('closed');
+      ring.classList.remove('highlight');
       note.hidden = object.hidden = true;
       note.classList.remove('highlight');
       object.classList.remove('highlight');
@@ -959,6 +964,7 @@ footer { background:var(--deep); color:#cfe8de; padding-block:34px; } footer .co
       control.addEventListener('click', () => showPlans([loop]));
     }
     function highlight(active) {
+      loop.ring.classList.toggle('highlight', active);
       note.classList.toggle('highlight', active);
       object.classList.toggle('highlight', active);
     }
@@ -969,7 +975,10 @@ footer { background:var(--deep); color:#cfe8de; padding-block:34px; } footer .co
       return;
     }
     scene.querySelectorAll('.leaving').forEach(node => node.remove());
-    for (const {note, object} of loops) note.hidden = object.hidden = false;
+    for (const {note, object, ring} of loops) {
+      ring.classList.remove('closed');
+      note.hidden = object.hidden = false;
+    }
     nextSteps.replaceChildren();
     nextSteps.hidden = true;
     scene.classList.remove('clear', 'started');
