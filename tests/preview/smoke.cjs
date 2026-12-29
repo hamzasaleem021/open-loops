@@ -4,10 +4,9 @@ const {pathToFileURL} = require('node:url')
 const path = require('node:path')
 const assert = require('node:assert/strict')
 
-const url = pathToFileURL(path.resolve(__dirname,'../../../Open-Loops-Jev-Preview.html')).href
+const url = pathToFileURL(path.resolve(__dirname,'../../../Open-Loops-Smart-Sort-Preview.html')).href
 
-// Observe the preview's synthetic client. Hold one response until after cancellation
-// so the test exercises a real stale response without a timing-dependent race.
+// Hold responses to exercise real edits in flight. All traffic stays in the fixture.
 function observePreview() {
   const trace = window.previewTrace = {sent:[],hold:false}
   let client
@@ -19,13 +18,11 @@ function observePreview() {
         const invoke = db.functions.invoke.bind(db.functions)
         db.functions.invoke = async (name,options) => {
           if (name !== 'intelligence') return invoke(name,options)
-          const call = {body:structuredClone(options.body),aborted:false,returned:false}
-          trace.sent.push(call)
-          options.signal?.addEventListener('abort', () => {call.aborted=true},{once:true})
-          if (trace.hold) await new Promise(resolve => {trace.release=resolve})
-          const result = await invoke(name,options)
-          call.returned = true
-          return result
+          trace.sent.push(structuredClone(options.body))
+          if (trace.hold) await new Promise(resolve => {trace.hold=false; trace.release=resolve})
+          if (trace.legacy) return options.body.titles
+            ? {error:{context:{status:400}}} : {data:{kind:'let_go'}}
+          return trace.reply || invoke(name,options)
         }
         return db
       }}
@@ -33,70 +30,118 @@ function observePreview() {
   })
 }
 
-async function reviewFlows(page,sample) {
-  const click = action => page.locator('#overlay-root [data-action="ct-'+action+'"]').click()
-  const calls = () => page.evaluate(() => window.previewTrace.sent)
-  const loops = () => page.evaluate(() => JSON.parse(localStorage.getItem('ol_mock_v2:demo')).loops)
-  const original = await loops()
-  const ride = original.find(l => l.id==='ride')
-  const draft = async () => assert.equal(await page.locator('#capture-input').inputValue(),sample)
-  const matches = page.locator('[data-ct-index]')
-  assert.equal(ride.continuity.backup.text,'Call Metro Vans')
-  assert.deepEqual(await calls(),[])
-  await click('review')
-  assert.equal(await matches.count(),1)
-  assert(await matches.first().isChecked())
-  assert.deepEqual(await calls(),[])
-  await click('back')
-  await draft()
-  assert.deepEqual(await calls(),[])
+const calls = page => page.evaluate(() => window.previewTrace.sent)
+const loops = page => page.evaluate(() => JSON.parse(localStorage.getItem('ol_mock_v2:demo')).loops)
+const stored = (page,id) => page.evaluate(async id =>
+  (await window.supabase.createClient().from('loops').select('*').eq('id',id).maybeSingle()).data,id)
+const release = page => page.evaluate(() => {window.previewTrace.hold=false; window.previewTrace.release()})
+const noBrand = async page => assert.doesNotMatch(await page.locator('body').innerText(),/Jev|TypeSafe/i)
+async function manualOnly(page) {
+  await noBrand(page)
+  assert.doesNotMatch(await page.locator('#overlay-root').innerText(),/Smart Sort/i)
+}
+const classifyButton = page => page.locator('#app-main .page-head [data-action=ct-classify]')
+const ready = page => page.locator('#app-main .page-head [data-action=ct-classify]:enabled').waitFor()
 
-  // An unchecked loop must be completely absent from the outgoing context.
-  await click('review')
-  await matches.first().uncheck()
-  await click('send')
-  await page.getByText('No clear match',{exact:true}).waitFor()
-  assert.deepEqual((await calls())[0].body,{reviewed:true,text:sample,candidates:[]})
-  await click('refine')
-  assert.equal(await matches.first().isChecked(),false)
-  await matches.first().check()
-  assert.equal((await calls()).length,1)
-  await click('back')
-  await draft()
+async function capture(page,title,typed=false) {
+  await page.click('.new-loop')
+  await page.fill('#capture-input',title)
+  if (typed) {
+    await page.click('#overlay-root .capture-kinds summary')
+    await page.click('#overlay-root .kind-pick.do')
+  }
+  await manualOnly(page)
+  await page.click('#overlay-root [data-action=save-raw-loop]')
+  const card = page.locator('#tab-inbox article').filter({hasText:title})
+  await card.locator(typed ? '.kind-chip.do' : '.kind-chip.inbox').waitFor()
+  return card
+}
 
-  await click('review')
+async function classifyAndShape(page) {
+  const weekend = page.locator('#tab-inbox article[data-loop-id=weekend]')
+  const classify = classifyButton(page)
+  await capture(page,'Call the office',true)
+  const ask = await capture(page,'Ask Bilal for a quote')
+  assert.equal(await page.locator('#app-main [data-action=ct-classify]').count(),1)
+  assert.match(await classify.innerText(),/Smart Sort/)
+  const original = await loops(page)
+  const eligible = l=>l.status==='inbox' && !l.kind
+  const inbox = original.filter(eligible)
+  assert.equal(inbox.length,4)
+  assert.deepEqual(await calls(page),[])
+
   await page.evaluate(() => {window.previewTrace.hold=true})
-  await click('send')
-  await page.getByText('Cancel and go back',{exact:true}).click()
-  await draft()
-  assert((await calls())[1].aborted)
-  await page.evaluate(() => {window.previewTrace.hold=false; window.previewTrace.release()})
-  await page.waitForFunction(() => window.previewTrace.sent[1].returned)
-  await draft()
-  assert.deepEqual(await loops(),original)
+  await classify.click()
+  assert(await classify.isDisabled())
+  await classify.dispatchEvent('click')
+  await page.waitForFunction(() => !!window.previewTrace.release)
+  await release(page)
+  await weekend.locator('.kind-chip.decide').waitFor()
+  await ask.locator('.kind-chip.ask').waitFor()
+  await page.locator('#tab-inbox article[data-loop-id=dentist] .kind-chip.schedule').waitFor()
+  await page.locator('#tab-inbox article[data-loop-id=design] .kind-chip.ask').waitFor()
+  const sent = await calls(page)
+  sent[0].titles.sort()
+  assert.deepEqual(sent,[{reviewed:true,titles:inbox.map(l=>l.rawText).sort()}])
+  assert(await classify.isHidden())
+  assert.equal(await page.locator('#overlay-root [role=dialog]').count(),0)
+  await noBrand(page)
+  const saved = await loops(page)
+  for (const item of original) {
+    const changed = saved.find(l=>l.id===item.id)
+    if (!eligible(item)) {
+      assert.deepEqual(changed,item)
+      continue
+    }
+    for (const key of ['status','rawText','promptAnswer','details','wakeAt','completedAt','position']) {
+      assert.deepEqual(changed[key],item[key],key)
+    }
+    assert.equal((await stored(page,item.id)).kind,changed.kind)
+  }
+  await page.locator('#toast.visible .toast-action').filter({hasText:/Undo/i}).click()
+  await weekend.locator('.kind-chip.inbox').waitFor()
+  await ask.locator('.kind-chip.inbox').waitFor()
+  for (const item of inbox) assert.equal((await stored(page,item.id)).kind,null)
+  await classify.click()
+  await weekend.locator('.kind-chip.decide').waitFor()
+  await ask.locator('.kind-chip.ask').waitFor()
 
-  await click('review')
-  await click('send')
-  await page.locator('[data-action=ct-take]').waitFor()
-  assert.deepEqual((await calls())[2].body,{reviewed:true,text:sample,candidates:[{
-    title:ride.rawText,note:ride.promptAnswer,kind:ride.kind,sent:ride.details.sentText
-  }]})
-  assert.match(await page.locator('#ct-title').innerText(),/still waiting/i)
-  await click('back')
-  await draft()
-  assert.deepEqual(await loops(),original)
+  // A manual choice still wins, and only Shape it moves this item.
+  await weekend.locator('[data-action=define-raw]').click()
+  await page.click('#overlay-root .define-kind-chip.decide')
+  await manualOnly(page)
+  await page.click('#overlay-root .kind-tile.do')
+  await page.click('#overlay-root [data-action=define-next][data-skip]')
+  await page.click('#overlay-root [data-action=finish-define-raw][data-status=active]')
+  await page.locator('#tab-now article[data-loop-id=weekend] .kind-chip.do').waitFor()
+  assert.equal((await loops(page)).find(l=>l.id==='weekend').kind,'do')
+  assert.equal((await calls(page)).length,2)
+}
 
-  await click('review')
-  await click('send')
+async function manualUpdates(page) {
+  const before = await calls(page)
+  const click = action => page.locator('#overlay-root [data-action="ct-'+action+'"]').click()
+  const menu = page.locator('#tab-now [data-action=open-menu][data-loop-id=ride]')
+  const ride = (await loops(page)).find(l=>l.id==='ride')
+  const sample = 'Bilal says he can confirm tomorrow'
+  assert.equal(await page.locator('#app-main [data-action=ct-classify]').count(),0)
+  await page.click('#settings-btn')
+  await page.locator('#settings-title').waitFor()
+  await manualOnly(page)
+  await page.keyboard.press('Escape')
+  await menu.click()
+  await click('note')
+  await page.fill('#ct-text',sample)
+  await manualOnly(page)
+  await click('save-note')
+  await menu.click()
+  await click('history')
+  assert((await page.locator('#overlay-root .ct-history').innerText()).includes(sample))
   await click('take')
-  assert.deepEqual(await loops(),original)
   assert.match(await page.locator('#overlay-root').innerText(),/Call Metro Vans/)
   await click('do')
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('ol_mock_v2:demo')).loops
-    .some(l => l.id==='ride' && l.kind==='do'))
-  const all = await loops()
-  assert.equal(all.length,original.length)
-  const after = all.find(l => l.id==='ride')
+  await page.locator('#tab-now article[data-loop-id=ride] .kind-chip.do').waitFor()
+  const after = (await loops(page)).find(l=>l.id==='ride')
   assert.equal(after.status,'active')
   assert.equal(after.promptAnswer,'Call Metro Vans')
   assert.equal(after.rawText,ride.rawText)
@@ -106,47 +151,50 @@ async function reviewFlows(page,sample) {
   assert(history.some(e => e.label==='Update' && e.text===sample))
   assert(history.some(e => e.label==='Previous request' && e.text===ride.details.sentText))
   assert(history.some(e => e.id===ride.continuity.events[0].id))
-  const persisted = await page.evaluate(async () =>
-    (await window.supabase.createClient().from('loops').select('*').eq('id','ride').maybeSingle()).data)
-  assert.equal(persisted.kind,'do')
-  assert.deepEqual(persisted.continuity.events,history)
-  await page.locator('#tab-now [data-action=open-menu][data-loop-id=ride]').click()
-  await click('history')
-  assert((await page.locator('.ct-history').innerText()).includes(sample))
+  assert.deepEqual((await stored(page,'ride')).continuity.events,history)
+  assert.deepEqual(await calls(page),before)
+}
+
+async function editAndRetry(page) {
+  const initial = 'Choose between red and blue'
+  const title = 'Let go of this project'
+  await capture(page,initial)
+  const card = page.locator('#tab-inbox article').filter({hasText:initial})
+  const classify = classifyButton(page)
+  await page.evaluate(() => {window.previewTrace.hold=true})
+  await classify.click()
+  await card.locator('.loop-title').click()
+  await page.fill('#tab-inbox .inline-edit-input',title)
+  await page.click('#tab-inbox [data-action=inline-edit-save]')
+  await release(page)
+  await ready(page)
+  const edited = await loops(page)
+  assert.equal(edited.find(l=>l.rawText===title).kind,null)
+
+  // Errors, abstention and invalid values preserve the Inbox and allow retry.
+  for (const reply of [{error:{context:{status:503}}},{data:{kinds:[null]}},{data:{kinds:['invalid']}}]) {
+    await page.evaluate(result => {window.previewTrace.reply=result},reply)
+    await classify.click()
+    await ready(page)
+    await noBrand(page)
+    assert.deepEqual(await loops(page),edited)
+  }
+  // A legacy endpoint rejects the batch. Only the eligible title is retried.
+  await page.evaluate(() => {window.previewTrace.legacy=true})
+  await classify.click()
+  const changed = page.locator('#tab-inbox article').filter({hasText:title})
+  await changed.locator('.kind-chip.let_go').waitFor()
+  assert.deepEqual((await calls(page)).slice(2),[
+    ...[initial,title,title,title,title].map(text=>({reviewed:true,titles:[text]})),
+    {reviewed:true,text:title,candidates:[]}
+  ])
+  const letGo = (await loops(page)).find(l=>l.rawText===title)
+  assert.equal(letGo.status,'inbox')
+  assert.equal(letGo.kind,'let_go')
+  assert(!letGo.completedAt)
+  await changed.locator('[data-action=define-raw]').click()
+  await page.locator('#overlay-root [data-action=finish-define-raw][data-status=released]').waitFor()
   await page.keyboard.press('Escape')
-
-  // Choosing the suggested kind only changes the draft. Saving is separate.
-  await page.locator('.new-loop').click()
-  const title = 'Choose between red and blue'
-  await page.fill('#capture-input',title)
-  await page.click('.capture-kinds summary')
-  await page.click('.kind-pick.do')
-  await click('review')
-  assert.equal((await calls()).length,4)
-  await click('send')
-  await click('kind')
-  assert.equal(await page.locator('.kind-pick.decide').getAttribute('aria-pressed'),'true')
-  assert.equal(await page.locator('#capture-input').inputValue(),title)
-  assert.deepEqual(await loops(),all)
-  await page.click('[data-action="save-raw-loop"]')
-  await page.locator('#tab-inbox .loop-title').first().waitFor()
-  const captured = (await loops()).find(l=>l.rawText===title)
-  assert.equal(captured.kind,'decide')
-  assert.equal(captured.status,'inbox')
-
-  // Shape an existing Inbox item. It should keep its original id and stay
-  // untouched until the user explicitly chooses its destination.
-  await page.locator('[data-action=define-raw][data-loop-id=weekend]').click()
-  await click('review')
-  await click('send')
-  await click('kind')
-  await page.locator('.define-kind-chip.decide').waitFor()
-  assert.equal((await loops()).find(l=>l.id==='weekend').kind,null)
-  await page.locator('[data-action=define-next][data-skip]').click()
-  await page.locator('[data-action=finish-define-raw][data-status=active]').click()
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('ol_mock_v2:demo')).loops
-    .some(l => l.id==='weekend' && l.kind==='decide' && l.status==='active'))
-  assert.equal((await calls()).length,6)
 }
 
 async function exercise(browser,width) {
@@ -160,28 +208,22 @@ async function exercise(browser,width) {
   page.setDefaultTimeout(4000)
   await page.addInitScript(observePreview)
   await page.goto(url)
-  const active = page.locator('#tab-now .loop-title')
-  await active.first().waitFor()
-  assert.equal(await active.count(),2)
-  assert.match(await active.first().innerText(), /airport ride/)
-  assert.match(await page.locator('.demo-strip').innerText(), /Offline Jev demo/)
+  await ready(page)
+  assert.doesNotMatch(await page.title(),/Jev|TypeSafe/i)
+  await noBrand(page)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width)
-  await page.click('#demo-update')
-  const sample = 'Bilal says he can confirm tomorrow'
-  assert.equal(await page.locator('#capture-input').inputValue(),sample)
-  await reviewFlows(page,sample)
-  await page.click('#demo-update')
-  await page.click('[data-action="save-raw-loop"]')
-  await page.locator('#tab-inbox .loop-title').first().waitFor()
-  assert.match(await page.locator('#tab-inbox').innerText(),/Bilal says/)
+  await classifyAndShape(page)
+  await manualUpdates(page)
+  await editAndRetry(page)
   await page.reload()
-  await active.first().waitFor()
   // Both account storage and the synthetic database must reset with every reload.
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('ol_mock_v2:demo')).loops.length),3)
+  await ready(page)
+  assert.equal((await loops(page)).length,6)
+  assert.equal((await stored(page,'weekend')).kind,null)
   assert.deepEqual(requests,[])
   assert.deepEqual(errors,[])
   await page.close()
-  console.log('PASS isolated preview, consent, exclusion, cancel, backup history, kind, Shape and reload at',width)
+  console.log('PASS isolated preview, Smart Sort, manual flows, stale replies and reload at',width)
 }
 
 ;(async () => {

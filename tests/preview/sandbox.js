@@ -21,14 +21,6 @@
   })
   document.addEventListener('click', event => {
     if (event.target.closest('a')) event.preventDefault()
-    if (event.target.id !== 'demo-update') return
-    document.querySelector('.new-loop')?.click()
-    const field = document.getElementById('capture-input')
-    if (field) {
-      field.value = 'Bilal says he can confirm tomorrow'
-      field.dispatchEvent(new Event('input', {bubbles:true}))
-      field.focus()
-    }
   }, true)
 
   const id = 'demo'
@@ -39,6 +31,7 @@
     SUPABASE_KEY:'nonfunctional-demo-placeholder'
   }
   localStorage.setItem(key + '_onboarded:' + id, '1')
+  sessionStorage.setItem(key + '_tab:' + id, 'inbox')
   localStorage.setItem(key + '_sound', 'off')
   localStorage.setItem(key + '_sound_hinted', '1')
   const at = hours => new Date(Date.now() + hours * 3600000).toISOString()
@@ -57,7 +50,13 @@
     {...base,id:'slides',position:2,raw_text:'Finish the pitch deck',kind:'do',
       prompt_answer:'Add the new sales figures to slide 4'},
     {...base,id:'weekend',position:1,raw_text:'Choose between the mountains and the beach',
-      status:'inbox',kind:null,prompt_answer:''}
+      status:'inbox',kind:null,prompt_answer:''},
+    {...base,id:'dentist',position:0,raw_text:'Dentist appointment on Friday at 3pm',
+      status:'inbox',kind:null,prompt_answer:''},
+    {...base,id:'design',position:-1,raw_text:'Ask Sara for the updated design',
+      status:'inbox',kind:null,prompt_answer:''},
+    {...base,id:'book',position:-2,raw_text:'Return the library book',
+      status:'inbox',kind:'do',prompt_answer:''}
   ]
   const rows = new Map(seed.map(row => [row.id,row]))
   const success = data => ({data:structuredClone(data),error:null})
@@ -91,31 +90,18 @@
     }
     return query
   }
-  // Replay the Dec 29 live synthetic response for the exact Bilal example.
-  // Other examples are simulated. This preview has no inference client.
+  // Simulate the bulk endpoint locally. The fixture never makes a network call.
   async function invoke(name,{body}) {
-    if (name !== 'intelligence') return unavailable()
+    if (name !== 'intelligence' || body.reviewed !== true || !Array.isArray(body.titles) ||
+        !body.titles.length || body.titles.length > 8) return unavailable()
     await new Promise(resolve => setTimeout(resolve, 260))
-    const {text,candidates=[]} = body
-    if (text==='Bilal says he can confirm tomorrow' && candidates.length===1 &&
-      candidates[0].title==='Saturday’s airport ride' && candidates[0].note==='Bilal' &&
-      candidates[0].sent===sent && candidates[0].kind==='ask') {
-      return success({kind:null,match:0,progress:'waiting',owner:'other'})
-    }
-    const bilal = /\bbilal\b/i.test(text)
-    const index = bilal ? candidates.findIndex(c => /bilal/i.test([c.title,c.note,c.sent].join(' '))) : -1
-    const progress = index < 0 ? 'unclear' :
-      /unavailable|declined|can['’]t|cannot|nahi/i.test(text) ? 'declined' :
-      /tomorrow|later|kal|waiting/i.test(text) ? 'waiting' :
-      /confirmed|booked|done/i.test(text) ? 'fulfilled' :
-      /part|some|only/i.test(text) ? 'partial' : 'unclear'
-    const kind = index >= 0 ? null :
-      /decide|choose|between/i.test(text) ? 'decide' :
+    const kinds = body.titles.map(text =>
+      /^(let go of|drop|abandon)\b/i.test(text) ? 'let_go' :
+      /\b(decide|choose|between)\b/i.test(text) ? 'decide' :
       /^(ask|message|ping|email|text)\b/i.test(text) ? 'ask' :
-      /schedule|meeting|appointment/i.test(text) ? 'schedule' :
-      /^(buy|send|call|finish|write|pay|collect|add)\b/i.test(text) ? 'do' : null
-    return success({kind,match:index < 0 ? null : index,progress,
-      owner:progress==='waiting' ? 'other' : (kind || progress==='declined') ? 'me' : 'unknown'})
+      /\b(schedule|meeting|appointment)\b/i.test(text) ? 'schedule' :
+      /^(buy|send|call|finish|write|pay|collect|add)\b/i.test(text) ? 'do' : null)
+    return success({kinds})
   }
   window.supabase = {createClient: () => ({
     from, functions:{invoke},

@@ -16,9 +16,9 @@ Capture a thought, decide what it needs, and keep just a few commitments in focu
 | iPhone or iPad | Open the [web app](https://openloops.auxila.cc/open-loops.html) in Safari and choose **Share → Add to Home Screen**. |
 | Desktop | Use the web app in a browser or choose the browser’s install option where available. |
 
-**Open Loops 33** adds updates, loop history and backup plans. [Jev reviews](docs/jev.md) are optional. Choose **Send to Jev** to have TypeSafe AI review the text and checked items. You can hide the controls in Settings.
+In **Inbox**, tap [Smart Sort](docs/jev.md) once to assign kinds to loops that have none. Only those titles go to the AI service. Existing kinds stay as you set them, and every loop stays in Inbox. Use **Undo** to reverse the batch or **Shape it** to change an individual kind.
 
-Install the web app as a PWA or download Android 33.1. This release fixes an update check that could be skipped when restoring a signed-in session. If you are still on 32.3 or 33, wait for sync and open the APK. Choose Update and keep your existing installation. Both use the same Supabase accounts.
+**Open Loops 33.2** is available on the web and as signed Android update 4. Open the app online, let it sync, then close and reopen it. Check Settings for version 33.2. The Android 33.1 installer includes a fix for missed update checks. If you are still on 32.3 or 33 and cannot update automatically, wait for sync and open the APK. Choose Update and keep your existing installation.
 
 On Android, request a sign-in link from the app and open the email on that phone. If the link stays in the browser, enable **Open supported links** for Open Loops in Android settings and request a fresh link. When switching from the PWA, let pending edits sync first. Turn off reminders in the old installation if you receive duplicates.
 

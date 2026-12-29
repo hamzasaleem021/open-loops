@@ -1,42 +1,11 @@
-// Optional suggestions and confirmed events. Shared by the PWA and the Vite build.
-// This module never stores a Jev response, and doesn't own an offline queue.
+// Shared by the PWA and the Vite build. Only saved loop changes are queued.
 (() => {
   'use strict';
-  const kinds = ['do', 'ask', 'decide', 'schedule', 'let_go'];
-  const outcomes = {
-    waiting: 'A reply, still waiting',
-    fulfilled: 'The request looks fulfilled',
-    declined: 'They can’t do it',
-    partial: 'Some progress, more to go',
-    unclear: 'A possible update',
-  };
-  const owners = { me: 'Your move', other: 'Waiting on someone else', unknown: '' };
-  const filler = new Set('the and that this have has are was for you they says will from with that tomorrow today said need about kal hai kar ki ka ko'.split(' '));
-  const words = value => new Set((value.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
-    .filter(w => w.length > 1 && !filler.has(w)));
-  function pickCandidates(loops, text) {
-    const terms = words(text);
-    // Local retrieval only. Unrelated notes never get added to fill the quota.
-    return loops.filter(l => l.status === 'active' || l.status === 'waiting').map(l => {
-      const vocabulary = words([l.rawText, l.promptAnswer, l.details?.sentText].join(' '));
-      let score = 0;
-      for (const term of terms) if (vocabulary.has(term)) score += Math.min(term.length, 8);
-      return { loop: l, score };
-    }).filter(hit => hit.score).sort((a,b) => b.score - a.score).slice(0,5).map(hit => hit.loop);
-  }
   function version(loop) {
     return loop && JSON.stringify([loop.id, loop.updatedAt, loop.rawText, loop.promptAnswer, loop.kind,
       loop.status, loop.wakeAt, loop.details, loop.continuity?.events?.[0]?.id, loop.continuity?.backup]);
   }
-  function snapshot(loop) {
-    return { id:loop.id, version:version(loop), include:true,
-      fields:{ title:loop.rawText, note:loop.promptAnswer || '', kind:loop.kind || '', sent:loop.details?.sentText || '' } };
-  }
-  function validResult(result, size) {
-    return !!result && (result.kind === null || kinds.includes(result.kind)) &&
-      (result.match === null || (Number.isInteger(result.match) && result.match >= 0 && result.match < size)) &&
-      Object.hasOwn(outcomes, result.progress) && Object.hasOwn(owners, result.owner);
-  }
+  const snapshot = loop => ({ id:loop.id, version:version(loop) });
   function parseLocal(value) {
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
     const d = new Date(value);
@@ -52,10 +21,7 @@
     const {esc, getLoop, actSheet, actField, actLoopBox, kindMeta} = h;
     const current = () => h.view.overlay;
     const local = loop => loop.continuity || {events:[]};
-    const preference = () => h.key('open_loops_hide_jev');
-    function visible() {
-      try { return !!preference() && localStorage.getItem(preference()) !== '1'; } catch { return true; }
-    }
+    const isStale = ref => !ref || version(getLoop(ref.id)) !== ref.version;
     const entry = (label, text) => ({id:h.uid('evt'), at:new Date().toISOString(), label, text:text || ''});
     function append(loop, patch, events, backup = local(loop).backup) {
       const previous = local(loop).events || [];
@@ -99,21 +65,145 @@
     const button = (action,label,sub='',primary=false) => h.actBtn({action:'ct-'+action,label,sub,primary,loopId:''});
     const link = (action,label,id='') => `<button class="act-link ct-link" type="button" data-action="ct-${action}" data-loop-id="${esc(id)}">${esc(label)}</button>`;
     const menuButton = (a,l,id) => `<button class="menu-item" type="button" data-action="ct-${a}" data-loop-id="${esc(id)}">${h.glyph('arrow')}${esc(l)}</button>`;
-    const reviewButton = () => visible() ? `<button type="button" class="ct-ask" data-action="ct-review">${h.glyph('decide')}Review with Jev</button>` : '';
+    // Smart Sort operates on the titles visible at the time of the click.
+    // Never queue a classification request or send IDs, notes or history.
+    let sorting = null, sortFeedback = null;
+    const untyped = loop => loop.status === 'inbox' && !loop.kind && !!loop.rawText.trim();
+    // A sync echo may replace the local timestamp with the server's time.
+    // Compare content and history so that alone cannot invalidate Undo.
+    const sortVersion = loop => loop && JSON.stringify([h.review(loop), local(loop).events?.[0]?.id, local(loop).backup]);
+    const sortSnapshot = loop => ({id:loop.id, version:sortVersion(loop)});
+    const untouched = ref => sortVersion(getLoop(ref.id)) === ref.version && h.view.inlineEditId !== ref.id &&
+      current()?.loopId !== ref.id && current()?.target?.id !== ref.id;
+    function sortButton(rows) {
+      const count = rows.filter(untyped).length;
+      if (!count && !sorting) return '';
+      return `<div class="ct-sort">
+        <button type="button" data-action="ct-classify" aria-describedby="ct-sort-info" ${sorting ? 'disabled aria-busy="true"' : ''}>
+          ${h.glyph('sparkles')}${sorting ? 'Sorting…' : 'Smart Sort'}
+        </button>
+        <span id="ct-sort-info" role="status">${sorting?.waiting ? 'Sorting will resume in a minute.' :
+          (count === 1 ? '1 loop needs' : count + ' loops need') + ' a kind. AI reads titles only.'}</span>
+      </div>`;
+    }
+    function cancelSort() {
+      sorting?.controller.abort();
+      sorting = null;
+      sortFeedback = null;
+    }
+    function showSortFeedback() {
+      if (!sortFeedback || current() || h.view.activeTab !== 'inbox') return;
+      const {message, options} = sortFeedback;
+      sortFeedback = null;
+      h.toast(message, options);
+    }
+    async function waitForQuota(run) {
+      run.waiting = true;
+      if (h.view.activeTab === 'inbox') h.renderMain();
+      const {signal} = run.controller;
+      await new Promise(resolve => {
+        const timer = setTimeout(finish, 60000);
+        function finish() {
+          clearTimeout(timer);
+          signal.removeEventListener('abort', finish);
+          resolve();
+        }
+        signal.addEventListener('abort', finish, {once:true});
+      });
+      run.waiting = false;
+      if (!signal.aborted && h.view.activeTab === 'inbox') h.renderMain();
+    }
+    function saveKinds(results) {
+      const changes = [];
+      const label = k => (kindMeta[k] || kindMeta.inbox).label;
+      for (const ref of results.filter(untouched)) {
+        const loop = getLoop(ref.id);
+        const patch = {kind:ref.kind};
+        // Use the same revision guard for assignment and Undo. Neither
+        // changes the loop's destination, reminders, original request or backup.
+        append(loop, patch, [entry(label(loop.kind) + ' → ' + label(ref.kind))]);
+        changes.push({id:loop.id, patch});
+      }
+      if (changes.length) h.saveKinds(changes);
+      return changes.map(({id}) => sortSnapshot(getLoop(id)));
+    }
+    async function sortInbox() {
+      const account = h.account();
+      if (!account || sorting || current() || h.view.activeTab !== 'inbox') return;
+      if (!navigator.onLine) return h.toast('Connect to the internet to use Smart Sort.');
+      if (h.view.inlineEditId) return h.toast('Save or cancel your edit first.');
+      const items = h.loops().filter(untyped).map(sortSnapshot);
+      if (!items.length) return;
+      const run = sorting = {controller:new AbortController(), waiting:false};
+      const {signal} = run.controller;
+      const results = [];
+      let error = '', legacy = false, retriedAt = -1;
+      h.renderMain();
+      try {
+        for (let i = 0; i < items.length;) {
+          if (signal.aborted || account !== h.account()) return;
+          if (!navigator.onLine) throw Error();
+          const size = legacy ? 1 : 8;
+          const group = items.slice(i, i + size).filter(untouched);
+          if (!group.length) { i += size; continue; }
+          const titles = group.map(ref => getLoop(ref.id).rawText.trim());
+          let kinds;
+          try {
+            const body = legacy ? {reviewed:true, text:titles[0], candidates:[]} : {reviewed:true, titles};
+            const reply = await h.request(body, signal);
+            kinds = legacy ? [reply.kind] : reply.kinds;
+          } catch (e) {
+            // The previous function rejects batches before contacting the model.
+            if (signal.aborted || account !== h.account()) return;
+            if (!legacy && i === 0 && e?.status === 400) { legacy = true; continue; }
+            // A large Inbox can exceed the per-minute quota. Retry a blocked
+            // batch once, checking the account and each loop again first.
+            if (i > 0 && e?.status === 429 && retriedAt !== i) {
+              retriedAt = i;
+              await waitForQuota(run);
+              continue;
+            }
+            throw e;
+          }
+          if (!Array.isArray(kinds) || kinds.length !== group.length ||
+              !kinds.every(k => k === null || h.validKinds.has(k))) throw Error();
+          group.forEach((ref, j) => {
+            if (kinds[j]) results.push({...ref, kind:kinds[j]});
+          });
+          i += size;
+        }
+      } catch (e) {
+        error = e?.status === 429 ? 'Try again in a minute.' :
+          e?.status === 401 ? 'Sign in again to use Smart Sort.' : 'Smart Sort is unavailable. Try again later.';
+      } finally {
+        if (sorting === run) sorting = null;
+      }
+      if (signal.aborted || account !== h.account()) return;
+      const saved = saveKinds(results);
+      if (h.view.activeTab === 'inbox') h.renderMain();
+      if (!saved.length) {
+        if (!current() && h.view.activeTab === 'inbox') {
+          h.toast(error || (items.some(untouched) ? 'No clear kind found. Choose one with Shape it.' : 'Inbox changed. Nothing was sorted.'));
+        }
+        return;
+      }
+      const rest = items.length - saved.length;
+      const message = `Sorted ${saved.length} ${saved.length === 1 ? 'loop' : 'loops'}.` +
+        (rest ? ` ${rest} unchanged.` : '') + (error ? ' ' + error : '');
+      sortFeedback = {message, options:{tip:true, duration:8000, action:'Undo', onAction() {
+        if (account !== h.account()) return;
+        const undone = saveKinds(saved.map(ref => ({...ref, kind:null})));
+        h.renderMain();
+        h.toast(undone.length === saved.length ? 'Smart Sort undone.' : 'Kept later changes.');
+      }}};
+      showSortFeedback();
+    }
     function settings() {
-      const active = visible();
       const conflicts = h.conflicts();
-      return `<section class="settings-section">
-        <div class="settings-label">Jev reviews</div>
-        <p class="settings-helper">Show Review with Jev in Capture, Shape and updates on this device.</p>
-        <div class="seg-row" role="group" aria-label="Show Jev reviews">
-        ${['Show','Hide'].map((label,i)=>`<button type="button" data-action="ct-visibility" data-hide="${i}" aria-pressed="${active===!i}" class="${active===!i?'active':''}">${label}</button>`).join('')}
-        </div>
-        ${active ? link('sample','Try a sample review') : ''}
-      </section>` + (conflicts.length ? `<section class="settings-section">
+      return conflicts.length ? `<section class="settings-section">
         <div class="settings-label">Changes on another device</div>
         <p class="settings-helper">Review these loops to resume syncing your changes.</p>
-        ${conflicts.map(c=>menuButton('conflict',c.title,c.id)).join('')}</section>` : '');
+        ${conflicts.map(c=>menuButton('conflict',c.title,c.id)).join('')}</section>` : '';
     }
     function menu(loop) {
       return (loop.status === 'released' ? '' : menuButton('note','Add an update',loop.id)) +
@@ -128,14 +218,12 @@
         ? 'Backup' + (backup.cutoff ? ' · ' + readable(backup.cutoff) : '') + ' · ' + backup.text
         : 'Update · ' + update.text)}</button>`;
     }
-    function planBox(loop, replyTime) {
+    function planBox(loop) {
       const backup = canPlan(loop) && local(loop).backup;
       if (!backup) return '';
       const expired = backup.cutoff && Date.parse(backup.cutoff) <= Date.now();
-      const late = !expired && backup.cutoff && replyTime?.date >= new Date(backup.cutoff);
-      return `<div class="ct-plan"><strong>${expired ? 'Cutoff passed' : late ? 'Your backup may expire first' : 'Your backup plan'}</strong>
+      return `<div class="ct-plan"><strong>${expired ? 'Cutoff passed' : 'Your backup plan'}</strong>
         <p dir="auto">${esc(backup.text)}${backup.cutoff ? ' · '+esc(readable(backup.cutoff)) : ''}</p>
-        ${late ? `<p class="ct-explain">If “${esc(replyTime.text)}” is the reply time, check in before the cutoff.</p>` : ''}
         ${link(expired ? 'plan' : 'take',expired ? 'Review the plan' : 'Use this backup',loop.id)}</div>`;
     }
     function checkWake(loop, wakeAt) {
@@ -155,54 +243,14 @@
     const timeField = (id,label,value) => actField(id,label,
       `<input class="ct-time" id="${id}" type="datetime-local" value="${esc(value)}">`);
     const back = label => link('back',label || 'Back');
-    const isStale = ref => !ref || version(getLoop(ref.id)) !== ref.version;
-    const changed = ov => ov.account !== h.account() || (ov.target && isStale(ov.target)) ||
-      (ov.source && isStale(ov.source)) || ov.checked?.some(isStale);
+    const changed = ov => ov.account !== h.account() || (ov.target && isStale(ov.target));
     function stale(ov) {
-      if (ov.account!==h.account()) return panel('Account changed','Open a new review.',link('back','Close'));
+      if (ov.account!==h.account()) return panel('Account changed','Reopen the loop to continue.',link('back','Close'));
       const pieces = [ov.text,ov.next,ov.backup,ov.wake,ov.cutoff].filter(Boolean);
       const title=ov.target && getLoop(ov.target.id)?.rawText;
       return panel('This loop changed','Nothing was applied. Check the new version before continuing.',
         (pieces.length ? actLoopBox('Your draft',pieces.join(' · ')) : '') +
         (title && ov.page==='note' ? button('refresh','Review latest version',title) : '') + back('Go back'));
-    }
-    function review(ov) {
-      const choices = ov.candidates.map(({fields:f,include},i) =>
-        `<label class="ct-choice"><input type="checkbox" data-ct-index="${i}" ${include ? 'checked' : ''}>
-        <span><strong dir="auto">${esc(f.title)}</strong><small>${esc([kindMeta[f.kind]?.label, f.note, f.sent].filter(Boolean).join(' · '))}</small></span></label>`).join('');
-      return panel(ov.sample?'Try a sample review':'Review with Jev', ov.sample ?
-        'This sends one made-up example to TypeSafe AI using the project’s credits. Your own loops stay private.' :
-        'TypeSafe AI will review this text and any checked loops.',
-        actLoopBox(ov.text,'') +
-        (choices ? `<fieldset class="ct-choices"><legend>Compare with open loops</legend>${choices}</fieldset>` : '') +
-        (ov.error ? `<div role="alert" class="ct-error">${esc(ov.error)}</div>` : '') +
-        (ov.busy ? '<p class="ct-busy" role="status">Checking with Jev…</p>' : button('send','Send to Jev','',true)) +
-        back(ov.busy ? 'Cancel and go back' : ov.error ? 'Back to my draft' : 'Back without sending'), 'Review');
-    }
-    function suggestion(ov) {
-      const {result:r,text} = ov;
-      const owner = owners[r.owner];
-      if (ov.sample) return panel('Jev responded', 'No changes were made.', actLoopBox(text,
-        r.match===0 ? outcomes[r.progress] : r.kind ? kindMeta[r.kind].label : 'No clear match') + back('Back to settings'),'Sample review');
-      if (ov.target) {
-        const loop = getLoop(ov.target.id);
-        return panel(outcomes[r.progress], [owner,'Review this possible match'].filter(Boolean).join(' · '),
-          actLoopBox(loop.rawText,loop.details?.sentText || loop.promptAnswer) +
-          `<div class="ct-quote" dir="auto">${esc(text)}</div>` + planBox(loop,ov.replyTime) +
-          button('save-note','Add update to this loop','Keep its current status and reminders',true) +
-          (canPlan(loop) ? button('next','Add update and set my next step','Continue this loop as a Do') +
-            button('plan','Add update and check back later','Choose a time and an optional backup') : '') +
-          back('Keep the original draft'), 'Jev suggestion');
-      }
-      if (r.kind && ov.original.type !== 'continuity') {
-        const k=kindMeta[r.kind];
-        return panel('Suggested kind · ' + k.label,owner,
-          actLoopBox(text,k.question) + button('kind','Use '+k.label,'Review before saving',true) + back('Choose myself'),'Jev suggestion');
-      }
-      const narrow = ov.candidates.length && ov.checked.length !== 1;
-      return panel('No clear match', narrow ? 'Try selecting just the loop this update belongs to.' :
-        'Keep your draft or choose what to do yourself.', actLoopBox(text,'') +
-        (narrow ? button('refine','Change selection') : '') + back('Back to my draft'),'Jev suggestion');
     }
     function render(ov) {
       if (changed(ov)) return stale(ov);
@@ -210,8 +258,6 @@
         '<p class="ct-help">Save this device’s version as a separate Inbox loop and restore the version from your account. If the original was deleted elsewhere, only the copy will remain.</p>' +
         (ov.error ? `<p role="alert" class="ct-error">${esc(ov.error)}</p>` : '') +
         (ov.busy ? '<p class="ct-busy" role="status">Saving your copy…</p>' : button('resolve','Save a copy and restore','',true)) + back('Back to settings'));
-      if (ov.page==='review') return review(ov);
-      if (ov.page==='result') return suggestion(ov);
       const loop = getLoop(ov.target.id);
       const plan = local(loop).backup;
       const original = actLoopBox(loop.rawText,loop.details?.sentText || loop.promptAnswer);
@@ -222,7 +268,7 @@
           `<ol class="ct-history">${(local(loop).events||[]).map(row).join('')}${row({at:loop.createdAt,label:'Created',text:''})}</ol>`);
       }
       if (ov.page==='note') return panel('What changed?',loop.rawText,
-        field('ct-text','Update','Paste a reply or write what happened',ov.text) + reviewButton() +
+        field('ct-text','Update','Paste a reply or write what happened',ov.text) +
         button('save-note','Save update','Keep the loop open',true) + (canPlan(loop) ?
           button('next','Set my next step')+button('plan','Check back later') : '') + back());
       if (ov.page==='next') return panel('What’s your next move?',loop.rawText,update +
@@ -255,38 +301,8 @@
       const ov=current();
       if (ov?.type!=='continuity') return;
       if (['ct-wake','ct-backup','ct-cutoff','ct-next','ct-text'].includes(el.id)) ov[el.id.slice(3)] = el.value;
-      if (el.dataset.ctIndex !== undefined && ov.candidates?.[el.dataset.ctIndex]) ov.candidates[el.dataset.ctIndex].include = el.checked;
-    }
-    async function send(ov) {
-      if (ov.busy || !visible()) return;
-      if (!navigator.onLine) {ov.error='You’re offline. Go back to keep working.';show(ov);return;}
-      ov.checked = ov.sample ? [] : ov.candidates.filter(c=>c.include);
-      if (changed(ov)) {show(ov);return;}
-      ov.busy=true;ov.error='';
-      const controller = new AbortController();
-      ov.controller=controller;
-      const timer=setTimeout(()=>controller.abort(),12500);
-      show(ov);
-      try {
-        const selected=ov.sample ? ov.candidates.filter(c=>c.include) : ov.checked;
-        const result=await h.request({reviewed:true,text:ov.text,candidates:selected.map(c=>c.fields)},controller.signal);
-        if (current()!==ov || changed(ov)) return;
-        if (!validResult(result,selected.length)) throw Error();
-        const target=result.match === null ? null : ov.checked[result.match];
-        const replyTime = target && ['waiting','partial'].includes(result.progress) ? h.parseWhen(ov.text) : null;
-        show({...ov,page:'result',result,target,replyTime,busy:false,controller:null});
-      } catch (error) {
-        if (current()!==ov) return;
-        ov.error=error?.status===429 ? 'Too many reviews. Try again in a minute or continue manually.' :
-          error?.status===401 ? 'Sign in again to review. Your draft is still here.' :
-          'Jev is unavailable. Your draft is still here. Try again or continue manually.';
-      } finally {
-        clearTimeout(timer);ov.busy=false;ov.controller=null;
-        if (current()===ov) show(ov);
-      }
     }
     function backToDraft(ov) {
-      ov.controller?.abort();
       if (ov.account===h.account() && ov.original) show(ov.original);
       else h.close();
     }
@@ -294,16 +310,7 @@
       const ov=current();
       const a=action.slice(3);
       if (a==='back' && ov?.type==='continuity') {backToDraft(ov);return;}
-      if (a==='visibility' && ov?.type==='settings') {
-        try { localStorage.setItem(preference(),el.dataset.hide); } catch { h.toast('This device couldn’t save your choice.'); }
-        h.renderOverlay();
-        return;
-      }
-      if (a==='sample' && ov?.type==='settings' && visible()) {
-        show({...base('review',ov),sample:true,text:'Bilal says he can confirm tomorrow',
-          candidates:[{include:true,fields:{title:'Saturday’s airport ride',note:'Bilal',kind:'ask',sent:'Can you confirm six seats on Saturday?'}}]});
-        return;
-      }
+      if (a==='classify') return sortInbox();
       if (a==='conflict' && ov?.type==='settings') {
         const conflict=h.conflicts().find(c=>c.id===el.dataset.loopId);
         if (conflict) show({...base('conflict',ov),conflict});
@@ -329,28 +336,6 @@
           'Go back to settings and review the latest changes.';
         show(ov);return;
       }
-      if (a==='review') {
-        if (!visible()) return;
-        if (!ov || !['capture','define-raw','continuity'].includes(ov.type)) return;
-        const text=(ov.type==='continuity' ? ov.text : ov.rawText || '').trim();
-        if (!text) {h.toast('Write something first.');return;}
-        const source=ov.type==='define-raw' ? getLoop(ov.loopId) : null;
-        const candidates=ov.type==='continuity' ? [{...ov.target,include:true}] : source ? [] : pickCandidates(h.loops(),text).map(snapshot);
-        show({...base('review',ov),text,candidates,source:source && snapshot(source)});
-        return;
-      }
-      if (a==='send' && ov?.page==='review') return send(ov);
-      if (a==='refine' && ov?.page==='result' && !ov.sample) {
-        show({...ov,page:'review',target:null,result:null,checked:[],error:''});
-        return;
-      }
-      if (a==='kind' && ov?.page==='result' && ov.result.kind) {
-        const previous=ov.original;
-        if (previous.type==='define-raw') {
-          show({...previous,kind:ov.result.kind,step:ov.result.kind==='let_go' ? 3 : 2});
-        } else show({...previous,kind:ov.result.kind});
-        return;
-      }
       const id=el.dataset.loopId || ov?.target?.id;
       const loop=getLoop(id);
       if (!loop || (loop.status==='released' && a!=='history')) return;
@@ -358,7 +343,7 @@
         if (!['history','note'].includes(a) && !canPlan(loop)) return;
         const plan=local(loop).backup;
         if (a==='take' && !plan) return;
-        const keepText=ov?.type==='continuity' && ov.target?.id===id && ['note','result'].includes(ov.page);
+        const keepText=ov?.type==='continuity' && ov.target?.id===id && ov.page==='note';
         const state={...base(a,ov),target:snapshot(loop),text:keepText ? ov.text.trim() : '',next:'',backup:plan?.text||'',
           cutoff:plan?.cutoff ? localTime(new Date(plan.cutoff)) : '',
           wake:Date.parse(loop.wakeAt)>Date.now() ? localTime(new Date(loop.wakeAt)) : ''};
@@ -406,7 +391,7 @@
         commit(loop,{kind:'do',status:'active',wakeAt:null,completedAt:null,promptAnswer:next,details},events,null);
       }
     }
-    return {reviewButton,menu,badge,replies,link,record,render,handle,readInput,backToDraft,checkWake,settings};
+    return {sortButton,cancelSort,showSortFeedback,menu,badge,replies,link,record,render,handle,readInput,backToDraft,checkWake,settings};
   }
-  globalThis.OLContinuity={create,pickCandidates,parseLocal,validResult,version};
+  globalThis.OLContinuity={create,parseLocal,version};
 })();

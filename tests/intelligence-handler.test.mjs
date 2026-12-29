@@ -4,8 +4,7 @@ import { createHandler } from '../supabase/functions/intelligence/handler.ts';
 
 // All network calls use this injected transport, including Supabase Auth.
 const config = { url: 'https://project.invalid', publicKey: 'public-fixture', apiKey: 'private-fixture' };
-const candidate = { title: 'Get pricing', note: 'Ahmed', kind: 'ask', sent: 'Please send pricing.' };
-const capture = { reviewed:true, text: 'Ahmed will send pricing tomorrow.', candidates: [candidate] };
+const capture = { reviewed:true, titles: ['Ask Ahmed for pricing.', 'Ahmed replied.'] };
 const request = (body = capture, headers = {}) => new Request('https://function.invalid', {
   method: 'POST',
   headers: { authorization: 'Bearer session-fixture', 'content-type': 'application/json; charset=utf-8', ...headers },
@@ -63,36 +62,34 @@ test('rejected sessions, anonymous accounts and Auth outages never reach Jev', a
   }
 });
 
-test('all signed-in accounts can review, but a role supplied in the body is ignored',async()=>{
+test('all signed-in accounts can classify and a role supplied in the body never grants access',async()=>{
   for (const role of ['authenticated','anon',undefined]) {
     const {handle,calls}=transport({auth:()=>Response.json({id:'new-account',role}),jev:()=>new Response(null,{status:429})});
-    const response=await handle(request({...capture,role:'authenticated'}));
+    const response=await handle(request(role==='authenticated'?capture:{...capture,role:'authenticated'}));
     assert.equal(response.status,role==='authenticated'?503:401);
     assert.equal(calls.length,role==='authenticated'?2:1);
   }
 });
 
-test('valid review separates credentials, strips extra fields and exposes only the decision', async () => {
+test('one authorized request for multiple titles returns ordered kinds only and separates credentials', async () => {
   const { handle, calls } = transport({
     jev: () => Response.json({
       model: 'jev-1.16.0',
       answers: {
-        owner: { type: 'choice', choice: 'other', confidence: 1, probabilities: { me: 0, other: 1, unknown: 0 } },
-        match_0: { type: 'noul', noul: 0.99 },
-        progress_0: { type: 'choice', choice: 'waiting', confidence: 1,
-          probabilities: { waiting: 1, fulfilled: 0, declined: 0, partial: 0, unclear: 0 } },
-        delivered_0: { type: 'noul', noul: 0.01 },
+        standalone_1: { type: 'noul', noul: 0.01 },
+        kind_1: { type: 'choice', choice: 'do', confidence: 1,
+          probabilities: { do: 1, ask: 0, decide: 0, schedule: 0, let_go: 0 } },
+        standalone_0: { type: 'noul', noul: 0.99 },
+        kind_0: { type: 'choice', choice: 'ask', confidence: 1,
+          probabilities: { do: 0, ask: 1, decide: 0, schedule: 0, let_go: 0 } },
       },
       usage: { input_tokens: 150, output_tokens: 40 },
     }),
   });
-  const response = await handle(request({
-    reviewed:true, text: '  ' + capture.text, candidates: [{ ...candidate, id: 'omit', details: 'omit' }],
-    user_id: 'omit', questions: 'omit', model: 'omit',
-  }));
+  const response = await handle(request({ ...capture, titles: capture.titles.map(t => '  ' + t) }));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await response.json(), { kind: null, match: 0, owner: 'other', progress: 'waiting' });
+  assert.deepEqual(await response.json(), { kinds: ['ask', null] });
   assert.equal(calls.length, 2);
   const [auth, jev] = calls;
   assert.deepEqual(auth.headers, { apikey: config.publicKey, authorization: 'Bearer session-fixture' });
@@ -100,21 +97,22 @@ test('valid review separates credentials, strips extra fields and exposes only t
   assert.equal(auth.redirect, 'error');
   assert.ok(auth.signal instanceof AbortSignal);
   assert.equal(jev.headers.Authorization, 'Bearer ' + config.apiKey);
-  assert.doesNotMatch(jev.body, /"omit"|session-fixture|public-fixture|private-fixture/);
-  assert.deepEqual(JSON.parse(jev.body).state.loops, [{ label: 'loop_0', ...candidate }]);
+  assert.doesNotMatch(jev.body, /session-fixture|public-fixture|private-fixture|pilot/);
+  const { state } = JSON.parse(jev.body);
+  assert.deepEqual(state, { context: state.context, title_0: capture.titles[0], title_1: capture.titles[1] });
 });
 
 test('rejects malformed JSON, invalid fields and payloads over either declared or actual byte limits', async () => {
   const { handle, calls } = transport();
   for (const body of [
     null, 'bad JSON', { text: 'alone' }, { ...capture, reviewed:undefined }, { ...capture, reviewed:false },
-    { ...capture, text: '  ' }, { ...capture, text: 'x'.repeat(501) },
-    { ...capture, candidates: Array(6).fill(candidate) },
-    ...[{ title: '' }, { title: 'x'.repeat(501) }, { note: null }, { note: 'x'.repeat(501) },
-      { sent: 'x'.repeat(1001) }, { kind: 'close' }].map(patch => ({ ...capture, candidates: [{ ...candidate, ...patch }] })),
-    { ...capture, ignored: 'ک'.repeat(25000) },
+    { reviewed:true, text:'Legacy submission', candidates:[] }, { ...capture, candidates:[] },
+    { ...capture, ids:['omit'] }, { ...capture, user_id:'omit' }, { ...capture, questions:'omit' },
+    ...[null, 'task', [], ['  '], ['ok', 'x'.repeat(501)], [1], [{ text:'task' }], Array(9).fill('ok')]
+      .map(titles => ({ ...capture, titles })),
+    ' '.repeat(24576) + JSON.stringify(capture),
   ]) await expectError(await handle(request(body)), 400, 'input');
-  await expectError(await handle(request(capture, { 'content-length': '49153' })), 400, 'input');
+  await expectError(await handle(request(capture, { 'content-length': '24577' })), 400, 'input');
   assert.ok(calls.every(c => c.url === config.url + '/auth/v1/user'));
 });
 
@@ -127,9 +125,9 @@ test('streamed input supports split UTF-8 and rejects invalid bytes', async () =
     },
   });
   const text = 'صبح 8 بجے';
-  const bytes = new TextEncoder().encode(JSON.stringify({ reviewed:true, text, candidates: [] }));
+  const bytes = new TextEncoder().encode(JSON.stringify({ reviewed:true, titles: [text] }));
   await expectError(await handle(request(chunks(bytes))), 503, 'unavailable');
-  assert.equal(JSON.parse(calls[1].body).state.capture, text);
+  assert.equal(JSON.parse(calls[1].body).state.title_0, text);
   bytes[bytes.findIndex(b => b > 127)] = 255;
   await expectError(await handle(request(chunks(bytes))), 400, 'input');
   assert.equal(calls.length, 3);

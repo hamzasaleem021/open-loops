@@ -3241,7 +3241,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: '33', date: '29 Dec 2026' };
+  const APP_VERSION = { number: '33.2', date: '29 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -3817,7 +3817,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   function resetLocalAppState() {
-    view.overlay?.controller?.abort();
+    Continuity?.cancelSort?.();
     data = seedState();
     view.activeTab = 'now';
     view.overlay = null;
@@ -4744,6 +4744,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     { key: 'done', status: 'released', mood: 'proud', sub: 'Everything you finished or let go of, newest first.' }
   ];
   const symbols = {
+    sparkles: '<path d="M10 4c.8 6 2 7.2 8 8-6 .8-7.2 2-8 8-.8-6-2-7.2-8-8 6-.8 7.2-2 8-8Z"/><path d="M19 2v5m-2.5-2.5h5M19 17v4m-2-2h4"/>',
     now: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>',
     later: '<path d="M20.6 14.3A9 9 0 0 1 9.7 3.4a9 9 0 1 0 10.9 10.9Z"/><path d="M17 3v6m-3-3h6"/>',
     inbox: '<path d="M3 13 6.5 5h11l3.5 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M3 13h5l1.5 2h5l1.5-2h5"/>',
@@ -6471,11 +6472,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const today = new Date().toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
     const rows = { now:active, later:waiting, inbox, done:released }[tabKey];
     const hasRows = rows.length > 0;
+    const sort = tabKey === 'inbox' && hasRows && Continuity?.sortButton?.(rows);
     html += `<header class="page-head" data-tab="${tabKey}">
       <div class="page-lead">
         ${tabKey === 'now' ? `<div class="today">${esc(today)}</div>` : ''}
         <h1 class="page-title">${glyph(tabKey)}${TAB_LABEL[list.status]}</h1>
-        ${tabKey !== 'now' && hasRows ? `<p class="page-sub">${list.sub}</p>` : ''}
+        ${sort || (tabKey !== 'now' && hasRows ? `<p class="page-sub">${list.sub}</p>` : '')}
         ${tabKey === 'done' ? meter : ''}
       </div>
       ${tabKey === 'now' ? meter : hasRows ? loopScene(list.mood) : listAccent(tabKey)}
@@ -6554,7 +6556,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="e.g. Call the bank tomorrow at 3pm" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-counter" enterkeyhint="enter">${esc(ov.rawText)}</textarea>
           <span class="char-counter" id="capture-counter">${len}/${MAX_LOOP_TEXT_LEN}</span>
           <div class="capture-when" id="capture-when" aria-live="polite">${captureWhenHtml(ov)}</div>
-          ${Continuity?.reviewButton() || ''}
           <details class="capture-kinds" ${ov.kind ? 'open' : ''}>
             <summary>${glyph('plus')}<span>${ov.kind ? kindMeta[ov.kind].label : 'Add loop kind'}</span><small>${ov.kind ? 'Change' : '(optional)'}</small></summary>
             <div class="kind-picks" role="group" aria-label="Kind (optional)">${chips}</div>
@@ -6690,8 +6691,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         </button>`).join('');
       body = `
         <h3 class="step-q" id="define-step-q">What does this loop need?</h3>
-        <div class="kind-tiles" role="group" aria-labelledby="define-step-q">${tiles}</div>
-        ${Continuity?.reviewButton() || ''}`;
+        <div class="kind-tiles" role="group" aria-labelledby="define-step-q">${tiles}</div>`;
     } else if (step === 2 && kind === 'schedule') {
       const when = defineWhen(loop, ov);
       body = `
@@ -8739,6 +8739,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     mainTab = view.activeTab;
     Motion.play(main, snap);
     if (!view.overlay && (started || editing)) focusInlineEdit(selection);
+    Continuity?.showSortFeedback?.();
   }
 
   function jumpToTop() {
@@ -8928,18 +8929,16 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   function closeOverlay(force = false) {
     const active = view.overlay;
-    if (active?.type === 'continuity') {
-      active.controller?.abort();
-      if (force !== true && active.original && ['capture','define-raw','continuity'].includes(active.original.type)) {
-        Continuity.backToDraft(active);
-        return;
-      }
+    if (force !== true && active?.type === 'continuity' && active.original?.type === 'continuity') {
+      Continuity.backToDraft(active);
+      return;
     }
     const opener = view.overlayOpenerEl;
     if (view.overlay) Motion.dismissSheet();
     if (view.overlay && view.overlay.type === 'why') { clearTimeout(whyTimer); whyToken++; StoryAudio.stopAll(); }
     view.overlay = null;
     renderOverlay();
+    Continuity?.showSortFeedback?.();
     view.overlayOpenerEl = null;
     if (opener && document.contains(opener)) {
       setTimeout(() => {
@@ -8991,11 +8990,16 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   const Continuity = window.OLContinuity?.create({
-    view, esc, uid, glyph, kindMeta, getLoop, actBtn, actSheet, actField, actLoopBox, toast, parseWhen,
+    view, esc, uid, glyph, kindMeta, getLoop, actBtn, actSheet, actField, actLoopBox, toast, renderMain,
     renderOverlay, clean:cleanContinuity, review:continuityReview, account:() => currentLocalUserId,
-    key:scopedKey, conflicts:() => Sync.historyConflicts?.() || [],
+    validKinds:VALID_KINDS, conflicts:() => Sync.historyConflicts?.() || [],
     resolve:(id,token) => Sync.resolveHistoryConflict(id,token),
-    loops:() => data.loops, request:(body,signal) => Sync.askJev(body,signal),
+    loops:() => byStatus('inbox'), request:(body,signal) => Sync.classifyKinds(body,signal),
+    saveKinds(changes) {
+      for (const {id,patch} of changes) updateLoop(id,patch);
+      save();
+      for (const {id,patch} of changes) Sync.updateLoop(id,patch);
+    },
     close:() => closeOverlay(true),
     commit(loop,patch) {
       const move = patch.status === 'active' && loop.status !== 'active' ? upNextPosition(loop.id) : null;
@@ -9023,7 +9027,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (action === 'close-overlay') { closeOverlay(); return; }
     if (action.startsWith('ct-') && Continuity) {
       if (requireLogin()) return;
-      rememberOverlayOpener(el);
+      if (action !== 'ct-classify') rememberOverlayOpener(el);
       await Continuity.handle(action,el);
       return;
     }
@@ -9135,7 +9139,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         const status = target.status === 'inbox'
           ? (target.kind === 'let_go' ? 'released' : 'active')
           : target.status;
-        view.overlay = { type: 'define-raw', loopId, rawText: target.rawText, kind: target.kind || null, promptAnswer: target.promptAnswer || '', status, step: target.kind ? 2 : 1 };
+        const step = target.kind === 'let_go' ? 3 : target.kind ? 2 : 1;
+        view.overlay = { type: 'define-raw', loopId, rawText: target.rawText, kind: target.kind || null, promptAnswer: target.promptAnswer || '', status, step };
         renderOverlay();
       }
       return;
@@ -11836,12 +11841,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       },
       isLoggedIn() { return !!currentUser; },
       userEmail() { return (currentUser && currentUser.email) || ''; },
-      async askJev(body, signal) {
+      async classifyKinds(body, signal) {
         if (!currentUser || currentLocalUserId !== currentUser.id) throw new Error('Sign in first.');
         const owner = currentUser;
         const result = await db.functions.invoke('intelligence', {body, signal, timeout:12000});
         if (result.error || owner !== currentUser || signal.aborted) {
-          throw Object.assign(new Error('Review unavailable'), {status:result.error?.context?.status});
+          throw Object.assign(new Error('Smart Sort unavailable'), {status:result.error?.context?.status});
         }
         return result.data;
       },
