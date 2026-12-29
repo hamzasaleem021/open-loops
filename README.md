@@ -4,7 +4,7 @@
 
 Capture a thought, decide what it needs, and keep just a few commitments in focus. Sign in with the same email to sync your loops across devices.
 
-[Open the web app](https://openloops.auxila.cc/open-loops.html) · [Download Android 32.3](https://openloops.auxila.cc/downloads/Open-Loops-32.3.apk) · [Visit the website](https://openloops.auxila.cc/)
+[Open the web app](https://openloops.auxila.cc/open-loops.html) · [Download Android 33.1](https://openloops.auxila.cc/downloads/Open-Loops-33.1.apk) · [Visit the website](https://openloops.auxila.cc/)
 
 ![Open Loops](open-loops-icon-192-v4.png)
 
@@ -18,17 +18,17 @@ Capture a thought, decide what it needs, and keep just a few commitments in focu
 
 **Open Loops 33** adds updates, loop history and backup plans. [Jev reviews](docs/jev.md) are optional. Choose **Send to Jev** to have TypeSafe AI review the text and checked items. You can hide the controls in Settings.
 
-Install the web app as a PWA or download Android 32.3. Android gets v33 through signed update 2 on a subsequent safe cold start. Both use the same Supabase accounts.
+Install the web app as a PWA or download Android 33.1. This release fixes an update check that could be skipped when restoring a signed-in session. If you are still on 32.3 or 33, wait for sync and open the APK. Choose Update and keep your existing installation. Both use the same Supabase accounts.
 
 On Android, request a sign-in link from the app and open the email on that phone. If the link stays in the browser, enable **Open supported links** for Open Loops in Android settings and request a fresh link. When switching from the PWA, let pending edits sync first. Turn off reminders in the old installation if you receive duplicates.
 
 <details>
-<summary>Verify the Android 32.3 download</summary>
+<summary>Verify the Android 33.1 download</summary>
 
 APK SHA-256
 
 ```text
-797e2fecfa5855caf28139c0fec4c123ba99972eb967086cb02b7f138e4e2c1d
+9251972405137ccdf093cec6ea648a32ae9112ad552df117b4857cd59638beb1
 ```
 
 </details>
@@ -140,7 +140,7 @@ GitHub Pages serves the root of `main` at [openloops.auxila.cc](https://openloop
 | Compatible Android HTML, CSS or JavaScript | Publish a signed over-the-air (OTA) bundle and manifest. The app downloads it on launch and activates it on a later cold start when safe. |
 | Native code, plugins or permissions | Sign a new APK with the same identity and a higher Android version code. Users install it over the existing app. |
 
-**A GitHub push alone does not update installed APKs.** Android 32.3 uses package `cc.auxila.openloops`, version code `1` and [OTA channel website-v1](https://openloops.auxila.cc/ota/website-v1/latest.json). Sequence 1 is bundled with the APK.
+**A GitHub push alone does not update installed APKs.** Android 32.3 uses package `cc.auxila.openloops`, version code `1` and [OTA channel website-v1](https://openloops.auxila.cc/ota/website-v1/latest.json). Sequence 1 is bundled with the original APK. Android 33.1 uses the same application ID and signer with version code 2 and [a separate manifest](https://openloops.auxila.cc/ota/website-v1/build-2/latest.json). Its built-in sequence is 3. Keep both directories when publishing.
 
 For an OTA release, publish the signed `latest.json` and its numbered ZIP together under `ota/website-v1/`. Use an increasing sequence and match the installed Android build, storage schema and messaging configuration. The app checks the signature and ZIP checksum before activation. A failed startup triggers rollback. To republish a known-good build, sign it with a higher sequence.
 
