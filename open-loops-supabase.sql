@@ -42,6 +42,9 @@ alter table public.loops alter column position set default extract(epoch from no
 -- on the device.
 alter table public.loops add column if not exists wake_at timestamptz;
 alter table public.loops add column if not exists details jsonb not null default '{}'::jsonb;
+-- Only user-confirmed updates and an optional backup plan. Separate from
+-- details so older clients can edit a loop without erasing its history.
+alter table public.loops add column if not exists continuity jsonb not null default '{}'::jsonb;
 
 -- Fast per-user queries
 create index if not exists loops_user_id_idx         on public.loops (user_id);
@@ -105,7 +108,8 @@ create policy "users update own loops"
 -- ── BATCH UPSERT (used when seeding server from local data) ──────────────
 -- p_loops is a JSON array whose items use camelCase keys to match the JS
 -- client: { id, rawText, kind, status, promptAnswer, position, createdAt,
--- completedAt, wakeAt, details }.
+-- completedAt, wakeAt, details, continuity }. A concurrent insert wins on
+-- history. Never replace a previously saved history from an old seed.
 -- Every inserted row is stamped with auth.uid() as user_id regardless of
 -- what the payload contains, so a caller cannot impersonate another user.
 -- RLS on public.loops blocks updates to rows owned by a different user, so
@@ -120,6 +124,7 @@ create or replace function public.batch_upsert_loops(p_loops jsonb)
 returns void
 language plpgsql
 security invoker
+set search_path = ''
 as $$
 declare
   item jsonb;
@@ -127,7 +132,7 @@ begin
   for item in select * from jsonb_array_elements(p_loops)
   loop
     insert into public.loops
-      (id, user_id, raw_text, kind, status, prompt_answer, position, created_at, completed_at, wake_at, details)
+      (id, user_id, raw_text, kind, status, prompt_answer, position, created_at, completed_at, wake_at, details, continuity)
     values (
       item->>'id',
       auth.uid(),
@@ -140,7 +145,8 @@ begin
       coalesce((item->>'createdAt')::timestamptz, now()),
       nullif(item->>'completedAt', '')::timestamptz,
       nullif(item->>'wakeAt', '')::timestamptz,
-      case when jsonb_typeof(item->'details') = 'object' then item->'details' else '{}'::jsonb end
+      case when jsonb_typeof(item->'details') = 'object' then item->'details' else '{}'::jsonb end,
+      case when jsonb_typeof(item->'continuity') = 'object' then item->'continuity' else '{}'::jsonb end
     )
     on conflict (id) do update
       set raw_text      = excluded.raw_text,

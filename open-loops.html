@@ -3136,6 +3136,8 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
   .capture-kinds { margin-top:0; }
 }
 </style>
+<link rel="stylesheet" href="continuity.css">
+<script src="continuity.js"></script>
 </head>
 <body>
 
@@ -3239,7 +3241,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: 32.2, date: '16 Dec 2026' };
+  const APP_VERSION = { number: '33', date: '29 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -3385,7 +3387,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       updatedAt: loop.updatedAt || nowIso(),
       completedAt: loop.completedAt || loop.completed_at || null,
       wakeAt: validIso(loop.wakeAt !== undefined ? loop.wakeAt : loop.wake_at),
-      details: cleanDetails(loop.details)
+      details: cleanDetails(loop.details),
+      continuity: cleanContinuity(loop.continuity),
+      ...(loop.continuityLocal === true ? { continuityLocal: true } : {})
     };
   }
 
@@ -3393,6 +3397,34 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (!value) return null;
     const t = new Date(value).getTime();
     return Number.isFinite(t) ? new Date(t).toISOString() : null;
+  }
+
+  // Reorders and clock changes do not invalidate a confirmed update.
+  function continuityReview(loop) {
+    return JSON.stringify([loop.rawText, loop.promptAnswer, loop.kind, loop.status,
+      validIso(loop.wakeAt), cleanDetails(loop.details)]);
+  }
+
+  // Confirmed facts only. Keep missing and pre-upgrade columns harmless.
+  function cleanContinuity(value) {
+    const clean = (v, len) => typeof v === 'string' ? truncateText(v.trim(), len) : '';
+    const stamp = v => typeof v === 'string' ? validIso(v) : null;
+    const events = [];
+    const seen = new Set();
+    for (const event of Array.isArray(value?.events) ? value.events : []) {
+      const id = event?.id;
+      if (typeof id !== 'string' || !/^[\w~.-]{1,160}$/.test(id) || seen.has(id)) continue;
+      const at = stamp(event.at);
+      const label = clean(event.label, 80);
+      if (!at || !label) continue;
+      seen.add(id);
+      events.push({ id, at, label, text: clean(event.text, 1000) });
+    }
+    events.sort((a,b) => Date.parse(b.at) - Date.parse(a.at));
+    const out = { events: events.slice(0, 30) };
+    const text = clean(value?.backup?.text, 500);
+    if (text) out.backup = { text, cutoff: stamp(value.backup.cutoff) };
+    return out;
   }
 
   // details: small, known facts about how a loop is moving or how it ended.
@@ -3785,6 +3817,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   function resetLocalAppState() {
+    view.overlay?.controller?.abort();
     data = seedState();
     view.activeTab = 'now';
     view.overlay = null;
@@ -3944,7 +3977,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const l = getLoop(id);
     if (!l) return null;
     const wasReleased = l.status === 'released';
-    Object.assign(l, patch, { updatedAt: nowIso() });
+    Continuity?.record(l, patch);
+    // Keep the expected revision in the queued operation only.
+    const { continuityBase, continuityReviewed, ...fields } = patch;
+    Object.assign(l, fields, { updatedAt: nowIso() });
     // A close made on this device adds a note to this sitting’s tune.
     if (!wasReleased && l.status === 'released' && !isLetGo(l)) Combo.hit(l.kind);
     // Warn rather than silently coerce: a bad value here usually means a
@@ -6325,13 +6361,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       ${focus ? `
         <div class="focus-content">
           <div class="row-tags"><span class="focus-eyebrow">${glyph('now')}In focus</span>${chipHtml(kind)}${reason}</div>
-          ${title}${note}${loopMetaHtml(loop)}${actions}
+          ${title}${note}${Continuity?.badge(loop) || ''}${loopMetaHtml(loop)}${actions}
         </div>
         ${loopScene('awake')}${menu}` : `
         ${dragHandleHtml(active && opts.draggable)}
         <div class="row-copy">
           <div class="row-tags">${chipHtml(kind)}${reason}</div>
-          ${title}${note}${loopMetaHtml(loop)}
+          ${title}${note}${Continuity?.badge(loop) || ''}${loopMetaHtml(loop)}
         </div>
         ${actions}${menu}`}
     </article>`;
@@ -6518,6 +6554,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="e.g. Call the bank tomorrow at 3pm" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-counter" enterkeyhint="enter">${esc(ov.rawText)}</textarea>
           <span class="char-counter" id="capture-counter">${len}/${MAX_LOOP_TEXT_LEN}</span>
           <div class="capture-when" id="capture-when" aria-live="polite">${captureWhenHtml(ov)}</div>
+          ${Continuity?.reviewButton() || ''}
           <details class="capture-kinds" ${ov.kind ? 'open' : ''}>
             <summary>${glyph('plus')}<span>${ov.kind ? kindMeta[ov.kind].label : 'Add loop kind'}</span><small>${ov.kind ? 'Change' : '(optional)'}</small></summary>
             <div class="kind-picks" role="group" aria-label="Kind (optional)">${chips}</div>
@@ -6653,7 +6690,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         </button>`).join('');
       body = `
         <h3 class="step-q" id="define-step-q">What does this loop need?</h3>
-        <div class="kind-tiles" role="group" aria-labelledby="define-step-q">${tiles}</div>`;
+        <div class="kind-tiles" role="group" aria-labelledby="define-step-q">${tiles}</div>
+        ${Continuity?.reviewButton() || ''}`;
     } else if (step === 2 && kind === 'schedule') {
       const when = defineWhen(loop, ov);
       body = `
@@ -6804,6 +6842,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         </div>
         <p style="font-size:15px;font-weight:400;margin:0 0 20px;line-height:1.5;color:var(--text)">${esc(loop.rawText)}</p>
         <div class="menu-list">
+          ${Continuity?.menu(loop) || ''}
           <button class="menu-item" data-action="inline-edit-open" data-loop-id="${esc(loop.id)}">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 10l1.5-1.5 7-7 1.5 1.5-7 7L2 10z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
             Edit text
@@ -7325,6 +7364,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           <button class="btn btn-ghost" data-action="share-app">Share Open Loops</button>
         </section>
 
+        ${Sync.isLoggedIn() && Continuity ? Continuity.settings() : ''}
         ${Sync.isLoggedIn() ? `<section class="settings-section">
           <div class="settings-label">Your data</div>
           <p class="settings-helper">Every loop you have, open and closed, as a file you keep.</p>
@@ -7667,9 +7707,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const { who, ask } = askOf(loop);
       const them = who || 'them';
       if (step === 'reply') {
-        title = who ? `Did ${who} reply?` : 'Did they reply?';
+        title = who ? `Did you get what you needed from ${who}?` : 'Did you get what you needed?';
         sub = `You asked ${relativeDay(d.sentAt)}${d.nudges ? ` and nudged ${d.nudges === 1 ? 'once' : d.nudges + ' times'}` : ''}.`;
         body = actLoopBox(loop.rawText, d.sentText ? `You sent: ${d.sentText}` : ask) + `
+          ${Continuity?.replies(loop) || ''}
           <div class="act-list">
             ${actBtn({ action: 'complete-done', label: 'Got it, close it', primary: true, loopId: id, icon: ACT_ICON.ring })}
             ${actBtn({ action: 'ask-nudge', label: `Nudge ${them}`, sub: 'A short follow-up, ready to send', loopId: id, icon: ACT_ICON.send })}
@@ -7677,12 +7718,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           </div>`;
       } else if (step === 'sent') {
         title = ov.waitOnly ? 'When should you check back?' : `Sent. Now it’s on ${them}.`;
-        sub = 'An Ask closes when they answer, not when you hit send.';
+        sub = 'Keep this open until you have what you need.';
         const presets = wakePresets('ask').map(p => actBtn({
           action: 'ask-park', label: p.label, sub: formatEvent(p.when.toISOString()), loopId: id,
           attrs: `data-when="${p.when.toISOString()}"`, icon: ACT_ICON.clock
         })).join('');
         body = `<div class="act-list">${presets}
+          ${Continuity?.link('plan','Choose a time and backup plan',id) || ''}
           ${ov.waitOnly ? '' : actBtn({ action: 'complete-done', label: 'They already answered', sub: 'Close it now', loopId: id, icon: ACT_ICON.ring })}
         </div>`;
       } else {
@@ -7808,6 +7850,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       : actBtn({ action: 'when-pick-open', label: 'Pick a day and time', loopId: loop.id, icon: ACT_ICON.cal });
     const body = actLoopBox(rawText, '') + `
       <div class="act-list">
+        ${!ov.define && Continuity && !loop.details?.repeat ? Continuity.link('plan',loop.continuity?.backup ? 'Edit backup plan' : 'Add a backup plan',loop.id) : ''}
         ${presets}
         ${pick}
         ${actBtn({ action: 'park-until', label: 'No date', sub: 'It waits in Parked until you bring it back', loopId: loop.id, attrs: 'data-when=""', icon: ACT_ICON.next })}
@@ -8757,6 +8800,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
     let inner = '';
     if      (ov.type === 'capture')        inner = renderCapture(ov);
+    else if (ov.type === 'continuity')     inner = Continuity.render(ov);
     else if (ov.type === 'define-raw')     inner = renderDefineRaw(getLoop(ov.loopId));
     else if (ov.type === 'menu')           inner = renderMenu(getLoop(ov.loopId));
     else if (ov.type === 'change-kind')    inner = renderChangekind(getLoop(ov.loopId));
@@ -8775,7 +8819,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     else if (ov.type === 'share')          inner = renderShare(ov);
     if (!inner) { view.overlay = null; root.innerHTML = ''; delete root.dataset.sheet; return; }
 
-    const key = `${ov.type}:${ov.loopId || ''}`;
+    const key = `${ov.type}:${ov.page || ov.loopId || ''}`;
     const panel = root.querySelector('.overlay-panel');
     if (panel && root.dataset.sheet === key) {
       // Same sheet, new state: swap contents in place. No replayed slide-up,
@@ -8882,7 +8926,15 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     renderAll();
   }
 
-  function closeOverlay() {
+  function closeOverlay(force = false) {
+    const active = view.overlay;
+    if (active?.type === 'continuity') {
+      active.controller?.abort();
+      if (force !== true && active.original && ['capture','define-raw','continuity'].includes(active.original.type)) {
+        Continuity.backToDraft(active);
+        return;
+      }
+    }
     const opener = view.overlayOpenerEl;
     if (view.overlay) Motion.dismissSheet();
     if (view.overlay && view.overlay.type === 'why') { clearTimeout(whyTimer); whyToken++; StoryAudio.stopAll(); }
@@ -8938,6 +8990,28 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       : 'In Up next.');
   }
 
+  const Continuity = window.OLContinuity?.create({
+    view, esc, uid, glyph, kindMeta, getLoop, actBtn, actSheet, actField, actLoopBox, toast, parseWhen,
+    renderOverlay, clean:cleanContinuity, review:continuityReview, account:() => currentLocalUserId,
+    key:scopedKey, conflicts:() => Sync.historyConflicts?.() || [],
+    resolve:(id,token) => Sync.resolveHistoryConflict(id,token),
+    loops:() => data.loops, request:(body,signal) => Sync.askJev(body,signal),
+    close:() => closeOverlay(true),
+    commit(loop,patch) {
+      const move = patch.status === 'active' && loop.status !== 'active' ? upNextPosition(loop.id) : null;
+      if (move) patch.position = move.position;
+      updateLoop(loop.id,patch);
+      const reorder = move?.rebalance ? rebalanceActivePositions() : null;
+      closeOverlay(true);
+      save();
+      Sync.updateLoop(loop.id,patch);
+      if (reorder) syncPositionChanges({ok:true,changes:reorder});
+      revealLoop(loop);
+      toast(patch.status === 'waiting' ? 'Parked until ' + formatWake(patch.wakeAt) + '.' :
+        patch.kind === 'do' ? 'Next step saved.' : 'Loop updated.');
+    }
+  });
+
   // ── EVENT DELEGATION ──
   document.addEventListener('click', async e => {
     const el = e.target.closest('[data-action]');
@@ -8947,6 +9021,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
     // Overlay management
     if (action === 'close-overlay') { closeOverlay(); return; }
+    if (action.startsWith('ct-') && Continuity) {
+      if (requireLogin()) return;
+      rememberOverlayOpener(el);
+      await Continuity.handle(action,el);
+      return;
+    }
 
     // ── AUTH GATE ACTIONS ──
     if (action === 'auth-gate-send') {
@@ -9403,6 +9483,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const target = getLoop(loopId);
       if (!ov || !target) { closeOverlay(); return; }
       const wakeAt = validIso(el.dataset.when);
+      if (Continuity && !Continuity.checkWake(target,wakeAt)) return;
       const details = { ...target.details };
       // sentAt is the first time it was sent; nudges count the follow-ups.
       if (!details.sentAt) details.sentAt = nowIso();
@@ -9499,6 +9580,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       } else if (el.dataset.when) {
         wakeAt = validIso(el.dataset.when);
       }
+      if (Continuity && !Continuity.checkWake(target,wakeAt)) return;
       const patch = { status: 'waiting', wakeAt };
       if (ov.define) {
         Object.assign(patch, { rawText: ov.define.rawText, kind: ov.define.kind, promptAnswer: ov.define.promptAnswer, completedAt: null, details: ov.define.details });
@@ -9935,6 +10017,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       let result = null;
       if (loop && sweepable(it)) {
         const wakeAt = action === 'sweep-park' && el.dataset.when && el.dataset.when !== 'schedule' ? validIso(el.dataset.when) : null;
+        if (pick === 'park' && Continuity && !Continuity.checkWake(loop,wakeAt)) return;
         result = sweepApply(loop, pick, wakeAt, schedIso, schedRepeat);
         recordSweepPick(it);
         if (pick === 'now') ov.nowId = loop.id;
@@ -10221,6 +10304,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }, true);
 
   // Input binding for capture + auth gate email tracking
+  for (const event of ['input','change']) document.addEventListener(event, e => {
+    if (view.overlay?.type === 'continuity') Continuity.readInput(e.target);
+  });
   // Schedule pickers: keep the "what will happen" line true as you pick.
   // Phones' native pickers fire 'change' rather than 'input', so both.
   document.addEventListener('change', e => {
@@ -10485,6 +10571,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         undeleteLoop:  () => {},
         processQueue:  async () => ({ ok: true, pending: true }),
         recoverySnapshot: () => ({ pending: [], rejected: [] }),
+        historyConflicts: () => [],
+        resolveHistoryConflict: async () => ({ ok:false, reason:'unavailable' }),
         retry:         async () => ({ ok: true, pending: true }),
         ensureRealtime: () => {},
         sendMagicLink: async () => { throw new Error(supabaseClientIssue() || 'Sign-in isn’t ready yet. Try again in a moment.'); },
@@ -10589,7 +10677,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     // Tabs no longer overwrite an entire shared array when enqueuing.
     // Existing v30 arrays are copied durably before the legacy key is removed.
     const OP_PREFIX = `${OFFLINE_QUEUE_KEY_BASE}_op:`;
-    function opKey(entry) { return `${OP_PREFIX}${entry.opId}:${entry.ownerUserId || currentUser.id}`; }
+    // An older tab would discard unfamiliar fields on a queued history write.
+    // Its existing operations still drain in order through the same account lock.
+    const HISTORY_PREFIX = `${OFFLINE_QUEUE_KEY_BASE}_v33:`;
+    function opKey(entry) {
+      const prefix = entry.v33 ? HISTORY_PREFIX : OP_PREFIX;
+      return `${prefix}${entry.opId}:${entry.ownerUserId || currentUser.id}`;
+    }
     function legacyOpId(entry, index, prefix = 'legacy') {
       // Stable across two tabs migrating the same old array. Include the index
       // so identical adjacent operations remain distinct.
@@ -10649,7 +10743,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const entries = new Map();
       try {
         for (const key of Object.keys(localStorage)) {
-          if (!key.startsWith(OP_PREFIX) || !key.endsWith(suffix) || memoryRemoved.has(key)) continue;
+          if (!(key.startsWith(OP_PREFIX) || key.startsWith(HISTORY_PREFIX)) || !key.endsWith(suffix) || memoryRemoved.has(key)) continue;
           try {
             const entry = JSON.parse(localStorage.getItem(key) || 'null');
             if (entry && entry.ownerUserId === currentUser.id && entry.opId) entries.set(key, entry);
@@ -10710,12 +10804,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         setSyncStatus(navigator.onLine ? 'syncing' : 'offline', navigator.onLine ? 'Saving…' : 'Saved offline');
         return { ok: true, pending: true };
       }
-      setSyncStatus('synced', 'Synced');
+      const localHistory = data.loops.some(l => l.continuityLocal);
+      setSyncStatus('synced', localHistory ? 'History on device' : 'Synced');
       hideSyncErrorBanner();
       return { ok: true };
     }
     function enqueue(entry) {
       if (!currentUser) return;
+      entry.v33 = true;
       entry.ownerUserId = currentUser.id;
       migrateQueue();
       entry.opId = uid('op');
@@ -10754,7 +10850,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         updatedAt:    row.updated_at,
         completedAt:  row.completed_at,
         wakeAt:       row.wake_at || null,
-        details:      row.details || {}
+        details:      row.details || {},
+        continuity:   row.continuity
       });
     }
     function patchToRow(patch) {
@@ -10769,6 +10866,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if ('completed_at' in patch) out.completed_at  = patch.completed_at;
       if ('wakeAt'       in patch) out.wake_at       = patch.wakeAt || null;
       if ('details'      in patch) out.details       = cleanDetails(patch.details);
+      if ('continuity'   in patch) out.continuity    = cleanContinuity(patch.continuity);
       return out;
     }
 
@@ -10798,6 +10896,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
     // ── Single-row network ops ──
     async function netCreate(loop) {
+      const owner = currentUser;
       markEcho(loop.id);
       let row = loopToRow(loop);
       if (missingNewColumns) row = withoutNewColumns(row);
@@ -10807,38 +10906,137 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         ({ error } = await db.from('loops').upsert(withoutNewColumns(row), { onConflict: 'id' }));
       }
       if (error) throw error;
+      if (owner === currentUser && hasContinuity(loop.continuity)) {
+        await netUpdate(loop.id, { continuity:loop.continuity, continuityBase:null });
+      }
+    }
+    // An insert retry must never write an old snapshot over newer history.
+    // History is written separately on create, conditionally on the empty head.
+    const hasContinuity = value => !!(value?.events?.length || value?.backup);
+    function warnLocalContinuity() {
+      console.warn('[open-loops] Apply the continuity column in open-loops-supabase.sql to sync confirmed history.');
+      toast('History and backup plans stay on this device until the server is updated.', { duration: 8500 });
+    }
+    // Keep the marker in the existing account-scoped snapshot only. On upgrade
+    // requeue the local history against an empty head, never a remote edit.
+    function retainContinuity(mapped, row, local) {
+      if (!hasContinuity(local?.continuity)) return;
+      if (!('continuity' in row)) {
+        mapped.continuity = local.continuity;
+        mapped.continuityLocal = true;
+      } else if (local.continuityLocal) {
+        const head = local.continuity.events[0]?.id;
+        if (head && mapped.continuity.events.some(e => e.id === head)) return;
+        if (![...keptDeadQueue(), ...loadQueue()].some(e => e.id === mapped.id && e.payload?.continuity)) {
+          enqueue({ op:'update', id:mapped.id, payload:{ continuity:local.continuity, continuityBase:null } });
+          if (!pulling && navigator.onLine) processQueue();
+        }
+        mapped.continuity = local.continuity;
+        mapped.continuityLocal = true;
+      }
+    }
+    function historyConflict() {
+      toast('This loop changed elsewhere. Your update is kept on this device for recovery.', { duration: 8500 });
+      return Object.assign(gone('Loop history changed on another device. This local update needs review.'), { code:'OL_HISTORY_CONFLICT' });
     }
     async function netUpdate(id, patch) {
+      const owner = currentUser;
       let row = patchToRow(patch);
-      if (missingNewColumns) row = withoutNewColumns(row);
-      if (!Object.keys(row).length) return;
-      markEcho(id);
-      // A soft-deleted row still exists. Updating it would acknowledge a change
-      // that can never appear on the next pull. Only explicit Undo restores it.
-      const updateLive = values => db.from('loops').update(values).eq('id', id)
-        .is('deleted_at', null).select('id').maybeSingle();
-      let { data: updated, error } = await updateLive(row);
-      if (error && !missingNewColumns && isMissingNewColumn(error)) {
-        noteMissingColumns();
-        row = withoutNewColumns(row);
-        if (!Object.keys(row).length) return;
-        ({ data: updated, error } = await updateLive(row));
+      let revision = null;
+      let localOnly = false;
+      if (row.continuity) {
+        // Check the history the user actually saw. Then protect the whole
+        // write with the server's timestamp, never a device clock value.
+        const { data: current, error } = await db.from('loops').select('*')
+          .eq('id', id).is('deleted_at', null).maybeSingle();
+        if (currentUser !== owner) return;
+        if (error) throw error;
+        if (!current) throw historyConflict();
+        revision = current.updated_at;
+        if (!revision) throw historyConflict();
+        if (!('continuity' in current)) {
+          localOnly = true;
+          delete row.continuity;
+        } else {
+          const remote = cleanContinuity(current.continuity);
+          const head = row.continuity.events[0]?.id;
+          if (!head || head === patch.continuityBase) throw historyConflict();
+          // The previous request may have committed but lost its response.
+          if (remote.events.some(e => e.id === head)) return;
+          const previous = remote.events[0]?.id || null;
+          const firstUpload = getLoop(id)?.continuityLocal && !hasContinuity(remote);
+          if (!firstUpload && previous !== (patch.continuityBase ?? null)) throw historyConflict();
+        }
+        if (patch.continuityReviewed) {
+          const actual = rowToLoop(current);
+          // Another device may already have performed the exact same automatic
+          // wake. No other kind/status change is equivalent to the one reviewed.
+          const woke = actual.status === 'active' && actual.wakeAt && Date.parse(actual.wakeAt) <= Date.now() &&
+            continuityReview({ ...actual, status:'waiting' }) === patch.continuityReviewed;
+          if (!woke && continuityReview(actual) !== patch.continuityReviewed) throw historyConflict();
+        }
       }
-      if (error) throw error;
-      if (!updated) throw gone('This loop was deleted or is unavailable. Your edit is kept on this device.');
+      if (missingNewColumns) row = withoutNewColumns(row);
+      if (Object.keys(row).length) {
+        markEcho(id);
+        const updateLive = values => {
+          const query = db.from('loops').update(values).eq('id', id).is('deleted_at', null);
+          if (revision) query.eq('updated_at', revision);
+          return query.select('id').maybeSingle();
+        };
+        let { data: updated, error } = await updateLive(row);
+        if (currentUser !== owner) return;
+        if (error && !missingNewColumns && isMissingNewColumn(error)) {
+          noteMissingColumns();
+          row = withoutNewColumns(row);
+          if (Object.keys(row).length) ({ data: updated, error } = await updateLive(row));
+          else error = null;
+          if (currentUser !== owner) return;
+        }
+        if (error) throw error;
+        if (!updated && Object.keys(row).length) {
+          if (revision) throw historyConflict();
+          throw gone('This loop was deleted or is unavailable. Your edit is kept on this device.');
+        }
+      }
+      if (patch.continuity) {
+        const loop = getLoop(id);
+        if (loop && localOnly) {
+          const outgoing = cleanContinuity(patch.continuity);
+          if (outgoing.events[0]?.id !== loop.continuity?.events?.[0]?.id &&
+              (loop.continuity?.events?.[0]?.id || null) === (patch.continuityBase || null)) {
+            loop.continuity = outgoing;
+          }
+          loop.continuityLocal = true;
+          save();
+          // save() warns but does not throw on quota errors. Do not acknowledge
+          // this local-only write until a durable account snapshot exists.
+          const key = scopedKey(STORAGE_KEY_BASE, owner.id);
+          const saved = JSON.parse(localStorage.getItem(key) || '{}').loops?.find(l => l.id === id);
+          if (!saved?.continuityLocal || JSON.stringify(saved.continuity) !== JSON.stringify(loop.continuity)) {
+            throw gone('This device could not save your history. The update is kept for recovery.');
+          }
+          warnLocalContinuity();
+        } else if (loop?.continuityLocal) {
+          delete loop.continuityLocal;
+          save();
+        }
+      }
     }
 
-    // Server rows from a database without the new columns carry no wake time
-    // or details. Keep this device’s copy of those two fields instead of
-    // wiping them on every pull.
     function keepLocalNewFields(remoteLoops, rows) {
-      const serverHasThem = rows.some(r => 'wake_at' in r || 'details' in r);
-      if (serverHasThem) return remoteLoops;
-      noteMissingColumns();
       const localById = new Map(data.loops.map(l => [l.id, l]));
-      return remoteLoops.map(l => {
-        const local = localById.get(l.id);
-        return local ? { ...l, wakeAt: local.wakeAt, details: local.details } : l;
+      return remoteLoops.map((loop, i) => {
+        const local = localById.get(loop.id);
+        if (!('wake_at' in rows[i]) && !('details' in rows[i])) {
+          noteMissingColumns();
+          if (local) {
+            loop.wakeAt = local.wakeAt;
+            loop.details = local.details;
+          }
+        }
+        retainContinuity(loop, rows[i], local);
+        return loop;
       });
     }
     async function netDelete(id) {
@@ -10897,6 +11095,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         // sends it again; older entries without it are history only.
         dead.push({
           ...entry,
+          ...(error?.code === 'OL_HISTORY_CONFLICT' ? {
+            historyConflict:true, historyLoop:entry.historyLoop || getLoop(entry.id)
+          } : {}),
           keep: true,
           lastError: String(error && error.message ? error.message : error),
           droppedAt: Date.now()
@@ -11029,7 +11230,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           const source = localById.get(entry.id) || entry.payload;
           if (source) byId.set(entry.id, sanitize(source));
         } else if (entry.op === 'update') {
-          const base = byId.get(entry.id) || localById.get(entry.id);
+          const base = entry.historyLoop || byId.get(entry.id) || localById.get(entry.id);
           if (base) {
             const local = localById.get(entry.id);
             byId.set(entry.id, sanitize({
@@ -11104,7 +11305,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
               createdAt:    l.createdAt,
               completedAt:  l.completedAt || null,
               wakeAt:       l.wakeAt || null,
-              details:      l.details || {}
+              details:      l.details || {},
+              continuity:   cleanContinuity(l.continuity)
             }));
             const { error: upErr } = await db.rpc('batch_upsert_loops', { p_loops: payload });
             if (currentUser !== pullForUser) return; // user switched mid-seed
@@ -11172,6 +11374,96 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           if (currentUser && currentUser === pullForUser && navigator.onLine && loadQueue().length) processQueue();
         }
       }
+    }
+
+    // Recovery is an explicit choice, never a retry that overwrites the
+    // newer server row. Include every edit now blocked behind this conflict.
+    function historyReview(id, dead, pending) {
+      const old = dead.find(e => e.id === id && e.historyConflict);
+      if (!old) return null;
+      const later = pending.filter(e => e.id === id);
+      const version = [old.opId, ...later.map(e => e.opId)];
+      let local = old.historyLoop || getLoop(id);
+      if (!local && old.payload?.continuityReviewed) {
+        // The loop may have been locally deleted while this update was in flight.
+        const [rawText,promptAnswer,kind,status,wakeAt,details] = JSON.parse(old.payload.continuityReviewed);
+        local = { id, rawText, promptAnswer, kind, status, wakeAt, details };
+      }
+      if (!local) return null;
+      const copy = { ...local };
+      for (const e of [old,...later]) {
+        if (e.op === 'update' || e.op === 'create') Object.assign(copy, e.payload);
+      }
+      return { old, later, copy:sanitize(copy), token:encodeURIComponent(JSON.stringify(version)) };
+    }
+    function historyConflicts() {
+      const dead = keptDeadQueue().filter(e => e.historyConflict);
+      if (!dead.length) return [];
+      const pending = loadQueue();
+      const result = [];
+      for (const id of new Set(dead.map(e => e.id))) {
+        const review = historyReview(id, dead, pending);
+        if (review) result.push({ id, title:review.copy.rawText, token:review.token });
+      }
+      return result;
+    }
+    async function resolveHistoryConflict(id, token) {
+      const owner = currentUser;
+      const fail = reason => ({ok:false, reason});
+      if (!owner || !token) return fail('changed');
+      if (!navigator.onLine) return fail('offline');
+      const run = async () => {
+        if (draining || pulling) return fail('busy');
+        if (owner !== currentUser || !historyConflicts().some(c => c.id === id && c.token === token)) return fail('changed');
+        draining = owner;
+        try {
+          const { data: row, error } = await db.from('loops').select('*')
+            .eq('user_id', owner.id).eq('id', id).is('deleted_at', null).maybeSingle();
+          if (owner !== currentUser) return fail('changed');
+          if (error || (row && (row.user_id !== owner.id || row.id !== id))) return fail('unavailable');
+          if (pulling) return fail('busy');
+          const review = historyReview(id, keptDeadQueue(), loadQueue());
+          if (review?.token !== token) return fail('changed');
+          const now = nowIso();
+          const copy = sanitize({ ...review.copy, id:uid('l'), rawText:'Local copy · ' + review.copy.rawText,
+            status:'inbox', wakeAt:null, completedAt:null, continuityLocal:false, position:topPosition(),
+            updatedAt:now, createdAt:now });
+          const original = row && !row.deleted_at ? rowToLoop(row) : null;
+          const op = {op:'create', id:copy.id, payload:copy, ts:Date.now(), ownerUserId:owner.id, opId:uid('op'), v33:true};
+          // First persist the full copy. Retire the blocking entry LAST. An
+          // interrupted recovery must never release stale writes to the server.
+          if (!putQueue(op)) { removeQueue(op); return fail('storage'); }
+          try {
+            const key = deadQueueKey();
+            const all = JSON.parse(localStorage.getItem(key) || '[]');
+            const rest = all.filter(e => !(e.keep && e.id === id && e.opId === review.old.opId && e.ownerUserId === owner.id));
+            if (rest.length !== all.length - 1) throw new Error('Changed rejection');
+            for (const e of review.later) {
+              removeQueue(e);
+              if (localStorage.getItem(opKey(e))) throw new Error('Pending operation still present');
+            }
+            localStorage.setItem(key, JSON.stringify(rest));
+            deadQueueDirty = rest.some(e => e.keep);
+          } catch (_) {
+            for (const e of review.later) putQueue(e);
+            removeQueue(op);
+            return fail('storage');
+          }
+          data.loops = data.loops.filter(l => l.id !== id);
+          if (original) data.loops.push(original);
+          data.loops.unshift(copy);
+          if (data.lastLoopId === id && original?.status !== 'active') data.lastLoopId = null;
+          save();
+          renderMain();
+          return {ok:true, copyId:copy.id};
+        } finally {
+          if (draining === owner) draining = false;
+          if (currentUser === owner && loadQueue().length) Promise.resolve().then(processQueue);
+        }
+      };
+      try {
+        return await (navigator.locks?.request ? navigator.locks.request(`open-loops-drain:${owner.id}`,run) : run());
+      } catch (_) { return fail('unavailable'); }
     }
 
     // ── Realtime: apply per-row changes from other devices ──
@@ -11254,6 +11546,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
               if (existing && !('wake_at' in incoming) && !('details' in incoming)) {
                 mapped.wakeAt = existing.wakeAt;
                 mapped.details = existing.details;
+              }
+              if (!('continuity' in incoming) || existing.continuityLocal) {
+                retainContinuity(mapped, incoming, existing);
               }
               data.loops[idx] = mapped;
             }
@@ -11472,6 +11767,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       },
       queueSnapshot() { return loadQueue(); },
       recoverySnapshot() { return { pending: loadQueue(), rejected: loadDeadQueue().filter(e => e.keep) }; },
+      historyConflicts,
+      resolveHistoryConflict,
 
       async retry() {
         if (!currentUser) return { ok: true, pending: true };
@@ -11539,6 +11836,15 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       },
       isLoggedIn() { return !!currentUser; },
       userEmail() { return (currentUser && currentUser.email) || ''; },
+      async askJev(body, signal) {
+        if (!currentUser || currentLocalUserId !== currentUser.id) throw new Error('Sign in first.');
+        const owner = currentUser;
+        const result = await db.functions.invoke('intelligence', {body, signal, timeout:12000});
+        if (result.error || owner !== currentUser || signal.aborted) {
+          throw Object.assign(new Error('Review unavailable'), {status:result.error?.context?.status});
+        }
+        return result.data;
+      },
 
       // Nudges: this device’s push subscription and its settings.
       async savePush(sub, p) {

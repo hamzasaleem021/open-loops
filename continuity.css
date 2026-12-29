@@ -1,0 +1,38 @@
+/* Keep the existing clay palette and native sheets on both platforms. */
+.ct-ask,.ct-badge,.ct-link {display:inline-flex;align-items:center;text-align:left;gap:7px}
+.ct-ask {font-size:14px;line-height:1.3;font-weight:600;letter-spacing:-.015em;
+  background:var(--surface);color:var(--text);border-radius:12px;min-height:42px;padding:8px 12px;margin-top:6px}
+.ct-ask .glyph {width:22px;height:22px;background:var(--decide-dim);border-radius:7px;padding:3px;color:#684709}
+.ct-ask:hover,.ct-ask:focus-visible {background:var(--decide-dim)}
+.ct-stack,.ct-history {display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.ct-stack .ct-ask,.ct-stack .ct-link {justify-self:start;margin-top:0}
+.ct-stack .act-btn,.ct-stack .act-loop,.ct-stack .ct-notetext,.ct-quote,.ct-choice,.ct-history,.ct-plan {overflow-wrap:anywhere}
+.ct-stack :is(.big-input,.ct-time) {min-width:0;width:100%;max-width:100%;font-size:16px}
+.ct-input {min-height:84px;resize:vertical}
+.ct-time {padding:12px 10px;color:var(--text);background:var(--surface);border-radius:12px;border:1px solid var(--border);font-family:inherit}
+.ct-plan,.ct-quote {border-radius:15px;padding:13px 16px;font-size:15px;line-height:1.45}
+.ct-plan {color:#483615;background:var(--decide-dim)}
+.ct-plan strong {display:block;color:#664300;font-size:13px;font-weight:650}
+.ct-plan p {font-weight:550;margin:5px 0 0}
+.ct-plan .ct-explain {font-weight:400;font-size:13px}
+.ct-quote {background:var(--do-dim);color:var(--do);white-space:pre-wrap}
+.ct-badge {display:block;font-size:12px;font-weight:550;margin-top:7px;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;padding:5px 9px;
+  border-radius:8px;color:inherit;background:rgba(128,128,128,.13)}
+.ct-badge:hover,.ct-link:hover {text-decoration:underline}
+.ct-choices,.ct-history {min-width:0;padding:0;margin:0;border:0;list-style:none}
+.ct-choices legend {font-size:13px;font-weight:600;padding-bottom:4px}
+.ct-choice {display:flex;align-items:start;gap:11px;border-top:1px solid var(--border);padding:12px 0;cursor:pointer}
+.ct-choice input {width:18px;height:18px;flex:none;accent-color:var(--do);margin:2px 0 0}
+.ct-choice strong,.ct-choice small {display:block;line-height:1.5}
+.ct-choice strong {font-size:15px;font-weight:600}
+.ct-help,.ct-choice small,.ct-history time,.ct-busy,.ct-error {margin:0;font-size:13px;line-height:1.5;color:var(--text-3)}
+.ct-links {display:flex;gap:4px 16px;flex-wrap:wrap}
+.ct-links .ct-link,.ct-plan .ct-link {margin:0;min-height:38px;font-size:14px;color:inherit;font-weight:600}
+.ct-history li {border-top:1px solid var(--border);padding:12px 0 0}
+.ct-history b {font-size:14px;font-weight:600}
+.ct-history li div {display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.ct-history p {margin:4px 0 0;white-space:pre-wrap;font-size:14px;line-height:1.5}
+.ct-error {color:var(--error)}
+.act-body[data-step="continuity"] {grid-template-columns:minmax(0,1fr)}
+@media (pointer:coarse) {.ct-link,.ct-ask,.ct-links .ct-link,.ct-plan .ct-link {min-height:44px}}

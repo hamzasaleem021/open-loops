@@ -16,7 +16,9 @@ Capture a thought, decide what it needs, and keep just a few commitments in focu
 | iPhone or iPad | Open the [web app](https://openloops.auxila.cc/open-loops.html) in Safari and choose **Share → Add to Home Screen**. |
 | Desktop | Use the web app in a browser or choose the browser’s install option where available. |
 
-**Android 32.3** is distributed directly through the website. **Web 32.2** remains available as an installable progressive web app (PWA). Both use the same Supabase accounts.
+**Open Loops 33** adds updates, loop history and backup plans. [Jev reviews](docs/jev.md) are optional. Choose **Send to Jev** to have TypeSafe AI review the text and checked items. You can hide the controls in Settings.
+
+Install the web app as a PWA or download Android 32.3. Android gets v33 through signed update 2 on a subsequent safe cold start. Both use the same Supabase accounts.
 
 On Android, request a sign-in link from the app and open the email on that phone. If the link stays in the browser, enable **Open supported links** for Open Loops in Android settings and request a fresh link. When switching from the PWA, let pending edits sync first. Turn off reminders in the old installation if you receive duplicates.
 

@@ -23,6 +23,8 @@ async function check(browser, width, height, visible, top) {
     const url = new URL(req.url());
     if (url.origin !== origin) return route.abort();
     switch (url.pathname) {
+      case '/continuity.js': case '/continuity.css':
+        return route.fulfill({path:path.join(__dirname,'..',url.pathname.slice(1))});
       case '/open-loops.html': return route.fulfill({contentType:'text/html; charset=utf-8', body:app});
       case '/open-loops-config.js': return route.fulfill({contentType:'application/javascript', body:
         "window.OL_CONFIG={APP_NAME:'Open Loops',SUPABASE_URL:'https://mock.supabase.co',SUPABASE_KEY:'sb_publishable_local_mock_only',STORAGE_KEY:'test'}"});
