@@ -92,7 +92,8 @@
   }
   // Simulate the bulk endpoint locally. The fixture never makes a network call.
   async function invoke(name,{body}) {
-    if (name !== 'intelligence' || body.reviewed !== true || !Array.isArray(body.titles) ||
+    if (name !== 'intelligence' || !Array.isArray(body.titles) ||
+        !(body.reviewed === true || (body.smartCapture === true && body.titles.length === 1)) ||
         !body.titles.length || body.titles.length > 8) return unavailable()
     await new Promise(resolve => setTimeout(resolve, 260))
     const kinds = body.titles.map(text =>

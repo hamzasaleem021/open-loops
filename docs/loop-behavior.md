@@ -80,7 +80,7 @@ stateDiagram-v2
 | From | To | How | What else changes | Where |
 |---|---|---|---|---|
 | none | `inbox` | Capture | | `save-raw-loop` |
-| none | `waiting` | Capture text names a time ("call the bank friday") and you accept "Wake it Fri 9:00 AM?" | `wakeAt` = that time. Never automatic. Not for Schedule. | `captureWhen()` |
+| none | `waiting` | Capture text names a time ("call the bank friday") and you accept "Park until Fri 9:00 AM?" | `wakeAt` = that time. Never automatic. Not for Schedule. | `captureWhen()` |
 | `inbox` | any | Shape: kind → note (Schedule: the time) → where it goes (Up next, Park, Close). Let go skips the note and closes. | | `renderDefineRaw()`, `finish-define-raw` |
 | `active` | `waiting` | Not yet, or menu → Park. Every park asks "when?" ("No date" is allowed). | `wakeAt` | `renderWhen()`, `park-until` |
 | `waiting` | `active` | Its wake time passes (while the app is open, on open, and once a minute) | Lands in Up next | `wakeDueLoops()` |

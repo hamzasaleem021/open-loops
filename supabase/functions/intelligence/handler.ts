@@ -1,6 +1,6 @@
 import { evaluateJev, validTitles } from './jev.ts';
 
-// Classify a batch of Inbox titles. The function never reads or edits loops.
+// Classify reviewed Inbox titles or one capture draft. Never read or edit loops.
 const headers = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type',
@@ -25,7 +25,8 @@ async function readTitles(req: Request): Promise<string[]> {
     raw += decoder.decode(value, { stream: true });
   }
   const input = JSON.parse(raw + decoder.decode());
-  if (input.reviewed !== true || !validTitles(input.titles) || Object.keys(input).length !== 2) throw new Error();
+  if (!validTitles(input.titles) || Object.keys(input).length !== 2) throw new Error();
+  if (input.reviewed !== true && !(input.smartCapture === true && input.titles.length === 1)) throw new Error();
   return input.titles;
 }
 

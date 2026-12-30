@@ -102,6 +102,17 @@ test('one authorized request for multiple titles returns ordered kinds only and 
   assert.deepEqual(state, { context: state.context, title_0: capture.titles[0], title_1: capture.titles[1] });
 });
 
+test('Capture accepts one draft and no extra fields', async () => {
+  const { handle, calls } = transport({ jev: () => new Response('', { status: 503 }) });
+  const draft = { smartCapture:true, titles:['Buy milk'] };
+  for (const body of [{...draft, smartCapture:false}, {...draft, titles:capture.titles},
+    {...draft, reviewed:true}, {...draft, notes:'private'}]) {
+    await expectError(await handle(request(body)), 400, 'input');
+  }
+  await expectError(await handle(request(draft)), 503, 'unavailable');
+  assert.equal(JSON.parse(calls.at(-1).body).state.title_0, 'Buy milk');
+});
+
 test('rejects malformed JSON, invalid fields and payloads over either declared or actual byte limits', async () => {
   const { handle, calls } = transport();
   for (const body of [

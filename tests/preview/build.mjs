@@ -6,7 +6,9 @@ import assert from 'node:assert/strict'
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8')
 const design = process.argv.includes('--clay')
-const target = new URL(design ? '../../../Open-Loops-Clay.html' : '../../../Open-Loops-Smart-Sort-Preview.html', import.meta.url)
+const captureDemo = process.argv.includes('--capture')
+const target = new URL(captureDemo ? '../../../Open-Loops-Smart-Capture.html' :
+  design ? '../../../Open-Loops-Clay.html' : '../../../Open-Loops-Smart-Sort-Preview.html', import.meta.url)
 const embedded = (name,mime) => 'data:' + mime + ';base64,' + readFileSync(new URL('../../assets/'+name,import.meta.url)).toString('base64')
 const style = read('../../clay.css')
   .replace('./assets/inter-latin.woff2',embedded('inter-latin.woff2','font/woff2'))
@@ -18,7 +20,8 @@ const fixture = read('./sandbox.js')
   if (+cutoff <= Date.now()+3600000) cutoff.setDate(cutoff.getDate()+1)
   const evening = cutoff.toISOString()
   const base = {` : "const base = {")
-const banner = '<div class="demo-strip">Offline preview · Reload to reset</div>'
+const banner = captureDemo ? '<div class="demo-strip">Smart Capture demo · Local simulation · Reload to reset</div>' :
+  '<div class="demo-strip">Offline preview · Reload to reset</div>'
 const css = `
   .demo-strip { text-align:center; padding:5px; background:#f6f4e9; color:#4c635b; font-size:11px; }
   @media(min-width:900px){.demo-strip{position:absolute;top:8px;right:24px;border-radius:8px;padding-inline:9px}}
@@ -37,9 +40,10 @@ const html = source
   .replace(/<script\b[^>]*src="(?:\.\/)?continuity\.js"[^>]*><\/script>/, () => '<script>' + read('../../continuity.js') + '</script>')
   .replace(/<link\b[^>]*href="(?:\.\/)?continuity\.css"[^>]*>/, () => '<style>' + read('../../continuity.css') + '</style>')
   .replace('AI reads titles only.', 'Sorts by title. You can undo.')
-  .replace('Your loops sync across devices. Search runs here on this device. If you tap Smart Sort, the AI service receives only Inbox titles without a kind.', 'This preview uses sample data. Sorting runs locally and reloading resets all changes.')
+  .replace(/Your loops sync across devices\. Search runs here[^<]+/, 'This preview uses sample data. Sorting runs locally and reloading resets all changes.')
   .replace('<link rel="stylesheet" href="clay.css">', () => '<style>' + style + '</style>')
-  .replace('Open Loops · Smart Sort preview',design ? 'Open Loops · Interactive preview' : 'Open Loops · Smart Sort preview')
+  .replace('Open Loops · Smart Sort preview',captureDemo ? 'Open Loops · Smart Capture demo' : design ? 'Open Loops · Interactive preview' : 'Open Loops · Smart Sort preview')
+  .replace(/(<p id="capture-notice">).*?<\/p>/, '$1This preview simulates suggestions locally. No text leaves this page.</p>')
   .replace("const seed = [",design ? `const seed = [
     {...base,id:'venue',position:1.9,raw_text:'Choose a workshop venue',kind:'decide',prompt_answer:'Garden studio or the library'},
     {...base,id:'dinner',position:1.8,raw_text:'Dinner with the team on Friday at 7pm',kind:'schedule',prompt_answer:''},
@@ -49,6 +53,16 @@ const html = source
   .replace('<link rel="icon" href="data:,">', () => '<link rel="icon" href="' + embedded('../open-loops-icon-192-v4.png','image/png') + '">')
   .replace('</head>', '<style>' + css + '</style></head>')
   .replace('<div class="app-body">', '$&' + banner)
+  .replace('</body>', captureDemo ? `<script>
+    window.addEventListener('load', () => {
+      const open = () => {
+        if (!document.querySelector('#app-main [data-action="ct-classify"]:enabled')) return requestAnimationFrame(open)
+        document.querySelector('.new-loop').click()
+      }
+      open()
+    })
+  </script></body>` : '</body>')
+  .replace('placeholder="Write a thought…"', captureDemo ? 'placeholder="Try Ask Sarah for the invoice tomorrow at 3pm"' : '$&')
   .replaceAll('href="https://', 'data-preview-disabled="https://')
   .replace("const IS_FILE = location.protocol === 'file:';", 'const IS_FILE = true;')
   .replace(/  \/\/ ── SERVICE WORKER ──[\s\S]*?(?=\r?\n\}\)\(\);\r?\n<\/script>)/, '')

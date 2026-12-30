@@ -2,11 +2,21 @@
 
 **Smart Sort** appears once in the Inbox header when at least one loop needs a kind. Tap it to classify all untyped Inbox loops. Each result is one of Do, Ask, Decide, Schedule or Let go. A weak or ambiguous result leaves the kind blank. Use **Undo** to reverse the batch, or **Shape it** to pick a different kind.
 
-- The app sends only eligible titles after a click. It skips assigned kinds and other lists. It never submits drafts, notes, sent messages, backups, loop IDs or history for classification.
+- Smart Sort sends only eligible titles after a click. It skips assigned kinds and other lists. Neither feature sends separate notes, updates, backups, loop IDs or history.
 - Classification leaves every item in Inbox, even a Schedule or Let go. It does not set a reminder, change the order or close a loop. The app saves assignments with normal history and sync protection. Edits made while waiting take priority.
-- Capture, Shape, updates, history and backup plans work manually. There is no setting or sample request. The classifier needs a connection and a signed-in account. Offline clicks do not create a request for later.
+- Both features require a connection and a signed-in account. Offline requests are never queued. Manual capture works offline.
+
+## Smart Capture
+
+Capture automatically sends the current nonempty draft text, including one-word and multiline drafts, to JEV after an 800 ms pause. This includes drafts later discarded. Each edit cancels pending work. Cancellation cannot retract text already sent.
+
+The ✦ chip shows the kind that will be saved. Tap it to change or clear the kind. Either choice disables further suggestions for that draft. Saving never waits for a response. An uncertain or late result leaves the kind blank. Let go stays in Inbox. Time detection runs locally, parking requires a tap, and a Schedule suggestion cannot replace an accepted wake time.
+
+JEV is the only automatic kind classifier. It evaluates the entire thought, including corrections, dependencies, code switching and the difference between deadlines and attendance. Exact results are reused only in the current modal. Both features share the server limit. Offline, uncertain and failed requests leave the kind blank.
 
 ## Server controls
+
+- Deploy the updated `intelligence` function before enabling the new client. Smart Capture uses `{smartCapture:true, titles:[draft]}` with exactly one title. It never marks a draft as reviewed or retries it using the legacy endpoint. Older servers reject the request and capture continues manually.
 
 - The authenticated **intelligence** function accepts `{reviewed:true, titles:[...]}` with one to eight titles per request. Each title is limited to 500 characters. The response is `{kinds:[...]}` in the same order, with null for uncertain items. Each group uses one provider request. The client can also use the previous function during rollout by sending a single title and an empty candidate list if the first batch is rejected with HTTP 400.
 - Client updates should precede the batch function rollout. Older review clients cannot consume the new response. Keep **TYPESAFE_API_KEY** in Edge Function secrets. The function verifies the authenticated user, rejects anonymous users, does not access loop storage and limits each account to 12 requests per minute per worker. This is not an organization-wide spending cap.
@@ -42,10 +52,11 @@ node --experimental-strip-types --test tests/*.test.mjs
 node tests/report-500.mjs
 node tests/preview/build.mjs
 node tests/preview/smoke.cjs
+node tests/preview/build.mjs --capture
 node tests/mobile-capture.cjs
 ```
 
-The offline preview opens in Inbox and simulates classification locally. It uses an isolated account and resets on reload. The separate tests/jev-live.mjs command uses paid credits and is excluded from the regression suite.
+The default preview opens in Inbox. The `--capture` preview starts with the capture modal open. Both simulate classification locally and reset on reload. The separate tests/jev-live.mjs command uses paid credits and is excluded from the regression suite.
 
 In the mobile workspace, the preview targets leave dist, www and signed releases intact.
 

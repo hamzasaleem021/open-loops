@@ -2184,21 +2184,30 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .capture-card .overlay-title { margin-bottom:16px; }
 .capture-card .overlay-actions { flex:none; margin-top:12px; }
 .capture-card .btn-primary { width:100%; }
-.capture-when:not(:empty) { margin:12px 0 0; }
 .capture-card .char-counter { display:none; }
 .capture-card .char-counter:is(.near-limit,.at-limit) { display:block; margin-top:6px; text-align:right; }
-.capture-kinds { margin-top:6px; }
+#capture-notice { font-size:12px; line-height:1.35; color:var(--text-2); margin:8px 0 0; }
+.capture-options {
+  display:grid; grid-template-columns:112px minmax(0,1fr); gap:6px;
+  align-items:start; min-height:44px; margin-top:10px;
+}
+.capture-kinds { grid-area:1/1/2/3; }
 .capture-kinds summary {
-  cursor:pointer; display:flex; align-items:center; gap:7px; min-height:44px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;
+  width:fit-content; max-width:112px; min-height:44px; padding:0 10px;
+  border:1px solid var(--border); border-radius:var(--r-pill); background:var(--surface-3);
   color:var(--text-2); font-size:14px; font-weight:600; list-style:none;
 }
+.capture-kinds summary.suggested { background:#f0eaff; color:#544181; border-color:#d9ccfa; }
+.capture-kinds summary .clay-object { width:18px; height:18px; }
+.capture-kinds summary .caret { font-size:11px; }
+.capture-kinds[open] summary .caret { transform:rotate(180deg); }
+.capture-clear { min-height:44px; color:var(--text-2); text-decoration:underline; }
 .capture-kinds summary::-webkit-details-marker { display:none; }
 .capture-kinds summary .glyph { width:16px; height:16px; }
-.capture-kinds[open] summary .glyph { transform:rotate(45deg); }
 .capture-kinds summary:focus-visible { outline:2px solid var(--strong); outline-offset:1px; border-radius:6px; }
-.capture-kinds summary small { color:var(--text-3); font-weight:400; font-size:13px; }
 .capture-kinds:not([open]) .kind-picks { display:none; }
-.capture-kinds[open] .kind-picks { padding:3px 2px; }
+.capture-kinds[open] .kind-picks { padding:10px 2px 3px; }
 .kind-picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .kind-pick {
   display: inline-flex; align-items: center; gap: 7px;
@@ -2579,10 +2588,9 @@ textarea.act-input { min-height: 52px; resize: none; overflow: hidden; }
 .empty-state.cleared .mascot { margin: 0 auto 6px; }
 
 /* ── Date chip on capture ── */
-.capture-when { min-height: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 2px 0 14px; }
-.capture-when:empty { margin: 0; }
+.capture-when { grid-area:1/2; z-index:1; }
 .when-chip {
-  height: 40px; padding: 0 14px; border-radius: var(--r-pill);
+  min-height:44px; padding:4px 9px; border-radius:var(--r-pill);
   border: 1px solid var(--border); background: var(--surface-3); color: var(--text);
   display: inline-flex; align-items: center; gap: 8px;
   font: 600 14px/1 var(--sans); cursor: pointer;
@@ -2590,9 +2598,15 @@ textarea.act-input { min-height: 52px; resize: none; overflow: hidden; }
   transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .12s ease;
 }
 .when-chip:active { transform: scale(.96); }
-.when-chip svg { width: 15px; height: 15px; }
+.when-chip svg { width:15px; height:15px; flex:none; }
+.when-chip span { text-wrap:balance; line-height:1.2; }
+@media (max-width:420px) {
+  .when-chip { padding:4px 6px; font-size:13px; gap:4px; }
+  .when-chip svg { width:13px; height:13px; }
+  .when-chip span { text-wrap:pretty; }
+  .when-chip .when-label { display:block; }
+}
 .when-chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
-.when-chip-hint { font-size: 13px; color: var(--text-3); }
 
 /* ── Closed shelf opens Your head ── */
 button.closed-shelf { border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: right; }
@@ -2950,8 +2964,6 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 .kind-option .kind-chip { padding:9px; border-radius:12px; }
 .kind-option .glyph { width:20px; height:20px; }
 .head-speed-kind .glyph { margin-right:4px; }
-.capture-card .overlay-eyebrow { display:flex; align-items:center; gap:6px; color:var(--text-2); }
-.capture-card .overlay-eyebrow .glyph { background:#ffe1cd; color:#8d3c14; border-radius:7px; padding:3px; width:23px; height:23px; }
 .capture-card .overlay-title { font-weight:600; letter-spacing:-.04em; }
 .overlay-close { width:40px; height:40px; }
 .overlay-actions .btn { height:auto; min-height:44px; padding-block:10px; white-space:normal; }
@@ -3011,7 +3023,6 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
   .overlay-card { max-height:100%; }
   .search-card { align-self:flex-end; margin:0; width:100%; }
   .capture-card { padding-block:14px calc(14px + env(safe-area-inset-bottom)); }
-  .capture-card .overlay-header { margin-bottom:8px; }
   .capture-card .overlay-title { font-size:26px; }
   .sign-in { flex-direction:column; justify-content:safe center; padding:24px; gap:12px; }
   .sign-in-art { width:min(245px,34vh); flex:none; aspect-ratio:1.36; }
@@ -3078,9 +3089,7 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 @media (max-width:380px), (max-height:620px) {
   .onboarding-overlay { padding:12px; }
   .onboarding-card { padding:20px; }
-  .capture-card .overlay-header { margin-bottom:5px; }
   .capture-card .capture-input { padding:10px 12px; }
-  .capture-when { gap:4px; margin-bottom:8px; }
   .kind-picks { gap:6px; }
   .kind-pick[class] { padding-inline:9px; }
 }
@@ -3096,18 +3105,17 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 /* Keep the action outside the scrollable area even on short keyboards. */
 @container sheets (max-height: 480px) {
   .capture-card { padding-block:10px calc(10px + env(safe-area-inset-bottom)); }
-  .capture-card .overlay-header { margin-bottom:0; }
   .capture-card .overlay-title { margin-bottom:10px; font-size:23px; }
   .capture-card .overlay-actions { margin-top:8px; }
   .capture-card .capture-input { padding:9px 12px; }
-  .capture-when:not(:empty) { margin:8px 0 0; }
+  .capture-options { margin-top:6px; }
 }
 @container sheets (max-height: 330px) {
   .overlay-panel { padding-block:max(4px,env(safe-area-inset-top)) 0; }
   .capture-card { padding-block:6px; }
   .capture-card .overlay-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .capture-card .capture-input { min-height:48px; max-height:64px; }
-  .capture-kinds { margin-top:0; }
+  .capture-lead { justify-content:flex-end; }
 }
 </style>
 <link rel="stylesheet" href="continuity.css">
@@ -3216,7 +3224,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: '33.3', date: '30 Dec 2026' };
+  const APP_VERSION = { number: '33.4', date: '30 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -3789,6 +3797,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   function setLocalUser(user) {
+    if (currentLocalUserId !== user?.id) cancelCaptureSuggestion(view.overlay);
     currentLocalUserId = user && user.id ? user.id : null;
   }
 
@@ -6616,28 +6625,101 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   // ── CAPTURE ──
   // Capture is only about getting it out of your head. Kind is optional.
   // Plain Enter is a newline. Saving always uses the visible primary action.
+  function cancelCaptureSuggestion(ov) {
+    if (ov?.type !== 'capture') return;
+    clearTimeout(ov.suggestTimer);
+    ov.request?.abort();
+    ov.request = null;
+  }
+
+  function queueCaptureSuggestion(ov, composing) {
+    cancelCaptureSuggestion(ov);
+    if (ov.suggestion) {
+      ov.suggestion = null;
+      refreshCaptureKind(ov);
+    }
+    const title = ov.rawText.trim();
+    const owner = currentLocalUserId;
+    if (composing || ov.manualKind || !title || !owner || !navigator.onLine) return;
+    const current = () => view.overlay === ov && !ov.manualKind &&
+      ov.rawText.trim() === title && owner === currentLocalUserId;
+    ov.suggestTimer = setTimeout(async () => {
+      if (!current() || !navigator.onLine) return;
+      // The server is the sole source of suggestions. Cache even an uncertain result
+      // for this exact text, only while the capture stays open.
+      const cache = ov.kindCache ??= new Map();
+      if (!cache.has(title)) {
+        const request = ov.request = new AbortController();
+        try {
+          const result = await Sync.classifyKinds({smartCapture:true, titles:[title]}, request.signal);
+          if (request.signal.aborted || !current()) return;
+          const kinds = result?.kinds;
+          if (!Array.isArray(kinds) || kinds.length !== 1) return;
+          cache.set(title, VALID_KINDS.has(kinds[0]) ? kinds[0] : null);
+        } catch {
+          return;
+        } finally {
+          if (ov.request === request) ov.request = null;
+        }
+      }
+      const kind = cache.get(title);
+      if (!kind || (kind === 'schedule' && ov.wakeFor)) return;
+      ov.suggestion = {title, kind};
+      refreshCaptureKind(ov);
+      refreshCaptureWhen(ov);
+    }, 800);
+  }
+
+  function captureKind(ov) {
+    return ov.kind || (ov.suggestion?.title === ov.rawText.trim() ? ov.suggestion.kind : null);
+  }
+
+  function captureKindLabel(ov) {
+    const kind = captureKind(ov);
+    if (!kind) return glyph('plus') + ' Kind';
+    const mark = ov.suggestion ? '<span aria-hidden="true">✦</span><span class="sr-only">Suggested kind</span>' : clayObject(kind);
+    return mark + kindMeta[kind].label + '<span class="caret" aria-hidden="true">▾</span>';
+  }
+
+  function refreshCaptureKind(ov) {
+    const picker = document.querySelector('#overlay-root .capture-kinds');
+    if (!picker) return;
+    const summary = picker.querySelector('summary');
+    summary.innerHTML = captureKindLabel(ov);
+    summary.classList.toggle('suggested', !!ov.suggestion);
+    const kind = captureKind(ov);
+    picker.querySelectorAll('.kind-pick').forEach(button => {
+      const on = button.dataset.kind === kind;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    picker.querySelector('.capture-clear').hidden = !kind;
+  }
+
   function renderCapture(ov) {
     if (!ov) return '';
     const closeBtn = `<button class="overlay-close" data-action="close-overlay" title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><line x1="4" y1="4" x2="12" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12" y1="4" x2="4" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`;
     const len = (ov.rawText || '').length;
-    const chips = ['do','decide','ask','schedule','let_go'].map(k => `
-      <button type="button" class="kind-pick ${k}${ov.kind === k ? ' on' : ''}" data-action="pick-raw-kind" data-kind="${k}" aria-pressed="${ov.kind === k}">${clayObject(k)}${kindMeta[k].label}</button>`).join('');
+    const kind = captureKind(ov);
+    const chips = [...VALID_KINDS].map(k => `
+      <button type="button" class="kind-pick ${k}${kind === k ? ' on' : ''}" data-action="pick-raw-kind" data-kind="${k}" aria-pressed="${kind === k}">${clayObject(k)}${kindMeta[k].label}</button>`).join('');
     const hasText = !!(ov.rawText || '').trim();
     return `
       <div class="overlay-card capture-card" role="dialog" aria-modal="true" aria-labelledby="capture-title">
-        <div class="overlay-header">
-          <div class="overlay-meta"><div class="overlay-eyebrow">${glyph('plus')} Capture</div></div>
-          ${closeBtn}
-        </div>
+        <div class="capture-lead"><h2 class="overlay-title" id="capture-title">What’s on your mind?</h2>${mascotSvg('curious',{mark:true,width:56})}${closeBtn}</div>
         <div class="capture-body">
-          <div class="capture-lead"><h2 class="overlay-title" id="capture-title">What’s on your mind?</h2>${mascotSvg('curious',{mark:true,width:56})}</div>
-          <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="e.g. Call the bank tomorrow at 3pm" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-counter" enterkeyhint="enter">${esc(ov.rawText)}</textarea>
+          <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="Write a thought…" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-notice capture-counter" enterkeyhint="enter">${esc(ov.rawText)}</textarea>
           <span class="char-counter" id="capture-counter">${len}/${MAX_LOOP_TEXT_LEN}</span>
-          <div class="capture-when" id="capture-when" aria-live="polite">${captureWhenHtml(ov)}</div>
-          <details class="capture-kinds" ${ov.kind ? 'open' : ''}>
-            <summary>${glyph('plus')}<span>${ov.kind ? kindMeta[ov.kind].label : 'Add loop kind'}</span><small>${ov.kind ? 'Change' : '(optional)'}</small></summary>
-            <div class="kind-picks" role="group" aria-label="Kind (optional)">${chips}</div>
-          </details>
+          <p id="capture-notice">When you pause, draft text goes to AI to suggest a kind.</p>
+          <div class="capture-options">
+            <details class="capture-kinds">
+              <summary class="${ov.suggestion ? 'suggested' : ''}" aria-live="polite">${captureKindLabel(ov)}</summary>
+              <div class="kind-picks" role="group" aria-label="Kind (optional)">${chips}
+                <button type="button" class="capture-clear" data-action="pick-raw-kind" ${kind ? '' : 'hidden'}>Clear kind</button>
+              </div>
+            </details>
+            <div class="capture-when" id="capture-when" aria-live="polite">${captureWhenHtml(ov)}</div>
+          </div>
         </div>
         <div class="overlay-actions">
           <button class="btn btn-primary" data-action="save-raw-loop" ${hasText ? '' : 'disabled'}>${esc(captureSaveLabel(ov))}</button>
@@ -6646,12 +6728,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   // A day or time typed into a new loop ("call the bank friday") becomes an
-  // offer, never an automatic change: "Wake it Fri 9:00 AM?". Accepting it
+  // offer, never an automatic change: "Park until Fri 9:00 AM?". Accepting it
   // parks the loop until then instead of adding it to Inbox.
   function captureWhen(ov) {
     // A Schedule loop’s time is when it happens, not when to bring it back.
     if (!ov) return null;
-    const text = ov.kind === 'schedule' ? '' : (ov.rawText || '').trim();
+    const text = captureKind(ov) === 'schedule' ? '' : (ov.rawText || '').trim();
     // Keep the instant that was shown. Re-parsing "in 15 minutes" on tap
     // or save moves it and silently cancels the user's choice.
     if (ov.whenText !== text) {
@@ -6676,12 +6758,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       : REASON_ICON.sun;
     return `
       <button type="button" class="when-chip${on ? ' on' : ''}" data-action="capture-when-toggle" aria-pressed="${on}">
-        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">${icon}</svg><span>${on ? `Wakes ${esc(label)}` : `Bring it back ${esc(label)}?`}</span>
-      </button>
-      <span class="when-chip-hint">${on ? 'It’ll return to Active then. Tap again to undo.' : 'Park it until then, or save it to Inbox.'}</span>`;
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">${icon}</svg><span><span class="when-label">${on ? 'Wakes' : 'Park until'}</span> ${esc(label)}${on ? '' : '?'}</span>
+      </button>`;
   }
   function captureSaveLabel(ov) {
-    if (!captureWakeOn(ov)) return 'Add to Inbox';
+    if (!captureWakeOn(ov)) return 'Save to Inbox';
     const d = captureWhen(ov);
     return `Park until ${formatWake(d.toISOString())}`;
   }
@@ -6701,8 +6782,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           chip.className = nextChip.className;
           chip.setAttribute('aria-pressed', nextChip.getAttribute('aria-pressed'));
           chip.innerHTML = nextChip.innerHTML;
-          const hint = box.querySelector('.when-chip-hint'), nextHint = next.querySelector('.when-chip-hint');
-          if (hint && nextHint) hint.textContent = nextHint.textContent;
         } else {
           box.innerHTML = html;
         }
@@ -7431,7 +7510,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         ${Sync.isLoggedIn() && Continuity ? Continuity.settings() : ''}
         ${Sync.isLoggedIn() ? `<section class="settings-section">
           <div class="settings-label">Your data</div>
-          <p class="settings-helper">Your loops sync across devices. Search runs here on this device. If you tap Smart Sort, the AI service receives only Inbox titles without a kind.</p>
+          <p class="settings-helper">Your loops sync across devices. Search runs here on this device. Capture sends draft text to AI when you pause, even if you discard it. Smart Sort sends unsorted Inbox titles when you tap it.</p>
           <p class="settings-helper">Download all open and closed loops, or save a copy of pending changes.</p>
           <div class="settings-row-buttons">
             <button class="btn btn-ghost" data-action="export-loops">Download your loops</button>
@@ -7514,7 +7593,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             <input type="email" class="auth-gate-input" id="auth-gate-email" placeholder="you@example.com" autocomplete="email" inputmode="email" required aria-describedby="email-hint" value="${esc(view.authGateEmail)}">
             <button class="auth-gate-btn" id="auth-gate-btn" data-action="auth-gate-send">Email me a sign-in link</button>
           </div>
-          <p class="auth-gate-hint" id="email-hint">Your loops sync to your account. Smart Sort shares unclassified Inbox titles with AI only when you tap it.</p>
+          <p class="auth-gate-hint" id="email-hint">Your loops sync to your account. Capture sends draft text to AI when you pause, even before you save. Smart Sort shares unsorted Inbox titles on tap.</p>
           <a class="aux-credit" href="https://auxila.cc" target="_blank" rel="noopener">Powered by <span class="aux-word">auxila<i>.cc</i></span></a>
         </div>
       </div>`;
@@ -8904,6 +8983,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   function closeOverlay(force = false) {
     const active = view.overlay;
+    cancelCaptureSuggestion(active);
     if (force !== true && active?.type === 'continuity' && active.original?.type === 'continuity') {
       Continuity.backToDraft(active);
       return;
@@ -9127,17 +9207,15 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (action === 'pick-raw-kind') {
       const ov = view.overlay;
       if (ov?.type === 'capture') {
-        // Optional: tap again to clear. Update the chips in place only.
-        ov.kind = ov.kind === el.dataset.kind ? null : el.dataset.kind;
-        document.querySelectorAll('#overlay-root .kind-pick').forEach(b => {
-          const on = b.dataset.kind === ov.kind;
-          b.classList.toggle('on', on);
-          b.setAttribute('aria-pressed', String(on));
-        });
-        const summary = el.closest('details').querySelector('summary');
-        summary.querySelector('span').textContent = ov.kind ? kindMeta[ov.kind].label : 'Add loop kind';
-        summary.querySelector('small').textContent = ov.kind ? 'Change' : '(optional)';
+        cancelCaptureSuggestion(ov);
+        ov.manualKind = true;
+        ov.suggestion = null;
+        ov.kind = el.dataset.kind || null;
+        refreshCaptureKind(ov);
         refreshCaptureWhen(ov);
+        const picker = el.closest('details');
+        picker.open = false;
+        picker.querySelector('summary').focus({preventScroll:true});
       }
       return;
     }
@@ -9157,7 +9235,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         return;
       }
       const l = createLoop({
-        rawText: raw, kind: ov.kind || null, promptAnswer: '',
+        rawText: raw, kind: captureKind(ov), promptAnswer: '',
         status: wake ? 'waiting' : 'inbox', wakeAt: wake ? wake.toISOString() : null
       });
       const parkedNote = wake ? `Parked until ${formatWake(wake.toISOString())}.` : '';
@@ -10352,6 +10430,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (!ov || ov.type !== 'capture') return;
     if (e.target.id === 'capture-input') {
       ov.rawText = e.target.value;
+      queueCaptureSuggestion(ov, e.isComposing);
       updateCounter('capture-counter', e.target.value.length);
       const btn = document.querySelector('[data-action="save-raw-loop"]');
       if (btn) btn.disabled = !e.target.value.trim();
@@ -10361,6 +10440,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       clearTimeout(captureWhenTimer);
       if (ov.whenDate) refreshCaptureWhen(ov);
       else captureWhenTimer = setTimeout(() => { if (view.overlay === ov) refreshCaptureWhen(ov); }, 250);
+    }
+  });
+
+  // Some keyboards commit text without a final non-composing input event.
+  document.addEventListener('compositionend', e => {
+    if (e.target.id === 'capture-input' && view.overlay?.type === 'capture') {
+      queueCaptureSuggestion(view.overlay, false);
     }
   });
 
@@ -10451,6 +10537,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       return;
     }
     if (e.key === 'Escape') {
+      const picker = document.querySelector('#overlay-root .capture-kinds[open]');
+      if (picker) {
+        e.preventDefault();
+        picker.open = false;
+        picker.querySelector('summary').focus({preventScroll:true});
+        return;
+      }
       if (view.overlay) { e.preventDefault(); closeOverlay(); }
       else document.querySelector('[data-action="inline-edit-cancel"]')?.click();
       return;

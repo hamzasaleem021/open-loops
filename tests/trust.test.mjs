@@ -31,7 +31,8 @@ vm.runInContext([
 const fn=(name,...args)=>{context.args=args;return vm.runInContext(`${name}(...args)`,context);};
 const plain=x=>JSON.parse(JSON.stringify(x));
 const now=new Date(2026,10,13,10,30);
-vm.runInContext(section('  function captureWhen(ov)', '  function captureWhenHtml('),context);
+vm.runInContext(section('  function captureKind(ov)', '  function captureKindLabel(') +
+  section('  function captureWhen(ov)', '  function captureWhenHtml('),context);
 for (const phrase of ['in 15 minutes','in 2 hours','in 2 days']) {
   test('Capture holds the accepted time '+phrase,()=>{
     const sheet={rawText:'Follow up '+phrase};
