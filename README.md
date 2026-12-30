@@ -4,7 +4,7 @@
 
 Capture a thought, decide what it needs, and keep just a few commitments in focus. Sign in with the same email to sync your loops across devices.
 
-[Open the web app](https://openloops.auxila.cc/open-loops.html) · [Download Android 33.1](https://openloops.auxila.cc/downloads/Open-Loops-33.1.apk) · [Visit the website](https://openloops.auxila.cc/)
+[Open the web app](https://openloops.auxila.cc/open-loops.html) · [Download Android 33.4](https://openloops.auxila.cc/downloads/Open-Loops-33.4.apk) · [Visit the website](https://openloops.auxila.cc/)
 
 ![Open Loops](open-loops-icon-192-v4.png)
 
@@ -18,17 +18,17 @@ Capture a thought, decide what it needs, and keep just a few commitments in focu
 
 In **Inbox**, tap [Smart Sort](docs/jev.md) once to assign kinds to loops that have none. Only those titles go to the AI service. Existing kinds stay as you set them, and every loop stays in Inbox. Use **Undo** to reverse the batch or **Shape it** to change an individual kind.
 
-**Open Loops 33.4** is available on the web. Signed Android update 6 (33.3.1) restores the missing loop kind icons. On phones, the four lists share a navigation bar. Tap + to capture a loop. Tap the current list to return to the top. Open the app online, let it sync, then close and reopen it. Check Settings for Android app version 33.3.1. The Android 33.1 installer includes a fix for missed update checks. If you are still on 32.3 or 33 and cannot update automatically, wait for sync and open the APK. Choose Update and keep your existing installation.
+**Open Loops 33.4** is available on the web and Android. The APK includes automatic kind suggestions in Capture. Existing installations receive signed update 7. Open the app online, let it sync, then close and reopen it. If Settings still shows an older version, install the APK and choose Update.
 
 On Android, request a sign-in link from the app and open the email on that phone. If the link stays in the browser, enable **Open supported links** for Open Loops in Android settings and request a fresh link. When switching from the PWA, let pending edits sync first. Turn off reminders in the old installation if you receive duplicates.
 
 <details>
-<summary>Verify the Android 33.1 download</summary>
+<summary>Verify the Android 33.4 download</summary>
 
 APK SHA-256
 
 ```text
-9251972405137ccdf093cec6ea648a32ae9112ad552df117b4857cd59638beb1
+4a84be99cb6b2d23b1f182ee4697f336926ff1e9d8fad65a7915d8a9625738f0
 ```
 
 </details>
@@ -141,7 +141,7 @@ GitHub Pages serves the root of `main` at [openloops.auxila.cc](https://openloop
 | Compatible Android HTML, CSS or JavaScript | Publish a signed over-the-air (OTA) bundle and manifest. The app downloads it on launch and activates it on a later cold start when safe. |
 | Native code, plugins or permissions | Sign a new APK with the same identity and a higher Android version code. Users install it over the existing app. |
 
-**A GitHub push alone does not update installed APKs.** Android 32.3 uses package `cc.auxila.openloops`, version code `1` and [OTA channel website-v1](https://openloops.auxila.cc/ota/website-v1/latest.json). Sequence 1 is bundled with the original APK. Android 33.1 uses the same application ID and signer with version code 2 and [a separate manifest](https://openloops.auxila.cc/ota/website-v1/build-2/latest.json). Its built-in sequence is 3. Keep both directories when publishing.
+**A GitHub push alone does not update installed APKs.** Android 32.3 uses package `cc.auxila.openloops`, version code `1` and [OTA channel website-v1](https://openloops.auxila.cc/ota/website-v1/latest.json). Sequence 1 is bundled with the original APK. Android 33.1 uses the same application ID and signer with version code 2 and [a separate manifest](https://openloops.auxila.cc/ota/website-v1/build-2/latest.json). Its built-in sequence is 3. Android 33.4 uses version code 3 and bundles sequence 7 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-3/latest.json). Keep all three feeds current.
 
 For an OTA release, publish the signed `latest.json` and its numbered ZIP together under `ota/website-v1/`. Use an increasing sequence and match the installed Android build, storage schema and messaging configuration. The app checks the signature and ZIP checksum before activation. A failed startup triggers rollback. To republish a known-good build, sign it with a higher sequence.
 
