@@ -90,8 +90,6 @@
 .is-focus .loop-scene {width:33%;max-width:296px;color:#9bdcc9;margin-right:4px}
 .is-focus .card-overflow {top:14px;right:14px;width:40px;height:40px}
 .is-focus .row-tags {gap:9px}
-.is-focus .focus-eyebrow {font-size:13px;font-weight:600;margin-right:4px;color:#cbf3e2}
-.focus-eyebrow .glyph {width:17px;height:17px}
 .loop-card.is-focus .loop-reason {background:none;border:0;color:#d3e9e1;font-weight:500;padding-inline:0;font-size:13px}
 .loop-card.is-focus .kind-chip {font-size:12px;padding:5px 10px}
 .loop-card.is-focus .loop-title {font-size:clamp(28px,2.38vw,35px);font-weight:660;line-height:1.15;letter-spacing:-.042em;margin-top:17px;text-wrap:balance}
@@ -200,7 +198,6 @@
   .is-focus .focus-task {display:flow-root;grid-column:1;grid-row:2;align-self:center;min-width:0}
   .loop-card.is-focus::before {width:55%;background-position:50% 50%}
   .is-focus .row-tags {padding-right:30px;column-gap:9px;row-gap:6px}
-  .is-focus .focus-eyebrow {font-size:12px;margin-right:0;gap:5px}
   .loop-card.is-focus .kind-chip {padding:4px 9px;font-size:12px}
   .loop-card.is-focus .loop-reason {font-size:12px}
   .is-focus .card-overflow {top:12px;right:8px}
@@ -240,7 +237,7 @@
   .page-title {font-size:29px}
   .loop-card.is-focus {padding:17px 15px}
   .loop-card.is-focus .btn-action {font-size:12px;padding-inline:10px}
-  .is-focus .btn-action .glyph,.is-focus .focus-eyebrow .glyph,.is-focus .loop-reason svg {display:none}
+  .is-focus .btn-action .glyph,.is-focus .loop-reason svg {display:none}
   .loop-card.is-focus .loop-title {font-size:22px}
   .is-focus .row-tags {column-gap:6px;padding-right:25px}
   .is-focus .card-overflow {right:2px;top:10px}
@@ -327,3 +324,81 @@
 }
 @media(min-width:900px) {.nav-total {display:none}}
 @media(forced-colors:active) {.loop-nav .list-link[aria-current] {outline:2px solid Highlight}}
+
+/* Settings and loop options */
+.settings-section:has(> .seg-row) {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.settings-section:has(> .seg-row) .settings-label,#settings-title {margin:0}
+.settings-section .seg-row {margin:0}
+.settings-links {display:grid;gap:2px}
+.settings-links .btn {
+  min-height:44px;justify-content:space-between;text-align:left;border:0;
+  box-shadow:none;background:transparent;padding:8px 4px;border-radius:10px;
+}
+.settings-links .btn::after {content:"\203A";font-size:20px;color:var(--text-2)}
+.settings-links .btn:hover {background:var(--surface-2)}
+.settings-section summary {cursor:pointer;padding-block:8px}
+.loop-options .overlay-header {align-items:center;margin-bottom:8px}
+.loop-options .options-title {
+  display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;
+  text-align:left;font-size:21px;line-height:1.32;font-weight:610;letter-spacing:-.025em;
+  color:var(--text);overflow-wrap:anywhere;padding:4px 0 16px;
+}
+.options-title span {min-width:0;max-height:6.6em;overflow:auto}
+.options-title svg {flex:none;padding:10px;box-sizing:content-box;border-radius:50%;background:#def1e8;color:#175547}
+.options-title:hover svg {background:#c9e9db}
+.loop-options .menu-item {
+  display:flex;align-items:center;gap:13px;padding:10px 5px;min-height:48px;
+  border:0;border-radius:10px;font-size:15px;text-align:left;line-height:1.3;
+}
+.loop-options .menu-item svg {width:18px;height:18px;flex:none}
+.loop-options .menu-item:hover {background:var(--surface-2)}
+.options-activity {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.options-activity:empty {display:none}
+.options-activity .menu-item {
+  flex:1 0 auto;width:auto;justify-content:center;background:#e2f2eb;color:#17483e;
+  font-weight:600;gap:7px;padding:10px 13px;font-size:14px;border-radius:14px;
+}
+.options-activity .menu-item:hover {background:#cee9de}
+.options-activity [data-action="ct-plan"] {order:1;flex-basis:100%;background:var(--surface-2);color:var(--text)}
+.loop-options .menu-list {display:flex;flex-direction:column;gap:0;padding:6px 0;border-block:1px solid var(--border-soft)}
+.loop-options .menu-item-primary {background:#17483e;color:#fffaf0;justify-content:center;margin:6px 0}
+.loop-options .menu-item-primary:hover {background:#20574b}
+.options-order summary {cursor:pointer;padding:14px 6px;font-size:15px}
+.options-order .menu-item {padding-left:24px}
+.options-footer {padding-top:6px}
+.loop-options .danger {color:var(--error);font-size:14px}
+
+/* Active */
+.loop-card.is-focus .loop-title {line-height:1.24;letter-spacing:-.025em;text-wrap:pretty}
+.loop-card.is-focus .ct-badge {
+  white-space:normal;overflow-wrap:anywhere;line-height:1.5;font-size:15px;
+  color:#e2f5ec;background:transparent;border-left:3px solid #84cab0;
+  padding:1px 0 1px 12px;border-radius:0;margin-top:16px;
+}
+.loop-card .ct-update-label {display:block;font-size:12px;font-weight:650;margin-bottom:3px}
+.is-focus .ct-update-label {color:#a7dfc8}
+.loop-card.list-row:has(.move-focus) {border-radius:16px;box-shadow:none;border:1px solid var(--border-soft)}
+.loop-card.list-row.highlighted:has(.move-focus) {border-color:#62a78e;background:#f1faf5}
+.loop-card.list-row:has(.move-focus) .loop-title {font-weight:560;line-height:1.4;overflow-wrap:anywhere}
+.loop-card.list-row:has(.move-focus) .ct-badge {
+  white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+  padding:0 0 0 10px;border-radius:0;border-left:2px solid #84bfa9;background:transparent;
+}
+.loop-card.list-row .move-focus {background:#e2f3eb;color:#17483e}
+@media(max-width:767px) {
+  .loop-card.is-focus {grid-template-columns:minmax(0,1fr)}
+  .is-focus .loop-scene,.loop-card.is-focus::before {display:none}
+  .loop-card.is-focus .loop-title {font-size:22px;text-wrap:pretty}
+  .is-focus .loop-card-bottom {border-top:1px solid #ffffff30;padding-top:14px;flex-wrap:wrap}
+  .loop-card.is-focus .btn-action {padding-inline:11px}
+  .loop-card.list-row:has(.move-focus) {grid-template-columns:minmax(0,1fr) auto;padding:15px}
+  .list-row:has(.move-focus) .row-piece {display:none}
+  .list-row:has(.move-focus) .row-copy {grid-column:1/-1}
+  .list-row:has(.move-focus) .kind-chip .glyph {display:inline-block;width:15px;height:15px}
+  #tab-now .list-row:has(.move-focus) .loop-card-bottom {grid-column:1;flex-wrap:wrap}
+  .list-row .move-focus {grid-column:2;padding-inline:12px}
+  .up-next-label {font-size:17px}
+}

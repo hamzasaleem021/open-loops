@@ -64,7 +64,7 @@
     }
     const button = (action,label,sub='',primary=false) => h.actBtn({action:'ct-'+action,label,sub,primary,loopId:''});
     const link = (action,label,id='') => `<button class="act-link ct-link" type="button" data-action="ct-${action}" data-loop-id="${esc(id)}">${esc(label)}</button>`;
-    const menuButton = (a,l,id) => `<button class="menu-item" type="button" data-action="ct-${a}" data-loop-id="${esc(id)}">${h.glyph('arrow')}${esc(l)}</button>`;
+    const menuButton = (a,l,id) => `<button class="menu-item" type="button" data-action="ct-${a}" data-loop-id="${esc(id)}">${a === 'history' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>' : h.glyph(a === 'note' ? 'plus' : 'arrow')}${esc(l)}</button>`;
     // Smart Sort operates on the titles visible at the time of the click.
     // Never queue a classification request or send IDs, notes or history.
     let sorting = null, sortFeedback = null;
@@ -80,7 +80,7 @@
       if (!count && !sorting) return '';
       const label = sorting?.waiting ? 'Paused' : sorting ? 'Sorting…' : 'Smart Sort';
       return `<div class="ct-sort">
-        <button type="button" data-action="ct-classify" aria-describedby="ct-sort-info"
+        <button type="button" data-action="ct-classify"
           aria-label="${label}, ${count} ${count === 1 ? 'loop' : 'loops'}"
           ${sorting ? 'disabled aria-busy="true"' : ''} ${sorting?.waiting ? 'data-paused' : ''}>
           <svg class="ct-sort-mark" viewBox="0 0 36 32" aria-hidden="true" focusable="false">
@@ -98,8 +98,7 @@
           <span class="ct-sort-label">${label}</span>
           <span class="ct-sort-count" aria-hidden="true">${count}</span>
         </button>
-        <span id="ct-sort-info" role="status">${sorting?.waiting ? 'Sorting will resume in a minute.' :
-          sorting ? 'Loops stay in Inbox.' : 'AI reads titles only.'}</span>
+        ${sorting?.waiting ? '<span id="ct-sort-info" role="status">Sorting will resume in a minute.</span>' : ''}
       </div>`;
     }
     function cancelSort() {
@@ -223,30 +222,30 @@
     }
     function menu(loop) {
       return (loop.status === 'released' ? '' : menuButton('note','Add an update',loop.id)) +
-        (canPlan(loop) ? menuButton('plan',local(loop).backup ? 'Edit backup plan' : 'Set a backup plan',loop.id) : '') +
-        menuButton('history','Loop history',loop.id);
+        (canPlan(loop) ? menuButton('plan',local(loop).backup ? 'Edit backup plan' : 'Add backup plan',loop.id) : '') +
+        menuButton('history','History',loop.id);
     }
     function badge(loop) {
       const backup = canPlan(loop) && local(loop).backup;
       const update = local(loop).events?.[0];
-      const badge = text => `<button type="button" class="ct-badge" data-action="ct-history" data-loop-id="${esc(loop.id)}">${esc(text)}</button>`;
-      const latest = update?.label === 'Update' ? badge('Update · ' + update.text) : '';
+      const badge = (text, updateLabel = false) => `<button type="button" class="ct-badge" data-action="ct-history" data-loop-id="${esc(loop.id)}">${updateLabel ? '<span class="ct-update-label">Latest update</span>' : ''}${esc(text)}</button>`;
+      const latest = update?.label === 'Update' ? badge(update.text, true) : '';
       const cutoff = backup?.cutoff;
-      const prefix = cutoff && Date.parse(cutoff) <= Date.now() ? 'Backup cutoff passed' : 'Backup';
+      const prefix = cutoff && Date.parse(cutoff) <= Date.now() ? 'Backup expired' : 'Backup';
       return latest + (backup ? badge(prefix + (cutoff ? ' · ' + readable(cutoff) : '') + ' · ' + backup.text) : '');
     }
     function planBox(loop) {
       const backup = canPlan(loop) && local(loop).backup;
       if (!backup) return '';
       const expired = backup.cutoff && Date.parse(backup.cutoff) <= Date.now();
-      return `<div class="ct-plan"><strong>${expired ? 'Cutoff passed' : 'Your backup plan'}</strong>
+      return `<div class="ct-plan"><strong>${expired ? 'Backup expired' : 'Your backup plan'}</strong>
         <p dir="auto">${esc(backup.text)}${backup.cutoff ? ' · '+esc(readable(backup.cutoff)) : ''}</p>
         ${link(expired ? 'plan' : 'take',expired ? 'Review the plan' : 'Use this backup',loop.id)}</div>`;
     }
     function checkWake(loop, wakeAt) {
       const end = local(loop).backup?.cutoff;
       if (!end || !canPlan(loop) || (wakeAt && Date.parse(wakeAt) < Date.parse(end))) return true;
-      h.toast('Check back before the backup expires or edit the backup plan.');
+      h.toast('Choose a return time before the deadline or change the plan.');
       return false;
     }
     function replies(loop) {
@@ -288,24 +287,27 @@
         const reply = loop.kind==='ask' && loop.details?.sentAt;
         const who = reply && h.askOf?.(loop).who;
         return panel(reply ? (who ? `What did ${who} say?` : 'What was the reply?') : 'What changed?', '',
-          original + field('ct-text',reply ? 'Reply' : 'Update','Paste a reply or write what happened',ov.text) +
-          button('save-note',reply ? 'Save reply and keep open' : 'Save update',reply ? '' : 'Keep the loop open',true) +
-          (reply ? button('fulfill','Save reply and close','I got everything I asked for') : '') +
-          (canPlan(loop) ? button('plan','Check back later') + button('next','Set my next step') : '') + back());
+          original + field('ct-text',reply ? 'Reply' : 'Update','',ov.text) +
+          button('save-note',reply ? 'Save reply and keep open' : 'Save update','',true) +
+          (reply ? button('fulfill','Save reply and close','') : '') +
+          (canPlan(loop) ? button('plan','Park until…') + button('next','Add next step') : '') + back());
       }
-      if (ov.page==='next') return panel('What’s your next move?',loop.rawText,update +
-        field('ct-next','Next step','e.g. Send the pickup location',ov.next) +
-        button('do','Continue as a Do','Keep this loop and its history. Clear its check-in and backup.',true)+back());
+      const clears = loop.wakeAt
+        ? (plan ? 'Removes the reminder and backup plan.' : 'Removes the reminder.')
+        : (plan ? 'Removes the backup plan.' : '');
+      if (ov.page==='next') return panel(loop.rawText,'',update +
+        field('ct-next','Next step','',ov.next) +
+        button('do','Save next step',clears,true)+back());
       if (ov.page==='take') return panel('Use your backup?',loop.rawText,update+actLoopBox(plan.text,
-        plan.cutoff ? 'Cutoff · '+readable(plan.cutoff) : '') +
-        button('do','Make this my next step','Continue as a Do and clear the check-in.' + (update ? ' Save this update too.' : ''),true)+back());
-      if (ov.page==='plan') return panel('When should this come back?',loop.rawText,update+
-        timeField('ct-wake','Check back at',ov.wake) +
-        field('ct-backup','If it’s still unresolved, I’ll… (optional)','e.g. Call Metro Vans',ov.backup) +
-        timeField('ct-cutoff','When does that option expire? (optional)',ov.cutoff) +
-        '<p class="ct-help">The check-in brings this loop back. The cutoff marks when the backup expires.</p>' +
+        plan.cutoff ? 'Deadline · '+readable(plan.cutoff) : '') +
+        button('do','Use as next step',[clears,update ? 'Saves your update.' : ''].filter(Boolean).join(' '),true)+back());
+      if (ov.page==='plan') return panel('Park loop',loop.rawText,update+
+        timeField('ct-wake','Return to Active',ov.wake) +
+        `<details class="ct-backup-fields"${ov.showBackup || ov.backup || ov.cutoff ? ' open' : ''}><summary>Backup plan</summary>` +
+        field('ct-backup','Action','',ov.backup) +
+        timeField('ct-cutoff','Deadline (optional)',ov.cutoff) + '</details>' +
         button('park',update ? 'Save update and park' : 'Save and park','',true) +
-        (plan && !update ? button('remove','Remove backup only','Keep the current check-in') : '') + back());
+        (plan && !update ? button('remove','Remove backup') : '') + back());
       return original;
     }
     function show(ov) {
@@ -366,7 +368,7 @@
         const plan=local(loop).backup;
         if (a==='take' && !plan) return;
         const keepText=ov?.type==='continuity' && ov.target?.id===id && ov.page==='note';
-        const state={...base(a,ov),target:snapshot(loop),text:keepText ? ov.text.trim() : '',next:'',backup:plan?.text||'',
+        const state={...base(a,ov),showBackup:a==='plan' && !!el.dataset.loopId,target:snapshot(loop),text:keepText ? ov.text.trim() : '',next:'',backup:plan?.text||'',
           cutoff:plan?.cutoff ? localTime(new Date(plan.cutoff)) : '',
           wake:Date.parse(loop.wakeAt)>Date.now() ? localTime(new Date(loop.wakeAt)) : ''};
         if (a==='plan' && ov?.type==='primary-action' && ov.step==='sent' && !ov.waitOnly) {
@@ -395,9 +397,9 @@
         const wakeAt=parseLocal(ov.wake);
         const cutoff=parseLocal(ov.cutoff);
         const text=ov.backup.trim();
-        if (!wakeAt || Date.parse(wakeAt)<=Date.now()) {h.toast('Pick a future check-in time.');return;}
-        if (ov.cutoff && (!cutoff || !text)) {h.toast('Add a backup and a valid cutoff, or clear the cutoff.');return;}
-        if (cutoff && cutoff<=wakeAt) {h.toast('Check back before your backup expires.');return;}
+        if (!wakeAt || Date.parse(wakeAt)<=Date.now()) {h.toast('Choose a time in the future.');return;}
+        if (ov.cutoff && (!cutoff || !text)) {h.toast('Add a backup plan or clear the deadline.');return;}
+        if (cutoff && cutoff<=wakeAt) {h.toast('Choose a return time before the deadline.');return;}
         const patch={status:'waiting',wakeAt};
         if (ov.sent) {
           patch.details=ov.sent;

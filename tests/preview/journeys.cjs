@@ -38,8 +38,7 @@ async function run(browser,width){
   assert(await page.isVisible('#define-time'),'Do not save a guessed time')
   await close()
   await tap('.list-link[data-tab=now]')
-  // The Up next control moves a loop, its keyboard focus, and its illustrated
-  // kind together. Confirm both the SVG reference and the rendered geometry.
+  // The kind follows the loop. On phones the chip replaces the large illustration.
   for(const [id,kind] of [['exam','schedule'],['choice','decide']]){
     const prop='#prop-'+kind
     assert.equal(await page.getAttribute('.list-row[data-loop-id="'+id+'"] .row-piece use','href'),prop)
@@ -49,7 +48,13 @@ async function run(browser,width){
     assert.equal(await focus.locator('.loop-scene').getAttribute('data-prop'),kind)
     const activeProp=focus.locator('.main-prop use')
     assert.equal(await activeProp.getAttribute('href'),prop)
-    assert(await activeProp.evaluate(el=>el.getBBox().width>0 && el.getBBox().height>0))
+    if(width < 768){
+      assert(await focus.locator('.loop-scene').isHidden())
+      assert(await focus.locator('.kind-chip.'+kind).isVisible())
+      assert(await focus.evaluate(el=>el.querySelector('.focus-task').clientWidth >= el.clientWidth - 44))
+    }else{
+      assert(await activeProp.evaluate(el=>el.getBBox().width>0 && el.getBBox().height>0))
+    }
     assert(await focus.locator('.loop-title').evaluate(el=>el===document.activeElement))
   }
   await main('choice')

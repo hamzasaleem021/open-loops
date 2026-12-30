@@ -70,3 +70,7 @@
 .ct-error {color:var(--error)}
 .act-body[data-step="continuity"] {grid-template-columns:minmax(0,1fr)}
 @media (pointer:coarse) {.ct-link,.ct-links .ct-link,.ct-plan .ct-link {min-height:44px}}
+
+.ct-backup-fields {margin-block:10px;border-top:1px solid var(--border-soft)}
+.ct-backup-fields summary {cursor:pointer;padding-block:14px;font-weight:600}
+.ct-backup-fields .act-field {margin-bottom:12px}

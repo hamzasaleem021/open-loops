@@ -2100,7 +2100,6 @@ body {
   .page-head { flex-direction: column; align-items: flex-start; gap: 14px; }
   .cap-meter { flex-direction: row; align-items: center; gap: 10px; }
 }
-.loop-card.is-focus .focus-eyebrow { margin-bottom: 10px; }
 
 /* ── MOTION LAYER ── */
 .motion-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
@@ -2169,7 +2168,7 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .toast { max-width: calc(100vw - 32px); white-space: normal; text-align: center; }
 
 @media (max-width: 767px) {
-  .overlay-panel { padding: env(safe-area-inset-top) 0 0; }
+  .overlay-panel { padding: var(--app-safe-top) 0 0; }
   .overlay-card { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 }
 
@@ -2186,7 +2185,6 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .capture-card .btn-primary { width:100%; }
 .capture-card .char-counter { display:none; }
 .capture-card .char-counter:is(.near-limit,.at-limit) { display:block; margin-top:6px; text-align:right; }
-#capture-notice { font-size:12px; line-height:1.35; color:var(--text-2); margin:8px 0 0; }
 .capture-options {
   display:grid; grid-template-columns:112px minmax(0,1fr); gap:6px;
   align-items:start; min-height:44px; margin-top:10px;
@@ -2280,7 +2278,6 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .kind-tile:active { transform: scale(.97); }
 .kind-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .kind-tile-label { font-size: 16px; font-weight: 600; }
-.kind-tile-hint { grid-column: 1 / -1; font-size: 13px; line-height: 1.35; color: var(--text-2); }
 .kind-tile.do { background: var(--do-dim); }
 .kind-tile.decide { background: var(--decide-dim); }
 .kind-tile.ask { background: var(--ask-dim); }
@@ -2578,7 +2575,7 @@ textarea.act-input { min-height: 52px; resize: none; overflow: hidden; }
 .sweep-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 24px; }
 .sweep-chip { height: 32px; padding: 0 12px; border-radius: var(--r-pill); background: var(--surface-3); display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--text); }
 
-/* ── Still yours? ── */
+/* ── Keep this loop? ── */
 .still-sheet .overlay-header { align-items: flex-start; }
 .still-art { width: 88px; margin: -4px 0 0 -6px; }
 .still-actions { display: grid; gap: 10px; margin-top: 18px; }
@@ -2661,7 +2658,6 @@ button.closed-shelf:hover .shelf-more { color: var(--text); }
 .nudge-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; font-size: 15px; font-weight: 500; color: var(--text); }
 .nudge-row .seg-row { margin: 0; }
 .nudge-time { height: 40px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 500 15px var(--sans); }
-.nudge-sample { margin: 2px 0 12px; font-size: 13px; line-height: 1.45; color: var(--text-3); }
 .nudge-switches { display: grid; margin: 4px 0 12px; border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
 .nudge-switch {
   min-height: 48px; padding: 0 14px; border: none; border-bottom: 1px solid var(--border-soft);
@@ -2794,7 +2790,13 @@ ol.nudge-help.nudge-steps { padding-left: 34px; }
   --decide-dim:#ffedb7; --let_go-dim:#ffe1cd;
   --rail:#f7f5ec; --strong:#153f38;
 }
-:root { --rail-width:clamp(218px,19vw,278px); }
+:root {
+  --rail-width:clamp(218px,19vw,278px);
+  /* The WebView and the browser can both report the same system bar. */
+  --app-safe-top:max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --app-safe-left:max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --app-safe-right:max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+}
 html { scroll-padding-block:22px; }
 button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline-offset:3px; }
 .glyph, .find-loops svg { width:20px; height:20px; flex:none; }
@@ -2933,8 +2935,6 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 .is-focus .loop-scene { width:27%; color:#a1dbc3; }
 .is-focus .card-overflow { position:absolute; right:13px; top:13px; color:inherit; background:#ffffff10; }
 .is-focus .card-overflow:hover { background:#ffffff29; color:white; }
-.focus-eyebrow { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; color:#b7ebd8; margin-right:5px; }
-.loop-card.is-focus .focus-eyebrow { margin-bottom:0; }
 .is-focus .loop-title { margin:17px 0 0; font-size:clamp(25px,2.35vw,34px); line-height:1.16; letter-spacing:-.04em; text-wrap:balance; }
 .is-focus .loop-next, .is-focus .loop-meta { color:#deede7; font-size:15px; margin-top:10px; }
 .is-focus .loop-next-label { color:#b7d8cd; font-size:13px; }
@@ -2994,8 +2994,16 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 .auth-gate-btn { border-radius:25px; margin-top:5px; }
 .app-locked { visibility:hidden; }
 @media (max-width:899px) {
-  html { scroll-padding-block:80px calc(100px + env(safe-area-inset-bottom)); }
-  .topbar { gap:4px; height:64px; padding-inline:16px; border-bottom:1px solid var(--border-soft); }
+  html { scroll-padding-block:calc(80px + var(--app-safe-top)) calc(100px + env(safe-area-inset-bottom)); }
+  .topbar {
+    --header-gutter:16px;
+    gap:4px; height:calc(64px + var(--app-safe-top));
+    padding-top:var(--app-safe-top);
+    padding-left:calc(var(--header-gutter) + var(--app-safe-left));
+    padding-right:calc(var(--header-gutter) + var(--app-safe-right));
+    border-bottom:1px solid var(--border-soft);
+  }
+  .topbar :is(.find-loops, #settings-btn) { flex:none; width:48px; height:48px; }
   .topbar .brand { margin-right:auto; gap:6px; }
   .topbar .brand-name { font-size:18px; }
   .topbar-right { gap:3px; }
@@ -3019,7 +3027,10 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
   .sign-in { gap:20px; }
 }
 @media (max-width:767px) {
-  .overlay-panel { padding-top:calc(12px + env(safe-area-inset-top)); }
+  .overlay-panel {
+    padding-top:calc(12px + var(--app-safe-top));
+    padding-left:var(--app-safe-left); padding-right:var(--app-safe-right);
+  }
   .overlay-card { max-height:100%; }
   .search-card { align-self:flex-end; margin:0; width:100%; }
   .capture-card { padding-block:14px calc(14px + env(safe-area-inset-bottom)); }
@@ -3072,7 +3083,7 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
   .overlay-actions .btn { padding-inline:12px; }
 }
 @media (max-width:360px) {
-  .topbar { padding-inline:9px; }
+  .topbar { --header-gutter:9px; }
   .topbar .brand-name { font-size:16px; }
   .list-link, .new-loop { font-size:11px; }
   .main { padding-inline:11px; }
@@ -3111,7 +3122,7 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
   .capture-options { margin-top:6px; }
 }
 @container sheets (max-height: 330px) {
-  .overlay-panel { padding-block:max(4px,env(safe-area-inset-top)) 0; }
+  .overlay-panel { padding-block:max(4px,var(--app-safe-top)) 0; }
   .capture-card { padding-block:6px; }
   .capture-card .overlay-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .capture-card .capture-input { min-height:48px; max-height:64px; }
@@ -3224,7 +3235,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: '33.4', date: '30 Dec 2026' };
+  const APP_VERSION = { number: '33.5', date: '30 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -3300,12 +3311,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   const VALID_STATUSES = new Set(['active', 'waiting', 'released', 'inbox']);
 
   const kindMeta = {
-    do:       { label: 'Do',       action: 'Done',            question: 'What is the one next visible step?', helper: 'Name the first step you can take.' },
+    do:       { label: 'Do',       action: 'Done',            question: 'What’s next?', helper: 'Name the first step you can take.' },
     decide:   { label: 'Decide',   action: 'Decide',       question: 'What decision needs to be made?',    helper: 'Compare your options and record your choice.' },
     ask:      { label: 'Ask',      action: 'Draft message',       question: 'Who do you need something from?',    helper: 'Draft a message and follow up later.' },
     schedule: { label: 'Schedule', action: 'Add to calendar', question: 'What needs time on a calendar?',     helper: 'Give it a day and a time.' },
-    let_go:   { label: 'Let go',   action: 'Let go',          question: 'What are you choosing to release?',  helper: 'Close this loop without doing it.' },
-    inbox:    { label: 'Inbox', action: 'Shape it',   question: '',                                   helper: '' }
+    let_go:   { label: 'Let go',   action: 'Let go',          question: 'Let this go?',  helper: 'Close this loop without doing it.' },
+    inbox:    { label: 'Inbox', action: 'Next step',   question: '',                                   helper: '' }
   };
 
   function nowIso() { return new Date().toISOString(); }
@@ -4164,7 +4175,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     return atTime(addDays(now, n), hour);
   }
 
-  // Choices for "When should it come back?". A loop lands in Up next then.
+  // Choices for "Park until". A loop lands in Up next then.
   function wakePresets(mode, now = new Date()) {
     if (mode === 'ask') {
       return [
@@ -4833,7 +4844,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         return { icon: 'person', text: wake ? `Waiting on ${who} · back ${formatWake(loop.wakeAt)}` : `Waiting on ${who}` };
       }
       if (wake) return { icon: 'sun', text: `Wakes ${formatWake(loop.wakeAt)}` };
-      return dryReason(loop) || { text: 'No wake time', quiet: true };
+      return dryReason(loop) || { text: 'No date', quiet: true };
     }
     if (loop.status === 'active') {
       if (isSentAsk) {
@@ -4856,7 +4867,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // ── DRYING CLAY ──
   // Clay dries out when nobody touches it. Ten days untouched and a card
-  // starts to dry; after three weeks it cracks and asks "Still yours?".
+  // starts to dry; after three weeks it cracks and asks "Keep this loop?".
   // Touching it (keeping it, editing it, moving it) makes it fresh again.
   // Parked loops with a wake time are asleep on purpose, so they never dry.
   const DRY_DAYS = 10;
@@ -4888,7 +4899,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   function stillYoursBtn(loop) {
     const dry = dryness(loop);
     return dry && dry.level === 'cracked'
-      ? `<button class="btn-action still-yours-btn" data-action="open-still-yours" data-loop-id="${esc(loop.id)}">Still yours?</button>`
+      ? `<button class="btn-action still-yours-btn" data-action="open-still-yours" data-loop-id="${esc(loop.id)}">Keep this loop?</button>`
       : '';
   }
   function shortText(text, max = 48) {
@@ -5135,7 +5146,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const dots = items.map((_, i) => `<span class="sweep-dot${i < ov.idx ? ' done' : i === ov.idx ? ' on' : ''}"></span>`).join('');
     const progress = `<div class="sweep-dots" role="img" aria-label="Loop ${ov.idx + 1} of ${items.length}">${dots}</div>`;
     if (ov.step === 'park' && loop.kind === 'schedule') {
-      // It moved: when is it now? A day and a time, no presets.
+      // Reschedule: when is it now? A day and a time, no presets.
       const at = scheduleAt(loop);
       return sheet(`
         ${progress}
@@ -5143,7 +5154,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         ${scheduleFieldsHtml('sweep-sched', at !== null && at > Date.now() ? new Date(at) : null, false, (loop.details && loop.details.repeat) || '', seriesOf(loop))}
         <div class="act-list">
           ${actBtn({ action: 'sweep-park', label: 'Save the time', primary: true, loopId: loop.id, attrs: 'data-when="schedule"', icon: ACT_ICON.clock })}
-          ${actBtn({ action: 'sweep-park', label: 'Not sure yet', sub: 'It waits in Parked until you bring it back', loopId: loop.id, attrs: 'data-when=""', icon: ACT_ICON.next })}
+          ${actBtn({ action: 'sweep-park', label: 'Not sure yet', sub: 'Return manually', loopId: loop.id, attrs: 'data-when=""', icon: ACT_ICON.next })}
         </div>
         <button type="button" class="btn btn-ghost sweep-back" data-action="sweep-back">Back</button>`);
     }
@@ -5159,7 +5170,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         <h2 class="sweep-h small" id="sweep-title">When should “${esc(shortText(loop.rawText, 40))}” come back?</h2>
         <div class="act-list">
           ${presets}
-          ${actBtn({ action: 'sweep-park', label: 'No date', sub: 'It waits in Parked until you bring it back', loopId: loop.id, attrs: 'data-when=""', icon: ACT_ICON.next })}
+          ${actBtn({ action: 'sweep-park', label: 'No date', sub: 'Return manually', loopId: loop.id, attrs: 'data-when=""', icon: ACT_ICON.next })}
         </div>
         <button type="button" class="btn btn-ghost sweep-back" data-action="sweep-back">Back</button>`);
     }
@@ -5173,7 +5184,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           ? { icon: 'cal', text: `${schedAt > Date.now() ? 'Starts' : Date.now() - schedAt < 15 * 60000 ? 'It’s time:' : 'Was'} ${formatEvent(new Date(schedAt).toISOString())}` }
           : { icon: 'sun', text: `You parked it until ${formatWake(loop.wakeAt)}` };
     } else {
-      reason = { icon: 'dry', text: `Untouched ${untouchedDays(loop)} days. Still yours?` };
+      reason = { icon: 'dry', text: `Untouched ${untouchedDays(loop)} days. Keep this loop?` };
     }
     const detail = loop.promptAnswer ? `<p class="sweep-loop-next"><span>Next</span>${esc(loop.promptAnswer)}</p>` : '';
     const nowLoop = byStatus('active')[0];
@@ -5231,7 +5242,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     return { patch, positionChanges: rebalance ? rebalanceActivePositions() : null };
   }
 
-  // "Still yours?" for one cracked loop.
+  // "Keep this loop?" for one cracked loop.
   function renderStillYours(loop) {
     if (!loop) return '';
     const days = untouchedDays(loop);
@@ -5241,11 +5252,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           <div class="still-art">${mascotSvg('cheeky', { width: 88 })}</div>
           ${SHEET_CLOSE}
         </div>
-        <h2 class="overlay-title" id="still-title">Still yours?</h2>
+        <h2 class="overlay-title" id="still-title">Keep this loop?</h2>
         <p class="overlay-subtitle">“${esc(shortText(loop.rawText, 80))}” hasn’t been touched in ${days} days.</p>
         <div class="still-actions">
-          <button type="button" class="btn btn-primary" data-action="still-keep" data-loop-id="${esc(loop.id)}">Yes, keep it</button>
-          <button type="button" class="btn btn-ghost" data-action="open-when" data-loop-id="${esc(loop.id)}">Park it until…</button>
+          <button type="button" class="btn btn-primary" data-action="still-keep" data-loop-id="${esc(loop.id)}">Keep</button>
+          <button type="button" class="btn btn-ghost" data-action="open-when" data-loop-id="${esc(loop.id)}">Park until…</button>
           <button type="button" class="btn btn-ghost" data-action="still-let-go" data-loop-id="${esc(loop.id)}">Let it go</button>
         </div>
       </div>`;
@@ -5314,12 +5325,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           <div class="head-tile t-open"><b>${s.open}</b><span>open now</span></div>
         </div>`;
     if (!s.closed.length) {
-      body += `<div class="empty-state head-empty"><strong>Nothing on your shelf yet.</strong>Close a loop and it lands here as a ring. Let one go and it becomes a pebble.</div>`;
+      body += `<div class="empty-state head-empty"><strong>Nothing closed yet.</strong></div>`;
     } else {
       const shelfItems = s.closed.slice(-210);
       const more = s.closed.length - shelfItems.length;
       body += `
-        <div class="head-label"><span>Your shelf</span><span class="head-hint">Rings closed, pebbles let go</span></div>
+        <div class="head-label"><span>Closed loops</span><span class="head-hint">Rings for done, pebbles for let go</span></div>
         <div class="head-shelf" role="img" aria-label="${s.done.length} rings and ${s.letGo.length} pebbles">${shelfItems.map(shelfItemHtml).join('')}${more ? `<span class="head-more">+${more}</span>` : ''}</div>`;
       if (s.longest) {
         body += `
@@ -5337,7 +5348,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           if (slow.days - fast.days >= 1) insight = `<p class="head-insight">${KIND_PLURAL[slow.kind]} sit longest. ${KIND_PLURAL[fast.kind]} close fastest.</p>`;
         }
         body += `
-        <div class="head-label"><span>How fast you close</span><span class="head-hint">Typical time</span></div>
+        <div class="head-label"><span>Time to close</span><span class="head-hint">Median</span></div>
         <div class="head-card head-speeds">${rows}</div>${insight}`;
       }
       if (s.decisions.length) {
@@ -5941,9 +5952,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       'ios-update': 'Nudges need iOS 16.4 or newer. Update your iPhone, then turn them on here.',
       unsupported: 'This browser can’t show notifications.',
       busy: 'Turning on…',
-      on: 'Wake-ups and check-ins arrive here.',
+      on: 'Reminders and weekly recaps',
       blocked: 'Blocked in this browser’s settings.',
-      off: nudgeUi.waiting ? 'Waiting for your answer…' : 'A nudge when a parked loop wakes up, and a check-in only when there’s something to say.'
+      off: nudgeUi.waiting ? 'Waiting for your answer…' : 'Reminders and weekly recaps'
     };
     const inert = state === 'ios-install' || state === 'ios-update' || state === 'unsupported';
     let html = `
@@ -5978,10 +5989,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const sw = (k, label, sub) => `<button type="button" class="nudge-switch${p[k] ? ' on' : ''}" data-action="push-toggle" data-key="${k}" role="switch" aria-checked="${!!p[k]}"><span class="nudge-switch-text"><span>${label}</span><span class="nudge-switch-sub">${sub}</span></span><span class="switch" aria-hidden="true"></span></button>`;
       const none = !p.wakeups && !p.stale && !p.recap;
       html += `
-          <div class="nudge-switches">${sw('wakeups', 'When a loop wakes up', 'Right on time, with Done and Tomorrow')}${sw('stale', 'Stale loop check-ins', '“Still yours?”, at most once a week')}${sw('recap', 'Sunday recap', 'What you closed this week')}${sw('hideText', 'Hide what loops say', 'Nudges say “A loop is back” instead of its words, for a lock screen others can see')}</div>
+          <div class="nudge-switches">${sw('wakeups', 'Parked loops', 'When they return to Active')}${sw('stale', 'Older loops', 'At most once a week')}${sw('recap', 'Sunday recap', 'What you closed this week')}${sw('hideText', 'Hide loop text', 'Keep notifications private')}</div>
           ${p.stale || p.recap ? `<div class="nudge-row"><label for="nudge-time">Check-in time</label><input type="time" id="nudge-time" class="nudge-time" step="60" value="${esc(p.time)}"></div>` : ''}
-          ${none ? '<p class="nudge-next" id="nudge-next">Every kind is switched off, so nothing will arrive. Turn one back on, or switch nudges off above.</p>' : nudgeNextHtml(p)}
-          <p class="nudge-sample">${p.hideText ? 'Like: A loop is back. It’s in Up next.' : 'Like: Knock knock. “Call the bank” just woke up. Where does it go now?'}</p>
+          ${none ? '<p class="nudge-next" id="nudge-next">Choose at least one notification above.</p>' : nudgeNextHtml(p)}
           <div class="nudge-actions">
             <button type="button" class="btn btn-ghost" data-action="push-test"${nudgeUi.testing ? ' aria-busy="true" aria-disabled="true"' : ''}>${nudgeUi.testing ? 'Sending…' : 'Send a test'}</button>
           </div>`;
@@ -6121,16 +6131,16 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (p.wakeups) {
       const w = nextWakeLoop();
       lines.push(w
-        ? `Next wake-up: <b>“${esc(shortText(w.rawText, 40))}”</b>, ${esc(formatWake(w.wakeAt))}.`
-        : 'No parked loop is set to wake up yet.');
+        ? `Next reminder: <b>“${esc(shortText(w.rawText, 40))}”</b>, ${esc(formatWake(w.wakeAt))}.`
+        : 'No reminders scheduled.');
     }
     if (p.stale || p.recap) {
       const at = nextCheckIn(p);
       const day = isSameDay(at, new Date()) ? 'today' : 'tomorrow';
       const has = checkInHas(p, at);
       lines.push(has
-        ? `Check-in ${day} at ${esc(clockText(at))}: ${has === 'recap' ? 'your Sunday recap' : 'a loop that’s gone stale'}.`
-        : `Check-in ${day} at ${esc(clockText(at))}. Nothing to say yet, so it stays quiet unless that changes.`);
+        ? `Check-in ${day} at ${esc(clockText(at))}: ${has === 'recap' ? 'your Sunday recap' : 'an older loop'}.`
+        : `Check-in ${day} at ${esc(clockText(at))}.`);
     }
     return lines.length ? `<p class="nudge-next" id="nudge-next">${lines.join('<br>')}</p>` : '';
   }
@@ -6438,13 +6448,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     } else if (closed) {
       buttons = action('restore-active','Reopen','undo');
     } else {
-      buttons = action('define-raw','Shape it','arrow');
+      buttons = action('define-raw','Next step','arrow');
     }
     const actions = `<div class="loop-card-bottom">${buttons}${(active || parked) ? stillYoursBtn(loop) : ''}</div>`;
     return `<article class="loop-card kind-${kind}${hl}${focus ? ' is-focus' : ' list-row'}${dryClass(loop)}" style="${delay}" data-loop-id="${id}" ${active && opts.draggable ? 'draggable="true" data-draggable-loop="1"' : ''}>
       ${focus ? `
         <div class="focus-content">
-          <div class="row-tags"><span class="focus-eyebrow">${glyph('now')}In focus</span>${chipHtml(kind)}${reason}</div>
+          <div class="row-tags">${chipHtml(kind)}${reason}</div>
           <div class="focus-task">${title}${note}</div>
           ${Continuity?.badge(loop) || ''}${loopMetaHtml(loop)}${actions}
         </div>
@@ -6544,9 +6554,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (tabKey === 'now' && known) {
       const used = Math.min(active.length, cap);
       const dots = Array.from({ length: cap }, (_, i) => `<span class="cap-meter-dot${i < used ? ' on kind-' + (active[i].kind || 'inbox') : ''}"></span>`).join('');
-      meter = `<button type="button" class="cap-meter" data-action="open-settings" data-section="focus-limit" title="Change your focus limit" aria-label="${used} of ${cap} focus slots. Change limit">
+      meter = `<button type="button" class="cap-meter" data-action="open-settings" data-section="focus-limit" title="Change how many loops you see" aria-label="${used} of ${cap} active. Change limit">
         <span class="cap-meter-dots" aria-hidden="true">${dots}</span>
-        <span class="cap-meter-label">${used} of ${cap} focus slots</span></button>`;
+        <span class="cap-meter-label">${used} of ${cap} active</span></button>`;
     }
     if (tabKey === 'done' && known) {
       const week = closedThisWeek();
@@ -6588,9 +6598,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         html += `<div class="empty-state cleared">${mascotSvg('proud', { width: 210, className: Combo.fresh() ? 'mascot-sealing' : '', label: 'The mascot, proud, closed into a ring' })}<strong>Active is clear.</strong>${n} loops closed this session.${sharePromptHtml()}</div>`;
       } else if (inbox.length) {
         // Unsorted captures are still open loops, so the head isn’t clear.
-        html += `<div class="empty-state">${emptyScene(list.mood)}<strong>Nothing active yet</strong>${inbox.length} in Inbox. Pick one to work on.<div><button class="btn btn-ghost" type="button" data-action="set-tab" data-tab="inbox">Open Inbox</button></div></div>`;
+        html += `<div class="empty-state">${emptyScene(list.mood)}<strong>Nothing active yet</strong>${inbox.length} in Inbox.<div><button class="btn btn-ghost" type="button" data-action="set-tab" data-tab="inbox">Open Inbox</button></div></div>`;
       } else {
-        html += `<div class="empty-state">${emptyScene(list.mood)}<strong>Nothing active yet</strong>Capture a thought to get started.<div><button class="btn btn-primary" data-action="open-capture">Capture a loop</button></div></div>`;
+        html += `<div class="empty-state">${emptyScene(list.mood)}<strong>Nothing active yet</strong><div><button class="btn btn-primary" data-action="open-capture">Capture a loop</button></div></div>`;
       }
       html += `</div>`;
     }
@@ -6603,9 +6613,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       }
       const limit = tabKey === 'done' ? view.archiveLimit : rows.length;
       const blank = {
-        later: ['Nothing parked', 'Choose Park on a loop to bring it back to Active later.'],
-        done: ['Nothing closed yet', 'Finish a loop or let it go. You can always reopen it here.'],
-        inbox: ['Inbox clear', 'Capture a thought now and choose its next step later.']
+        later: ['Nothing parked', ''],
+        done: ['Nothing closed yet', ''],
+        inbox: ['Inbox clear', '']
       }[tabKey];
       html += `<div class="tab-panel active" id="tab-${tabKey}" data-tab="${tabKey}">`;
       if (rows.length) {
@@ -6708,9 +6718,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       <div class="overlay-card capture-card" role="dialog" aria-modal="true" aria-labelledby="capture-title">
         <div class="capture-lead"><h2 class="overlay-title" id="capture-title">What’s on your mind?</h2>${mascotSvg('curious',{mark:true,width:56})}${closeBtn}</div>
         <div class="capture-body">
-          <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="Write a thought…" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-notice capture-counter" enterkeyhint="enter">${esc(ov.rawText)}</textarea>
+          <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="Write a thought…" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-counter" enterkeyhint="enter">${esc(ov.rawText)}</textarea>
           <span class="char-counter" id="capture-counter">${len}/${MAX_LOOP_TEXT_LEN}</span>
-          <p id="capture-notice">When you pause, draft text goes to AI to suggest a kind.</p>
           <div class="capture-options">
             <details class="capture-kinds">
               <summary class="${ov.suggestion ? 'suggested' : ''}" aria-live="polite">${captureKindLabel(ov)}</summary>
@@ -6798,18 +6807,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   //   2. The kind’s own next-step question  (the part that quiets the loop)
   //   3. Where should it go?  (tap = done)
   const DEFINE_Q = {
-    do:       { q: "What’s the first small step?", ph: 'e.g. Open the doc and write the first line' },
-    decide:   { q: 'What exactly are you deciding?',          ph: 'e.g. Air 15 or X1, decide by Friday' },
-    ask:      { q: 'Who do you need, and for what?',          ph: 'e.g. Bilal: can he start before the 15th?' },
-    schedule: { q: 'When will it happen?',                    ph: 'e.g. Saturday 10am, book it on Thursday' },
+    do:       { q: "Next step" },
+    decide:   { q: 'Decision' },
+    ask:      { q: 'Who will you ask, and for what?' },
+    schedule: { q: 'Date and time' },
     let_go:   { q: 'What are you letting go of?',             ph: 'Optional' }
-  };
-  const KIND_HINT = {
-    do: 'Take an action',
-    decide: "Make a choice",
-    ask: 'Get someone’s input',
-    schedule: 'Pick a date and time',
-    let_go: 'Close it without doing it'
   };
 
   // Where Define’s "When is it?" starts: the time already picked, else what
@@ -6844,10 +6846,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         <button type="button" class="kind-tile ${k}${kind === k ? ' on' : ''}" data-action="define-pick-kind" data-kind="${k}" aria-pressed="${kind === k}">
           ${clayObject(k)}
           <span class="kind-tile-label">${kindMeta[k].label}</span>
-          <span class="kind-tile-hint">${KIND_HINT[k]}</span>
         </button>`).join('');
       body = `
-        <h3 class="step-q" id="define-step-q">What does this loop need?</h3>
+        <h3 class="step-q" id="define-step-q">Choose a kind</h3>
         <div class="kind-tiles" role="group" aria-labelledby="define-step-q">${tiles}</div>`;
     } else if (step === 2 && kind === 'schedule') {
       const when = defineWhen(loop, ov);
@@ -6857,7 +6858,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         <div class="define-when" role="group" aria-labelledby="define-when-q">
           ${scheduleFieldsHtml('define', when.date, true, ov.repeat !== undefined ? ov.repeat : ((loop.details && loop.details.repeat) || parseRepeat(rawText) || parseRepeat(loop.promptAnswer)), null, when.dateOnly)}
         </div>
-        ${when.readFrom ? `<p class="input-hint">Read from your note: “${esc(when.readFrom)}”. Change it if that’s wrong.</p>` : ''}
+        ${when.readFrom ? `<p class="input-hint">From your note: “${esc(when.readFrom)}”</p>` : ''}
         <div class="overlay-actions">
           <button class="btn btn-ghost" data-action="define-next" data-skip="1">Not sure yet</button>
           <button class="btn btn-primary" data-action="define-next">Next</button>
@@ -6868,9 +6869,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       body = `
         <div class="step-kind">${kindChip}</div>
         <h3 class="step-q"><label for="define-detail-input">${q.q}</label></h3>
-        <textarea class="big-input" id="define-detail-input" rows="2" placeholder="${esc(q.ph)}" maxlength="${MAX_LOOP_TEXT_LEN}" enterkeyhint="next" aria-describedby="define-detail-hint">${esc(ans)}</textarea>
+        <textarea class="big-input" id="define-detail-input" rows="2" maxlength="${MAX_LOOP_TEXT_LEN}" enterkeyhint="next">${esc(ans)}</textarea>
         <div class="input-hint-row">
-          <p class="input-hint" id="define-detail-hint">One sentence is enough.</p>
           <span class="char-counter" id="define-detail-counter" aria-live="polite">${ans.length}/${MAX_LOOP_TEXT_LEN}</span>
         </div>
         <div class="overlay-actions">
@@ -6891,14 +6891,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const activeHint = schedNudge
         ? `${wasActive ? 'Stays in Active' : 'Into Active now'}, with a nudge ${nudgeWhen}.`
         : wasActive ? 'Keep its place in Active.'
-        : active ? 'Add it below your focus loop.' : 'Make this your first focus loop.';
+        : active ? 'Add to Active.' : 'Start here.';
       const parkHint = schedNudge
-        ? `Out of your head until ${nudgeWhen}, then back with a nudge.`
-        : 'Set it aside until you’re ready.';
+        ? `Returns ${nudgeWhen}.`
+        : 'Choose when it returns.';
       const routes = [
         { key: 'active',   title: wasActive ? 'Keep in Active' : active ? 'Up next' : 'Make active', hint: activeHint },
         { key: 'waiting',  title: 'Park',  hint: parkHint },
-        { key: 'released', title: 'Close', hint: kind === 'let_go' ? 'Let it go. You can reopen it from Closed.' : 'Mark it done and move it to Closed.' }
+        { key: 'released', title: 'Close', hint: kind === 'let_go' ? 'Reopen anytime from Closed.' : 'Mark as done.' }
       ].map(r => `
         <button type="button" class="route-big ${r.key}${suggest === r.key ? ' suggested' : ''}" data-action="finish-define-raw" data-status="${r.key}" data-loop-id="${esc(loop.id)}">
           <span class="route-big-title">${glyph(lists.find(l => l.status === r.key).key)}${r.title}${suggest === r.key ? '<span class="route-suggest">Suggested</span>' : ''}</span>
@@ -6974,31 +6974,29 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const active = loop.status === 'active';
     const released = loop.status === 'released';
     const inbox = loop.status === 'inbox';
+    const order = activeOrderItems(loop);
     return `
-      <div class="overlay-card" role="dialog" aria-modal="true" aria-label="Loop options">
+      <div class="overlay-card loop-options" role="dialog" aria-modal="true" aria-label="Loop options">
         <div class="overlay-header">
           <div class="overlay-meta">
-            <div class="overlay-eyebrow">Loop</div>
             ${chipHtml(loop.kind)}
           </div>
           <button class="overlay-close" data-action="close-overlay" title="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><line x1="4" y1="4" x2="12" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12" y1="4" x2="4" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
         </div>
-        <p style="font-size:15px;font-weight:400;margin:0 0 20px;line-height:1.5;color:var(--text)">${esc(loop.rawText)}</p>
+        <button type="button" class="options-title" data-action="inline-edit-open" data-loop-id="${esc(loop.id)}" aria-label="Edit loop: ${esc(loop.rawText)}">
+          <span dir="auto">${esc(loop.rawText)}</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 12-12a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>
+        </button>
+        <div class="options-activity">${Continuity?.menu(loop) || ''}</div>
         <div class="menu-list">
-          ${Continuity?.menu(loop) || ''}
-          <button class="menu-item" data-action="inline-edit-open" data-loop-id="${esc(loop.id)}">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 10l1.5-1.5 7-7 1.5 1.5-7 7L2 10z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-            Edit text
-          </button>
           ${inbox ? `<button class="menu-item menu-item-primary" data-action="define-raw" data-loop-id="${esc(loop.id)}">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7h8M7 3v8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-            Shape it
+            Choose next step
           </button>` : ''}
           ${!inbox ? `<button class="menu-item" data-action="reclarify-kind" data-loop-id="${esc(loop.id)}">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2a5 5 0 0 1 5 5M7 12a5 5 0 0 1-5-5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M12 4V7H9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 10V7h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Change kind
           </button>` : ''}
-          ${activeOrderItems(loop)}
           ${canRepeat(loop) ? `<button class="menu-item" data-action="open-repeat" data-loop-id="${esc(loop.id)}">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M11.5 5.5A4.6 4.6 0 0 0 3 4.6M2.5 8.5A4.6 4.6 0 0 0 11 9.4M3 2v2.6h2.6M11 12V9.4H8.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
             ${loop.details && REPEATS[loop.details.repeat] ? `Repeats ${REPEATS[loop.details.repeat].toLowerCase()}` : 'Repeat…'}
@@ -7009,7 +7007,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           </button>` : ''}
           ${waiting ? `<button class="menu-item" data-action="open-when" data-loop-id="${esc(loop.id)}">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M7 4v3l2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-            ${loop.wakeAt ? 'Change wake time' : 'Set a wake time'}
+            ${loop.wakeAt ? 'Change return time' : 'Set return time'}
           </button>` : ''}
           ${waiting || released ? `<button class="menu-item" data-action="restore-active" data-loop-id="${esc(loop.id)}">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7h8M8 4l3 3-3 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -7023,13 +7021,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 11.5V4.5M7 4.5 4.5 7M7 4.5 9.5 7M3.5 2.5h7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Let go
           </button>` : ''}
+          ${order ? `<details class="options-order"><summary>Reorder</summary>${order}</details>` : ''}
+        </div>
+        <div class="options-footer">
           <button class="menu-item danger" data-action="delete-loop" data-loop-id="${esc(loop.id)}">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 4h8M5 4V3h4v1M5.5 6.5v4M8.5 6.5v4M4 4l.5 7h5L10 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Delete
+            Delete loop
           </button>
-        </div>
-        <div class="overlay-actions">
-          <button class="btn btn-ghost" data-action="close-overlay">Close</button>
         </div>
       </div>`;
   }
@@ -7124,7 +7122,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   const WHY_SCENES = [
     { h: 'Your head is full of open loops.', p: 'Every unfinished thing keeps pulling at you.' },
     { h: 'One next step quiets a loop.', p: 'Studies show a plan calms the nagging, even before it’s done.', cite: 'Masicampo & Baumeister, 2011' },
-    { h: 'Catch it. Shape it. Focus.', p: 'Drop it in Inbox, give it one next step, do one at a time.' },
+    { h: 'From Inbox to Active', p: 'Drop it in Inbox, give it one next step, do one at a time.' },
     { h: 'Close it. Let it go.', p: 'Every closed loop lands on your shelf, and out of your head.' },
     { h: 'Made for crowded heads.', p: 'If your mind keeps saying “I still need to…”, this is for you.' }
   ];
@@ -7450,82 +7448,56 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     return `
       <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div class="overlay-header">
-          <div class="overlay-meta"></div>
+        <h2 class="overlay-title" id="settings-title">Settings</h2>
           <button class="overlay-close" data-action="close-overlay" title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><line x1="4" y1="4" x2="12" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12" y1="4" x2="4" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
         </div>
-        <h2 class="overlay-title" id="settings-title">Settings</h2>
 
         <section class="settings-section">
           <div class="settings-label">Sounds</div>
-          <p class="settings-helper">Soft sounds when loops move, and a light tap on phones that can. Closing a loop plays the full chord.</p>
           <div class="seg-row" role="group" aria-label="Sounds">
             <button type="button" data-action="set-sound" data-sound="on" class="${Sound.enabled ? 'active' : ''}" aria-pressed="${Sound.enabled}">On</button>
             <button type="button" data-action="set-sound" data-sound="off" class="${!Sound.enabled ? 'active' : ''}" aria-pressed="${!Sound.enabled}">Off</button>
           </div>
         </section>
 
-        ${nudgeSectionHtml()}
-
-        <section class="settings-section">
-          <div class="settings-label">Account and progress</div>
-          <p class="settings-helper">Your account, everything you’ve closed, how long things take, and what you decided.</p>
-          <button class="btn btn-ghost" data-action="open-profile">View account and progress</button>
-        </section>
-
         <section class="settings-section" id="focus-limit">
-          <div class="settings-label">Focus slots</div>
-          <p class="settings-helper">Choose how many loops to show in Active. You can always expand the list.</p>
-          <div class="seg-row" role="group" aria-label="Focus slots">
+          <div class="settings-label">Loops shown in Active</div>
+          <div class="seg-row" role="group" aria-label="Loops shown in Active">
             ${ALLOWED_LOOP_CAPS.map(n => `
               <button type="button" data-action="set-loop-cap" data-cap="${n}" class="${cap === n ? 'active' : ''}" aria-pressed="${cap === n}">${n}</button>
             `).join('')}
           </div>
         </section>
 
+        ${nudgeSectionHtml()}
+
+        <section class="settings-section settings-links">
+          <button class="btn btn-ghost" data-action="open-profile">Account and progress</button>
         ${deferredInstallPrompt ? `
-        <section class="settings-section">
-          <div class="settings-label">Install app</div>
-          <p class="settings-helper">Add Open Loops to your home screen so it opens like an app.</p>
-          <button class="btn btn-ghost" data-action="install-app">Install</button>
-        </section>` : ''}
+          <button class="btn btn-ghost" data-action="install-app">Install Open Loops</button>` : ''}
+          <button class="btn btn-ghost" data-action="open-why">About Open Loops</button>
 
-        <section class="settings-section">
-          <div class="settings-label">Why Open Loops</div>
-          <p class="settings-helper">Why this exists, who it’s for, and how to use it best.</p>
-          <button class="btn btn-ghost" data-action="open-why">Read the why</button>
-        </section>
+          <button class="btn btn-ghost" data-action="reset-onboarding">Replay tutorial</button>
 
-        <section class="settings-section">
-          <div class="settings-label">Tutorial</div>
-          <p class="settings-helper">Show the four-step intro again whenever you want a reset.</p>
-          <button class="btn btn-ghost" data-action="reset-onboarding">Show tutorial again</button>
-        </section>
-
-        <section class="settings-section">
-          <div class="settings-label">Tell a friend</div>
-          <p class="settings-helper">Know someone with a crowded head? Send them Open Loops.</p>
           <button class="btn btn-ghost" data-action="share-app">Share Open Loops</button>
         </section>
 
         ${Sync.isLoggedIn() && Continuity ? Continuity.settings() : ''}
-        ${Sync.isLoggedIn() ? `<section class="settings-section">
-          <div class="settings-label">Your data</div>
-          <p class="settings-helper">Your loops sync across devices. Search runs here on this device. Capture sends draft text to AI when you pause, even if you discard it. Smart Sort sends unsorted Inbox titles when you tap it.</p>
-          <p class="settings-helper">Download all open and closed loops, or save a copy of pending changes.</p>
+        ${Sync.isLoggedIn() ? `<details class="settings-section">
+          <summary class="settings-label">Your data</summary>
           <div class="settings-row-buttons">
             <button class="btn btn-ghost" data-action="export-loops">Download your loops</button>
             <button class="btn btn-ghost" data-action="export-pending">Download unsynced changes</button>
             <button class="btn btn-ghost" data-action="open-delete-account">Delete account…</button>
           </div>
-        </section>` : ''}
+        </details>` : ''}
 
         <section class="settings-section">
-          <div class="settings-label">App version</div>
-          <p class="settings-helper" id="app-version">Version ${APP_VERSION.number} · ${esc(APP_VERSION.date)}. New versions install on their own when you open the app.</p>
+          <p class="settings-helper" id="app-version">Version ${APP_VERSION.number} · ${esc(APP_VERSION.date)}</p>
           ${swRegistration ? `<button class="btn btn-ghost" data-action="check-update">Check for update</button>` : ''}
         </section>
 
-        <div class="settings-credit"><p class="settings-helper">Also from Auxila: <a href="https://morningbrief.auxila.cc" target="_blank" rel="noopener">Morning Brief</a>, a calm reader for the sites you follow.</p><a class="aux-credit" href="https://auxila.cc" target="_blank" rel="noopener">Powered by <span class="aux-word">auxila<i>.cc</i></span></a></div>
+        <div class="settings-credit"><a class="aux-credit" href="https://auxila.cc" target="_blank" rel="noopener">Powered by <span class="aux-word">auxila<i>.cc</i></span></a></div>
 
         <div class="overlay-actions">
           <button class="btn btn-ghost" data-action="close-overlay">Done</button>
@@ -7593,7 +7565,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             <input type="email" class="auth-gate-input" id="auth-gate-email" placeholder="you@example.com" autocomplete="email" inputmode="email" required aria-describedby="email-hint" value="${esc(view.authGateEmail)}">
             <button class="auth-gate-btn" id="auth-gate-btn" data-action="auth-gate-send">Email me a sign-in link</button>
           </div>
-          <p class="auth-gate-hint" id="email-hint">Your loops sync to your account. Capture sends draft text to AI when you pause, even before you save. Smart Sort shares unsorted Inbox titles on tap.</p>
+          <p class="auth-gate-hint" id="email-hint">Your loops sync to your account.</p>
           <a class="aux-credit" href="https://auxila.cc" target="_blank" rel="noopener">Powered by <span class="aux-word">auxila<i>.cc</i></span></a>
         </div>
       </div>`;
@@ -7620,28 +7592,28 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     {
       eyebrow: '1 of 4',
       title: 'Capture a thought.',
-      body: 'Tap Capture and write one line. It can wait in Inbox until you’re ready.',
+      body: 'New loops start in Inbox.',
       visual: `<div class="onboarding-visual"><div class="onboarding-visual-row">${chipHtml('inbox')}<span>Saturday’s airport ride</span></div></div>`,
       next: 'Next',
     },
     {
       eyebrow: '2 of 4',
       title: 'Give it a next step.',
-      body: 'In Inbox, tap Shape it. If you need someone’s help, choose Ask and name the person.',
+      body: 'Choose Ask when you need a reply.',
       visual: `<div class="onboarding-visual"><div class="onboarding-visual-row">${chipHtml('ask')}<span>Ask Bilal to confirm six seats for Saturday.</span></div></div>`,
       next: 'Next',
     },
     {
       eyebrow: '3 of 4',
       title: 'Wait for the answer.',
-      body: 'Bilal says he’ll know tomorrow. Save his reply, keep the ride open and pick a time to check back.',
+      body: 'Park the loop until you want to follow up.',
       visual: `<div class="onboarding-visual"><div class="onboarding-visual-row">${glyph('later')}<span>Parked until tomorrow at 10 am</span></div></div>`,
       next: 'Next',
     },
     {
       eyebrow: '4 of 4',
       title: 'Close the loop.',
-      body: 'All six seats confirmed? Close the request. If you no longer need the ride, choose Let go.',
+      body: 'Mark it done or let it go.',
       visual: `<div class="onboarding-visual"><div class="onboarding-visual-row">${glyph('done')}<span>You can always reopen it from Closed.</span></div></div>`,
       next: 'Get started',
     },
@@ -7804,9 +7776,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (step === 'next') {
         const spawn = (ov.spawnText || '').trim();
         title = `${ov.decision}`;
-        sub = 'Does it need a next step?';
         body = actField('act-spawn', 'Next task (optional)',
-            `<textarea class="big-input act-input" id="act-spawn" rows="1" maxlength="${MAX_LOOP_TEXT_LEN}" placeholder="The first thing to do about it" enterkeyhint="done">${esc(ov.spawnText || '')}</textarea>`) + `
+            `<textarea class="big-input act-input" id="act-spawn" rows="1" maxlength="${MAX_LOOP_TEXT_LEN}" enterkeyhint="done">${esc(ov.spawnText || '')}</textarea>`) + `
           <div class="act-list">
             ${actBtn({ action: 'decide-close', label: 'Close and add task', sub: 'Find the new task in Active', primary: true, loopId: id, attrs: `data-spawn="1" ${spawn ? '' : 'disabled'}`, icon: ACT_ICON.ring })}
             ${actBtn({ action: 'decide-close', label: 'Close without adding a task', loopId: id, icon: ACT_ICON.ring })}
@@ -7819,10 +7790,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
               `<button type="button" class="choice-chip${ov.decision === o ? ' on' : ''}" data-action="decide-pick" data-choice="${esc(o)}" aria-pressed="${ov.decision === o}">${esc(o)}</button>`).join('')}</div>`
           : '';
         title = 'What did you decide?';
-        sub = 'Name it in a line, so future you knows what you chose.';
         body = actLoopBox(loop.rawText, loop.promptAnswer) + chips +
           actField('act-decision', 'Your decision',
-            `<textarea class="big-input act-input${options.length ? ' no-autofocus' : ''}" id="act-decision" rows="1" maxlength="${MAX_LOOP_TEXT_LEN}" placeholder="e.g. Go with the first one" enterkeyhint="next">${esc(ov.decision || '')}</textarea>`) + `
+            `<textarea class="big-input act-input${options.length ? ' no-autofocus' : ''}" id="act-decision" rows="1" maxlength="${MAX_LOOP_TEXT_LEN}" enterkeyhint="next">${esc(ov.decision || '')}</textarea>`) + `
           <p id="decision-error" class="form-message" role="alert" hidden>Choose an option or type your decision.</p>
           <div class="act-list">
             ${actBtn({ action: 'decide-confirm', label: "That’s my decision", primary: true, loopId: id, icon: ACT_ICON.next })}
@@ -7839,24 +7809,22 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           ${Continuity?.replies(loop) || ''}
           <div class="act-list">
             ${actBtn({ action: 'complete-done', label: 'Got it, close it', primary: true, loopId: id, icon: ACT_ICON.ring })}
-            ${actBtn({ action: 'ask-nudge', label: `Nudge ${them}`, sub: 'A short follow-up, ready to send', loopId: id, icon: ACT_ICON.send })}
+            ${actBtn({ action: 'ask-nudge', label: `Nudge ${them}`, sub: 'Draft a follow-up', loopId: id, icon: ACT_ICON.send })}
             ${actBtn({ action: 'act-step', label: 'Wait longer', sub: 'Pick when to check back', loopId: id, attrs: 'data-step="sent" data-wait="1"', icon: ACT_ICON.clock })}
           </div>`;
       } else if (step === 'sent') {
-        title = ov.waitOnly ? 'When should you check back?' : `Sent. Now it’s on ${them}.`;
-        sub = 'Keep this open until you have what you need.';
+        title = 'When should you check back?';
         const presets = wakePresets('ask').map(p => actBtn({
           action: 'ask-park', label: p.label, sub: formatEvent(p.when.toISOString()), loopId: id,
           attrs: `data-when="${p.when.toISOString()}"`, icon: ACT_ICON.clock
         })).join('');
         body = `<div class="act-list">${presets}
-          ${Continuity?.link('plan','Choose a time and backup plan',id) || ''}
+          ${Continuity?.link('plan','Add backup plan',id) || ''}
           ${ov.waitOnly ? '' : actBtn({ action: 'complete-done', label: 'They already answered', sub: 'Close it now', loopId: id, icon: ACT_ICON.ring })}
         </div>`;
       } else {
         const msg = ov.message != null ? ov.message : askDraft(loop, !!ov.nudge);
-        title = ov.nudge ? 'A gentle nudge' : (who ? `Reach out to ${who}` : 'Reach out');
-        sub = 'Your ask, ready to send. Change anything.';
+        title = ov.nudge ? 'Follow up' : (who ? `Message ${who}` : 'Reach out');
         body = actField('act-msg', who ? `Message to ${who}` : 'Message',
             `<textarea class="big-input act-input act-msg no-autofocus" id="act-msg" rows="3" maxlength="${MAX_SENT_TEXT_LEN}">${esc(msg)}</textarea>`) + `
           <div class="act-list">
@@ -7876,8 +7844,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         body = actLoopBox(loop.rawText, loop.promptAnswer) + `
           <div class="act-list">
             ${actBtn({ action: 'complete-done', label: 'Yes, close it', primary: true, loopId: id, icon: ACT_ICON.ring })}
-            ${actBtn({ action: 'act-step', label: 'It moved', sub: 'Pick its new day and time', loopId: id, attrs: 'data-step="main"', icon: ACT_ICON.clock })}
-            ${actBtn({ action: 'move-released', label: 'It isn’t happening', sub: 'Let it go', loopId: id, icon: ACT_ICON.drift })}
+            ${actBtn({ action: 'act-step', label: 'Reschedule', sub: 'Pick its new day and time', loopId: id, attrs: 'data-step="main"', icon: ACT_ICON.clock })}
+            ${actBtn({ action: 'move-released', label: 'Let go', loopId: id, icon: ACT_ICON.drift })}
           </div>`;
       } else if (step === 'main') {
         // The time is the whole job: pick it (or change it), and the app
@@ -7889,12 +7857,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         body = actLoopBox(loop.rawText, loop.promptAnswer) + scheduleFieldsHtml('sched', pickStart, false, ov.schedRepeat !== undefined ? ov.schedRepeat : (d.repeat || ''), seriesOf(loop), hint?.dateOnly) + `
           <div class="act-list">
             ${actBtn({ action: 'sched-save', label: 'Save the time', primary: true, loopId: id, icon: ACT_ICON.clock })}
-            ${upcoming ? actBtn({ action: 'act-step', label: 'Put it on my calendar too', sub: 'Google, Apple, Outlook or other', loopId: id, attrs: 'data-step="cal"', icon: ACT_ICON.cal }) : ''}
+            ${upcoming ? actBtn({ action: 'act-step', label: 'Add to calendar', sub: 'Google, Apple, Outlook or other', loopId: id, attrs: 'data-step="cal"', icon: ACT_ICON.cal }) : ''}
             ${actBtn({ action: 'complete-done', label: 'It’s done', sub: 'Close it now', loopId: id, icon: ACT_ICON.ring })}
           </div>${editLink}`;
       } else if (step === 'confirm') {
         title = 'On your calendar?';
-        sub = 'Once it’s saved there, your calendar holds it and this loop can close.';
         const when = `${start.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}, ${clockText(start)}`;
         body = actLoopBox(ov.calTitle || loop.rawText, when) + `
           <div class="act-list">
@@ -7904,7 +7871,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           </div>`;
       } else {
         title = 'Add to calendar';
-        sub = saved ? 'Check the time, then pick a calendar.' : parsed ? `Read from your note: “${parsed.text}”. Check it, then pick a calendar.` : 'Pick a day and time, then a calendar.';
+        sub = !saved && parsed ? `From your note: “${parsed.text}”` : '';
         body = actField('cal-title', 'Event',
             `<input class="big-input act-input no-autofocus" id="cal-title" type="text" maxlength="200" value="${esc(ov.calTitle != null ? ov.calTitle : loop.rawText)}">`) + `
           <div class="act-row">
@@ -7912,7 +7879,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             ${actField('cal-time', 'Time', `<input class="big-input act-input no-autofocus" id="cal-time" type="time" value="${localTimeValue(start)}">`)}
           </div>
           <div class="act-list">
-            ${actBtn({ action: 'cal-google', label: 'Google Calendar', sub: 'Opens a ready-made event, 30 minutes', primary: true, loopId: id, icon: ACT_ICON.cal })}
+            ${actBtn({ action: 'cal-google', label: 'Google Calendar', sub: '30-minute event', primary: true, loopId: id, icon: ACT_ICON.cal })}
             ${actBtn({ action: 'cal-ics', label: 'Apple, Outlook or other', sub: 'Downloads an event file', loopId: id, icon: ACT_ICON.file })}
             ${actBtn({ action: 'complete-done', label: 'It’s already on my calendar', sub: 'Close it now', loopId: id, icon: ACT_ICON.ring })}
           </div>
@@ -7920,7 +7887,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       }
     } else if (kind === 'let_go') {
       title = 'Ready to let it go?';
-      sub = 'Letting go is a choice, not a failure. It leaves your head, not your history.';
+      sub = 'You can reopen this from Closed.';
       body = `<div class="act-mascot">${mascotSvg('calm', { width: 132 })}</div>` + actLoopBox(loop.rawText, loop.promptAnswer ? `Letting go of: ${loop.promptAnswer}` : '') + `
         <div class="act-list">
           ${actBtn({ action: 'complete-done', label: 'Let it go', primary: true, loopId: id, icon: ACT_ICON.drift })}
@@ -7930,21 +7897,19 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       // Do (and any loop without a kind yet).
       if (step === 'next') {
         const typed = (ov.nextText || '').trim();
-        title = "Nice. What’s next?";
-        sub = 'Concrete enough that you could start right now without planning.';
-        body = actField('act-next', 'Next visible step',
-            `<textarea class="big-input act-input" id="act-next" rows="2" maxlength="${MAX_LOOP_TEXT_LEN}" placeholder="e.g. Draft the three key messages" enterkeyhint="done">${esc(ov.nextText || '')}</textarea>`) + `
+        title = "What’s next?";
+        body = actField('act-next', 'Next step',
+            `<textarea class="big-input act-input" id="act-next" rows="2" maxlength="${MAX_LOOP_TEXT_LEN}" enterkeyhint="done">${esc(ov.nextText || '')}</textarea>`) + `
           <div class="overlay-actions">
             <button class="btn btn-ghost" type="button" data-action="act-step" data-step="main">Back</button>
             <button class="btn btn-primary" type="button" data-action="do-save-step" data-loop-id="${esc(id)}" ${typed ? '' : 'disabled'}>Save next step</button>
           </div>`;
       } else {
         title = 'How did it go?';
-        sub = "A Do holds your next step. Finishing the step isn’t always finishing the loop.";
         body = actLoopBox(loop.rawText, loop.promptAnswer ? `Next: ${loop.promptAnswer}` : '') + `
           <div class="act-list">
-            ${actBtn({ action: 'complete-done', label: 'All done, close it', primary: true, loopId: id, icon: ACT_ICON.ring })}
-            ${actBtn({ action: 'act-step', label: loop.promptAnswer ? 'Did the step, set the next one' : 'Set the next step', loopId: id, attrs: 'data-step="next"', icon: ACT_ICON.next })}
+            ${actBtn({ action: 'complete-done', label: 'Mark as done', primary: true, loopId: id, icon: ACT_ICON.ring })}
+            ${actBtn({ action: 'act-step', label: 'Add next step', loopId: id, attrs: 'data-step="next"', icon: ACT_ICON.next })}
             ${notYetBtn(loop)}
           </div>${editLink}`;
       }
@@ -7981,11 +7946,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         ${!ov.define && Continuity && !loop.details?.repeat ? Continuity.link('plan',loop.continuity?.backup ? 'Edit backup plan' : 'Add a backup plan',loop.id) : ''}
         ${presets}
         ${pick}
-        ${actBtn({ action: 'park-until', label: 'No date', sub: 'It waits in Parked until you bring it back', loopId: loop.id, attrs: 'data-when=""', icon: ACT_ICON.next })}
+        ${actBtn({ action: 'park-until', label: 'No date', sub: 'Return manually', loopId: loop.id, attrs: 'data-when=""', icon: ACT_ICON.next })}
       </div>`;
     return actSheet({
       eyebrow: 'Not yet', titleId: 'when-title', step: 'when',
-      title: 'When should it come back?',
+      title: 'Park until',
       sub: `It’ll return to Active at the time you choose.${current}`,
       body
     });
@@ -8004,7 +7969,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       <button type="button" class="act-link" data-action="park-until" data-when="schedule-clear" data-loop-id="${esc(loop.id)}">Not sure yet</button>`;
     return actSheet({
       kind: 'schedule', titleId: 'when-title', step: 'when',
-      title: at !== null ? 'When is it now?' : 'When is it?',
+      title: at !== null ? 'New date and time' : 'When is it?',
       body
     });
   }
@@ -8084,16 +8049,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   // instrument, every note from D major pentatonic so all cues sit together.
   // An open loop is an unresolved chord; closing it resolves to D major.
   const SOUND_KEY = CFG.STORAGE_KEY ? CFG.STORAGE_KEY + '_sound' : 'open_loops_sound';
-  const SOUND_HINT_KEY = SOUND_KEY + '_hinted';
 
   const Sound = (() => {
     let ctx = null;
     let out = null;
     let enabled = true;
-    let hinted = false;
     try {
       enabled = localStorage.getItem(SOUND_KEY) !== 'off';
-      hinted = localStorage.getItem(SOUND_HINT_KEY) === '1';
     } catch (_) {}
 
     const N = { A3: 220, D4: 293.66, E4: 329.63, Fs4: 369.99, A4: 440, B4: 493.88, D5: 587.33, E5: 659.25, Fs5: 739.99 };
@@ -8196,7 +8158,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       // The sweep: each card placed plays the next note up; the last one resolves.
       sweepNote: (i) => { pluck(SWEEP_LADDER[Math.min(i || 0, SWEEP_LADDER.length - 1)], 0, 0.8, 1.2); },
       sweepDone: () => { pluck(N.D5, 0, 0.9, 2); pluck(N.Fs5, 0.03, 0.5, 2); pluck(880, 0.06, 0.35, 2.2); },
-      // "Yes, keep it": wet clay again
+      // "Keep": wet clay again
       fresh:    () => { pluck(N.D5, 0, 0.6, 0.7); pluck(N.Fs5, 0.1, 0.5, 1.0); },
       // a small "hm?" for a sheet that asks something
       ask:      () => { pluck(N.B4, 0, 0.35, 0.4); },
@@ -8204,18 +8166,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const COMBO_LADDER = [null, N.E5, N.Fs5, 880, 987.77, 1174.66];
     const SWEEP_LADDER = [N.D4, N.Fs4, N.A4, N.B4, N.D5, N.E5];
 
-    function hint() {
-      if (hinted) return;
-      hinted = true;
-      try { localStorage.setItem(SOUND_HINT_KEY, '1'); } catch (_) {}
-      // Wait until no sheet is open, so the hint never covers a flow.
-      let tries = 0;
-      const show = () => {
-        if (view.overlay && tries++ < 20) { setTimeout(show, 1000); return; }
-        toast('Sound is on. You can turn it off in Settings.', { tip: true });
-      };
-      setTimeout(show, 1700);
-    }
 
     // A light tap on phones that support it, on the same moments as the
     // sounds. Follows the Sounds setting.
@@ -8230,10 +8180,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       get enabled() { return enabled; },
       set(on) {
         enabled = !!on;
-        hinted = true;
         try {
           localStorage.setItem(SOUND_KEY, on ? 'on' : 'off');
-          localStorage.setItem(SOUND_HINT_KEY, '1');
         } catch (_) {}
       },
       unlock,
@@ -8243,7 +8191,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         const fn = cues[name];
         if (!fn) return;
         try { fn(arg); } catch (_) {}
-        hint();
       }
     };
   })();
@@ -8398,8 +8345,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         { backgroundColor: b.bg, color: b.color },
         { backgroundColor: cs.backgroundColor, color: cs.color }
       ], { duration: 560, delay, easing: 'ease-out', fill: 'backwards' });
-      const eb = el.querySelector('.focus-eyebrow');
-      if (eb) eb.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 0.75, transform: 'none' }], { duration: 320, delay: delay + 260, fill: 'backwards' });
     }
 
     function poof(g) {
@@ -8697,8 +8642,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         // two moments don’t compete.
         const anim = el.animate([from, to], { duration: closing ? 460 : 420, delay: hold, easing: EASE, fill: 'backwards' });
         anim.onfinish = anim.oncancel = () => { el.style.overflow = ''; el.style.zIndex = ''; };
-        const eb = el.querySelector('.focus-eyebrow');
-        if (eb && !b.focus) eb.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 0.75, transform: 'none' }], { duration: 300, delay: hold + 180, fill: 'backwards' });
       });
 
       const label = main.querySelector('.up-next-label');
@@ -10010,7 +9953,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       return;
     }
 
-    // ── Still yours? ──
+    // ── Keep this loop? ──
     if (action === 'open-still-yours') {
       if (!getLoop(loopId)) return;
       rememberOverlayOpener(el);
@@ -10490,7 +10433,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const has = checkInHas(p, at);
     showNudgeNote({ kind: 'ok', text: !isSameDay(at, new Date())
       ? `Saved. Next check-in tomorrow at ${clock}.`
-      : has ? `Saved. Check-in today at ${clock}.` : `Saved for ${clock}. Nothing to say today, so it stays quiet.` });
+      : has ? `Saved. Check-in today at ${clock}.` : `Saved for ${clock}.` });
   });
 
   // Enter key on auth gate email → submit

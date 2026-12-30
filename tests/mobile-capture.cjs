@@ -39,6 +39,32 @@ async function check(browser, width, height, visible, top) {
   });
   await page.addInitScript(() => localStorage.setItem('test_onboarded:a', '1'));
   await page.goto(origin + '/open-loops.html');
+  await page.locator('#tab-now').waitFor();
+  // Android can deliver new insets after first paint and on rotation.
+  const header = page.locator('.topbar');
+  const baseline = await header.boundingBox();
+  const inset = width > height ? 24 : width < 360 ? 32 : 52;
+  const side = width > height ? 44 : 0;
+  const bars = await page.addStyleTag({content:
+    `:root { --safe-area-inset-top:${inset}px; --safe-area-inset-right:${side}px; }`});
+  const waitForHeight = expected => page.waitForFunction(
+    h => document.querySelector('.topbar').offsetHeight === h, expected);
+  await waitForHeight(baseline.height + inset);
+  for (const [selector, dialog] of [['.find-loops','#search-title'], ['#settings-btn','#settings-title']]) {
+    const box = await page.locator(selector).boundingBox();
+    assert(box.y >= inset && box.x + box.width <= width - side, selector + ' overlaps system UI');
+    assert(box.width >= 48 && box.height >= 48, selector + ' tap target too small');
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + 4);
+    await page.locator(dialog).waitFor();
+    const close = page.locator('.overlay-card .overlay-close');
+    const bounds = await close.boundingBox();
+    assert(bounds.y >= inset && bounds.x + bounds.width <= width - side, dialog + ' close overlaps system UI');
+    await close.tap();
+    await page.locator(dialog).waitFor({state:'hidden'});
+  }
+  await bars.evaluate(el => el.remove());
+  await waitForHeight(baseline.height);
+  console.log('PASS mobile header',width,height,inset,side);
   const keyboard = (h, y) => page.evaluate(([value,offset]) => {
     Object.defineProperties(visualViewport, {
       height:{configurable:true,value}, offsetTop:{configurable:true,value:offset}
