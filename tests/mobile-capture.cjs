@@ -23,7 +23,7 @@ async function check(browser, width, height, visible, top) {
     const url = new URL(req.url());
     if (url.origin !== origin) return route.abort();
     switch (url.pathname) {
-      case '/continuity.js': case '/continuity.css':
+      case '/continuity.js': case '/continuity.css': case '/clay.css': case '/assets/inter-latin.woff2':
         return route.fulfill({path:path.join(__dirname,'..',url.pathname.slice(1))});
       case '/open-loops.html': return route.fulfill({contentType:'text/html; charset=utf-8', body:app});
       case '/open-loops-config.js': return route.fulfill({contentType:'application/javascript', body:

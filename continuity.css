@@ -1,12 +1,48 @@
 /* Keep the existing clay palette and native sheets on both platforms. */
-.ct-sort {display:flex;align-items:center;flex-wrap:wrap;gap:9px 14px;margin-top:14px}
-.ct-sort button {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
-  padding:10px 17px;border-radius:var(--r-pill);background:var(--do);color:var(--do-ink);
-  font-size:14px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
-.ct-sort button .glyph {width:18px;height:18px;color:#ffe2a4}
-.ct-sort button:hover:not(:disabled) {background:#285050}
-.ct-sort button:disabled {opacity:.72;cursor:progress}
-.ct-sort span {flex:1 1 200px;max-width:32ch;font-size:13px;line-height:1.45;color:var(--text-2)}
+/* Sort only shows the number of unclassified titles, separate from the Inbox total. */
+.ct-sort {display:flex;align-items:center;flex-wrap:wrap;gap:10px 15px;margin-top:15px}
+.ct-sort button {
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;
+  padding:8px 10px 8px 15px;border-radius:var(--r-pill);color:#fffaf0;
+  background:linear-gradient(160deg,#2d6959,#184f44 52%,#123e37);
+  box-shadow:inset 0 2px 2px #baffdf40,inset 0 -2px 3px #082f2944,
+    0 2px 0 #10372f,0 5px 8px -3px #63311145;
+  font-size:15px;font-weight:670;letter-spacing:-.02em;white-space:nowrap
+}
+.ct-sort-mark {width:30px;height:28px;flex:none;filter:drop-shadow(0 1px 1px #071b2280);overflow:visible}
+.ct-sort-label {min-width:5.15em;text-align:center}
+.ct-sort-count {
+  display:grid;place-items:center;min-width:27px;height:27px;padding-inline:6px;
+  border-radius:18px;color:#592e21;background:linear-gradient(150deg,#ffe6c5,#ffb083);
+  box-shadow:inset 1px 2px 2px #fff8dbb3,inset -1px -2px 2px #de75424d,0 2px 3px #002e2680;
+  font-size:14px;line-height:1;font-weight:740;font-variant-numeric:tabular-nums
+}
+.ct-sort button:focus-visible {outline:3px solid #276c5c;outline-offset:4px}
+.ct-sort button:disabled {opacity:1;cursor:progress}
+.ct-sort button:active:not(:disabled) {transform:translateY(2px);box-shadow:inset 0 2px 4px #0b342d80}
+#ct-sort-info {font-size:13px;line-height:1.45;color:var(--text-2);max-width:26ch}
+@media(hover:hover){
+  .ct-sort button:hover:not(:disabled) {filter:brightness(1.09)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .ct-sort button {transition:transform .15s,filter .15s,box-shadow .15s}
+  .ct-sort-mark path {transform-origin:27px 8px;transition:transform .25s}
+  .ct-sort button:is(:hover,:focus-visible):enabled .ct-sort-mark path {transform:rotate(35deg) scale(1.15)}
+  .ct-sort button:disabled:not([data-paused]) rect {animation:ct-order 1.2s ease-in-out infinite}
+  .ct-sort button:disabled rect:nth-of-type(2) {animation-delay:.14s}
+  .ct-sort button:disabled rect:nth-of-type(3) {animation-delay:.28s}
+  @keyframes ct-order {0%,65%,100%{transform:translateX(0)}32%{transform:translateX(4px) scaleX(.66)}}
+}
+@media(max-width:480px) {
+  .ct-sort {align-items:flex-start;flex-direction:column}
+  .page-head:has(.ct-sort) .page-lead {min-width:min-content}
+  .page-head:has(.ct-sort) .loop-scene {min-width:0;flex-shrink:1}
+}
+@media(max-width:369px) {
+  .ct-sort button {gap:7px;font-size:14px;padding:7px 8px 7px 11px;min-height:46px}
+  .ct-sort-mark {width:26px}
+  .ct-sort-count {height:24px;min-width:24px;font-size:13px}
+}
 .ct-badge,.ct-link {display:inline-flex;align-items:center;text-align:left;gap:7px}
 .ct-stack,.ct-history {display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .ct-stack .ct-link {justify-self:start;margin-top:0}

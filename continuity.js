@@ -76,14 +76,30 @@
     const untouched = ref => sortVersion(getLoop(ref.id)) === ref.version && h.view.inlineEditId !== ref.id &&
       current()?.loopId !== ref.id && current()?.target?.id !== ref.id;
     function sortButton(rows) {
-      const count = rows.filter(untyped).length;
+      const count = sorting?.total ?? rows.filter(untyped).length;
       if (!count && !sorting) return '';
+      const label = sorting?.waiting ? 'Paused' : sorting ? 'Sorting…' : 'Smart Sort';
       return `<div class="ct-sort">
-        <button type="button" data-action="ct-classify" aria-describedby="ct-sort-info" ${sorting ? 'disabled aria-busy="true"' : ''}>
-          ${h.glyph('sparkles')}${sorting ? 'Sorting…' : 'Smart Sort'}
+        <button type="button" data-action="ct-classify" aria-describedby="ct-sort-info"
+          aria-label="${label}, ${count} ${count === 1 ? 'loop' : 'loops'}"
+          ${sorting ? 'disabled aria-busy="true"' : ''} ${sorting?.waiting ? 'data-paused' : ''}>
+          <svg class="ct-sort-mark" viewBox="0 0 36 32" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="sort-mint" x2="0" y2="1"><stop stop-color="#ceffe7"/><stop offset=".5" stop-color="#80f1c6"/><stop offset="1" stop-color="#38b899"/></linearGradient>
+              <linearGradient id="sort-lilac" x2="0" y2="1"><stop stop-color="#f1e6ff"/><stop offset=".5" stop-color="#cdb1ff"/><stop offset="1" stop-color="#9c79e7"/></linearGradient>
+              <linearGradient id="sort-pink" x2="0" y2="1"><stop stop-color="#ffd3e2"/><stop offset=".5" stop-color="#ff91b5"/><stop offset="1" stop-color="#e95b8a"/></linearGradient>
+              <linearGradient id="sort-gold" x1=".25" y1="0" x2=".6" y2="1"><stop stop-color="#fff8b3"/><stop offset=".5" stop-color="#ffda64"/><stop offset="1" stop-color="#ff9f30"/></linearGradient>
+            </defs>
+            <rect x="2" y="5" width="16" height="6" rx="3" fill="url(#sort-mint)"/>
+            <rect x="2" y="14" width="24" height="6" rx="3" fill="url(#sort-lilac)"/>
+            <rect x="2" y="23" width="11" height="6" rx="3" fill="url(#sort-pink)"/>
+            <path d="M26 1q1-2 2 0 1 5 6 6 2 1 0 2-5 1-6 6-1 2-2 0-1-5-6-6-2-1 0-2 5-1 6-6" fill="url(#sort-gold)"/>
+          </svg>
+          <span class="ct-sort-label">${label}</span>
+          <span class="ct-sort-count" aria-hidden="true">${count}</span>
         </button>
         <span id="ct-sort-info" role="status">${sorting?.waiting ? 'Sorting will resume in a minute.' :
-          (count === 1 ? '1 loop needs' : count + ' loops need') + ' a kind. AI reads titles only.'}</span>
+          sorting ? 'Loops stay in Inbox.' : 'AI reads titles only.'}</span>
       </div>`;
     }
     function cancelSort() {
@@ -134,7 +150,7 @@
       if (h.view.inlineEditId) return h.toast('Save or cancel your edit first.');
       const items = h.loops().filter(untyped).map(sortSnapshot);
       if (!items.length) return;
-      const run = sorting = {controller:new AbortController(), waiting:false};
+      const run = sorting = {controller:new AbortController(), waiting:false, total:items.length};
       const {signal} = run.controller;
       const results = [];
       let error = '', legacy = false, retriedAt = -1;
@@ -213,10 +229,11 @@
     function badge(loop) {
       const backup = canPlan(loop) && local(loop).backup;
       const update = local(loop).events?.[0];
-      if (!backup && update?.label !== 'Update') return '';
-      return `<button type="button" class="ct-badge" data-action="ct-history" data-loop-id="${esc(loop.id)}">${esc(backup
-        ? 'Backup' + (backup.cutoff ? ' · ' + readable(backup.cutoff) : '') + ' · ' + backup.text
-        : 'Update · ' + update.text)}</button>`;
+      const badge = text => `<button type="button" class="ct-badge" data-action="ct-history" data-loop-id="${esc(loop.id)}">${esc(text)}</button>`;
+      const latest = update?.label === 'Update' ? badge('Update · ' + update.text) : '';
+      const cutoff = backup?.cutoff;
+      const prefix = cutoff && Date.parse(cutoff) <= Date.now() ? 'Backup cutoff passed' : 'Backup';
+      return latest + (backup ? badge(prefix + (cutoff ? ' · ' + readable(cutoff) : '') + ' · ' + backup.text) : '');
     }
     function planBox(loop) {
       const backup = canPlan(loop) && local(loop).backup;
@@ -267,10 +284,15 @@
         return panel('Loop history',loop.rawText,planBox(loop) + (loop.status !== 'released' ? button('note','Add an update') : '') +
           `<ol class="ct-history">${(local(loop).events||[]).map(row).join('')}${row({at:loop.createdAt,label:'Created',text:''})}</ol>`);
       }
-      if (ov.page==='note') return panel('What changed?',loop.rawText,
-        field('ct-text','Update','Paste a reply or write what happened',ov.text) +
-        button('save-note','Save update','Keep the loop open',true) + (canPlan(loop) ?
-          button('next','Set my next step')+button('plan','Check back later') : '') + back());
+      if (ov.page==='note') {
+        const reply = loop.kind==='ask' && loop.details?.sentAt;
+        const who = reply && h.askOf?.(loop).who;
+        return panel(reply ? (who ? `What did ${who} say?` : 'What was the reply?') : 'What changed?', '',
+          original + field('ct-text',reply ? 'Reply' : 'Update','Paste a reply or write what happened',ov.text) +
+          button('save-note',reply ? 'Save reply and keep open' : 'Save update',reply ? '' : 'Keep the loop open',true) +
+          (reply ? button('fulfill','Save reply and close','I got everything I asked for') : '') +
+          (canPlan(loop) ? button('plan','Check back later') + button('next','Set my next step') : '') + back());
+      }
       if (ov.page==='next') return panel('What’s your next move?',loop.rawText,update +
         field('ct-next','Next step','e.g. Send the pickup location',ov.next) +
         button('do','Continue as a Do','Keep this loop and its history. Clear its check-in and backup.',true)+back());
@@ -356,6 +378,13 @@
       }
       if (ov?.type!=='continuity' || ov.target?.id!==id) return;
       const events=ov.text?.trim() ? [entry('Update',ov.text.trim())] : [];
+      if (a==='fulfill' && ov.page==='note' && loop.kind==='ask' && loop.details?.sentAt) {
+        if (!events.length) {h.toast('Add the reply first.');return;}
+        events.unshift(entry('Closed',''));
+        commit(loop,{status:'released',completedAt:new Date().toISOString(),wakeAt:null,
+          details:{...loop.details,outcome:'done'}},events,null);
+        return;
+      }
       if (a==='save-note') {
         if (!events.length) {h.toast('Write an update first.');return;}
         commit(loop,{},events);return;

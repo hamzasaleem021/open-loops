@@ -24,7 +24,7 @@ class Handler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
  def do_GET(self):
   if self.path.split('?')[0]=='/open-loops.html':
-   data=(ROOT/'open-loops.html').read_text();data=re.sub(r'<script src="https://cdn\.jsdelivr\.net/npm/@supabase[^>]+></script>', '<script src="/__mock.js"></script>', data, count=1);data=re.sub(r'<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>', '', data);return self.respond(data.encode(),'text/html; charset=utf-8')
+   data=(ROOT/'open-loops.html').read_text(encoding='utf8');data=re.sub(r'<script src="https://cdn\.jsdelivr\.net/npm/@supabase[^>]+></script>', '<script src="/__mock.js"></script>', data, count=1);data=re.sub(r'<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>', '', data);return self.respond(data.encode(),'text/html; charset=utf-8')
   if self.path=='/__mock.js':return self.respond(MOCK.encode(),'application/javascript')
   if self.path=='/open-loops-config.js':return self.respond(b"window.OL_CONFIG={APP_NAME:'Open Loops',SUPABASE_URL:'https://mock.supabase.co',SUPABASE_KEY:'sb_publishable_local_mock_only',VAPID_PUBLIC_KEY:null,STORAGE_KEY:'open_loops_data'};",'application/javascript')
   super().do_GET()
@@ -41,7 +41,7 @@ class Handler(SimpleHTTPRequestHandler):
    elif q['table']=='loops':
     matching=[v for v in rows.values() if v['user_id']==user and all((v.get(k)==x if op=='eq' else str(v.get(k))>str(x)) for k,op,x in q['filters'])]
     if q['op']=='upsert':
-     v=q['value'].copy();v.setdefault('deleted_at',None);v['updated_at']='2026-12-15T00:00:00Z';rows[v['id']]=v
+     v=q['value'].copy();v.setdefault('deleted_at',None);v.setdefault('continuity',{});v['updated_at']='2026-12-15T00:00:00Z';rows[v['id']]=v
     elif q['op']=='update':
      for v in matching:v.update(q['value'])
      out['data']={'id':matching[0]['id']} if matching else None
@@ -49,7 +49,7 @@ class Handler(SimpleHTTPRequestHandler):
      if q.get('opts',{}).get('head'):out['count']=len(matching)
      else:
       if q.get('order'):matching.sort(key=lambda v:v[q['order']],reverse=not q['asc'])
-      out['data']=matching[:min(q.get('limit',100),100)]
+      out['data']=(matching[0] if matching else None) if q.get('single') else matching[:min(q.get('limit',100),100)]
   self.respond(json.dumps(out).encode())
 def wait(test, timeout=8):
  end=time.monotonic()+timeout

@@ -68,11 +68,15 @@ async function classifyAndShape(page) {
   const eligible = l=>l.status==='inbox' && !l.kind
   const inbox = original.filter(eligible)
   assert.equal(inbox.length,4)
+  assert.equal(await classify.locator('.ct-sort-count').innerText(), String(inbox.length))
+  assert.equal(await classify.getAttribute('aria-label'), 'Smart Sort, 4 loops')
   assert.deepEqual(await calls(page),[])
 
   await page.evaluate(() => {window.previewTrace.hold=true})
   await classify.click()
   assert(await classify.isDisabled())
+  assert.equal(await classify.getAttribute('aria-busy'), 'true')
+  assert.equal(await classify.getAttribute('aria-label'), 'Sorting…, 4 loops')
   await classify.dispatchEvent('click')
   await page.waitForFunction(() => !!window.previewTrace.release)
   await release(page)
@@ -101,6 +105,7 @@ async function classifyAndShape(page) {
   await page.locator('#toast.visible .toast-action').filter({hasText:/Undo/i}).click()
   await weekend.locator('.kind-chip.inbox').waitFor()
   await ask.locator('.kind-chip.inbox').waitFor()
+  assert.equal(await classify.locator('.ct-sort-count').innerText(), String(inbox.length))
   for (const item of inbox) assert.equal((await stored(page,item.id)).kind,null)
   await classify.click()
   await weekend.locator('.kind-chip.decide').waitFor()

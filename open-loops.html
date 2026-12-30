@@ -14,9 +14,6 @@
 <link rel="manifest" href="./open-loops-manifest.json">
 <link rel="icon" href="./open-loops-icon-192-v4.png">
 <link rel="apple-touch-icon" href="./open-loops-icon-192-v4.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Only the letters of the Auxila wordmark -->
 <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@100..125,500..900&text=auxilc.&display=swap" rel="stylesheet">
 <script src="./open-loops-config.js"></script>
@@ -787,7 +784,6 @@ a { color: inherit; text-decoration: none; }
   border-radius: var(--r-xl);
   padding: 22px;
   pointer-events: auto;
-  animation: slideUp 0.25s cubic-bezier(0.16,1,0.3,1);
   position: relative;
 }
 
@@ -1229,11 +1225,6 @@ a { color: inherit; text-decoration: none; }
 @keyframes fadeSlideDown {
   from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* ── OVERLAY ACTIONS ── */
@@ -2114,8 +2105,6 @@ body {
 /* ── MOTION LAYER ── */
 .motion-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
 .motion-layer > * { pointer-events: none; }
-.motion-backdrop { position: fixed; inset: 0; background: rgba(40,32,15,0.32); }
-.motion-sheet { position: fixed; margin: 0; max-height: none; overflow: hidden; animation: none; transform-origin: center; }
 .motion-ghost { position: fixed; margin: 0; transform-origin: center; box-shadow: 0 18px 40px rgba(40,30,10,0.12); }
 .motion-token {
   position: fixed;
@@ -2179,23 +2168,10 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 }
 .toast { max-width: calc(100vw - 32px); white-space: normal; text-align: center; }
 
-/* ── SHEETS: in-place updates don’t replay the entrance ── */
-.overlay-card.no-enter { animation: none; }
-
-/* ── SHEETS ON PHONES: a real bottom sheet ──
-   Flush with the bottom and the sides, so it rises out of the screen’s edge
-   and goes back into it (exitSheet), with its buttons clear of the home
-   indicator. */
 @media (max-width: 767px) {
   .overlay-panel { padding: env(safe-area-inset-top) 0 0; }
-  .overlay-card {
-    padding-bottom: calc(24px + env(safe-area-inset-bottom));
-    animation-name: sheetUp;
-    animation-duration: .36s;
-    animation-timing-function: cubic-bezier(.32,.72,0,1);
-  }
+  .overlay-card { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 }
-@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
 
 /* Press states for the controls that had none (the browser’s tap highlight is off). */
 .menu-item:active { background: var(--surface-3); }
@@ -2325,8 +2301,6 @@ button.brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
   .kind-tile:last-child:nth-child(odd) { grid-column: auto; }
 }
 
-.overlay-card.swap-enter { animation: sheetSwap .18s ease-out; }
-@keyframes sheetSwap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ── WHY STORY: half picture, half text ── */
 .why-sheet { max-width: 460px; }
@@ -2778,7 +2752,7 @@ ol.nudge-help.nudge-steps { padding-left: 34px; }
 
 /* ── v27: opening the app ──
    The splash covers only "which account is this?". It matches the phone’s
-   own launch screen (manifest background #fffaf0) so the two read as one.
+   own launch screen (manifest background #fffbf3) so the two read as one.
    Loop bars cover "signed in, nothing saved on this phone yet". Neither is
    ever an empty state. */
 .boot-splash { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: var(--bg); transition: opacity .22s ease; }
@@ -3137,6 +3111,7 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 }
 </style>
 <link rel="stylesheet" href="continuity.css">
+<link rel="stylesheet" href="clay.css">
 <script src="continuity.js"></script>
 </head>
 <body>
@@ -3241,7 +3216,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: '33.2', date: '29 Dec 2026' };
+  const APP_VERSION = { number: '33.3', date: '30 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -3688,9 +3663,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const d = (loop && loop.details) || {};
     return REPEATS[d.repeat] && validIso(d.repeatFrom) ? { unit: d.repeat, from: d.repeatFrom } : null;
   }
-  function scheduleFieldsHtml(prefix, start, autofocus = false, repeat = '', series = null) {
+  function scheduleFieldsHtml(prefix, start, autofocus = false, repeat = '', series = null, dateOnly = false) {
     const af = autofocus ? '' : ' no-autofocus';
-    const atMs = start ? start.getTime() : null;
+    const atMs = start && !dateOnly ? start.getTime() : null;
     const options = [['', 'Doesn’t repeat']].concat(Object.keys(REPEATS).map(k => [k, REPEATS[k]]))
       .map(([k, label]) => `<option value="${k}"${k === (repeat || '') ? ' selected' : ''}>${label}</option>`).join('');
     const seriesAttrs = series ? ` data-series-unit="${series.unit}" data-series-from="${esc(series.from)}"` : '';
@@ -3698,7 +3673,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     return `
       <div class="act-row">
         ${actField(`${prefix}-date`, 'Day', `<input class="big-input act-input sched-input${af}" id="${prefix}-date" type="date" value="${start ? localDateValue(start) : ''}" min="${localDateValue(new Date())}" data-sched="${prefix}">`)}
-        ${actField(`${prefix}-time`, 'Time', `<input class="big-input act-input sched-input no-autofocus" id="${prefix}-time" type="time" value="${start ? localTimeValue(start) : ''}" data-sched="${prefix}">`)}
+        ${actField(`${prefix}-time`, 'Time', `<input class="big-input act-input sched-input no-autofocus" id="${prefix}-time" type="time" value="${start && !dateOnly ? localTimeValue(start) : ''}" data-sched="${prefix}">`)}
       </div>
       ${actField(`${prefix}-repeat`, 'Repeats', `<select class="big-input act-input sched-input sched-repeat no-autofocus" id="${prefix}-repeat" data-sched="${prefix}"${seriesAttrs}>${options}</select>`)}
       ${scopeField}
@@ -3744,6 +3719,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   let toastTimer = null;
   let shownActiveIds = null; // Active loops last on screen (see noteHiddenActive)
   let captureWhenTimer = null; // the date chip waits for a pause in typing
+  const tabOffsets = new Map();
   let mainTab = null;          // the tab renderMain last drew
   let deferredInstallPrompt = null; // set by 'beforeinstallprompt' event
   let currentLocalUserId = null;
@@ -3817,6 +3793,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   function resetLocalAppState() {
+    tabOffsets.clear();
     Continuity?.cancelSort?.();
     data = seedState();
     view.activeTab = 'now';
@@ -4397,7 +4374,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (date <= now) date = addDays(date, 1);
     }
     const hits = [dayHit, timeHit].filter(Boolean).sort((a, b) => a.index - b.index);
-    return { date, text: hits.map(x => src.slice(x.index, x.index + x[0].length).trim()).join(' ') };
+    return { date, hasTime: hour !== null, text: hits.map(x => src.slice(x.index, x.index + x[0].length).trim()).join(' ') };
   }
 
   // ── ASKS ──
@@ -4763,14 +4740,25 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   function glyph(name) {
     return `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${symbols[name] || symbols.inbox}</svg>`;
   }
+  // An open ring and its bead echo the brand mark at navigation size.
+  function navMark(key) {
+    const marks = {
+      now:'<path d="M18.4 6.25a8.65 8.65 0 1 0 0 11.5"/><circle class="solid" cx="20" cy="12" r="2.35"/>',
+      later:'<path d="M20.3 14.5A8.9 8.9 0 0 1 9.5 3.7a8.8 8.8 0 1 0 10.8 10.8Z"/><path class="solid" d="M17 2q.7 4.1 4.7 4.7Q17.7 7.4 17 11.4q-.7-4-4.7-4.7Q16.3 6 17 2Z"/>',
+      inbox:'<path d="M3 12.5 5.65 5.9Q6.2 4.5 8 4.5h8q1.8 0 2.35 1.4L21 12.5v4.25q0 2.75-2.75 2.75H5.75Q3 19.5 3 16.75Z"/><path d="M3 12.5h5.4q.65 2.6 3.6 2.6t3.6-2.6H21"/>',
+      done:'<circle cx="12" cy="12" r="8.8"/><path d="m8.3 12 2.5 2.5 5.1-5.2"/>'
+    };
+    return `<svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${marks[key]}</svg>`;
+  }
   function renderBottomNav() {
     const nav = document.getElementById('bottom-nav');
     if (!nav.childElementCount) {
       const buttons = lists.map(({key, status}) => `
         <button class="list-link" type="button" data-action="set-tab" data-tab="${key}"${key === 'done' ? ' id="archive-btn"' : ''}>
-          ${glyph(key)}<span>${TAB_LABEL[status]}</span><span class="list-count${key === 'done' ? ' archive-count' : ''}"></span>
+          <span class="nav-symbol" aria-hidden="true">${glyph(key)}${navMark(key)}</span>
+          <span>${TAB_LABEL[status]}</span><span class="list-count${key === 'done' ? ' archive-count' : ''}"></span>
         </button>`);
-      buttons.splice(2, 0, `<button type="button" class="new-loop" data-action="open-capture">${glyph('plus')}Capture</button>`);
+      buttons.push(`<button type="button" class="new-loop" data-action="open-capture" aria-haspopup="dialog" title="Capture a loop"><span class="nav-symbol" aria-hidden="true">${glyph('plus')}</span><span class="nav-label">Capture</span></button>`);
       nav.innerHTML = buttons.join('');
       if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('.find-loops kbd').textContent = '⌘ K';
     }
@@ -4839,7 +4827,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       return dryReason(loop) || { text: 'No wake time', quiet: true };
     }
     if (loop.status === 'active') {
-      if (isSentAsk) return { icon: 'person', text: wake && wake <= Date.now() ? 'Checking back' : `Sent ${relativeDay(d.sentAt)}` };
+      if (isSentAsk) {
+        const who = askOf(loop).who;
+        return {icon:'person', text: who ? `Waiting on ${who}` : `Sent ${relativeDay(d.sentAt)}`};
+      }
       if (wake && wake <= Date.now() && isSameDay(new Date(wake), new Date())) return { icon: 'sun', text: 'Woke today' };
       if (loop.kind === 'schedule' && d.calAt) return { icon: 'cal', text: 'Sent to your calendar' };
       if (d.origin === 'decision') return { icon: 'fork', text: 'From your decision' };
@@ -6255,8 +6246,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     </span>`;
   }
 
-  // Illustration uses the same clay character as the brand. The small
-  // orbiting pieces give the character a different setting in each list.
+  // Small illustrations distinguish each list.
   function listAccent(tab) {
     const drawing = {
       later: '<path d="M17 29h52a9 9 0 0 0-9-12h-2A14 14 0 0 0 31 15a10 10 0 0 0-14 14" fill="#d5c7ff"/><path d="M66 3v10m-5-5h10M8 10v6m-3-3h6" stroke="#9879d9" stroke-width="3" stroke-linecap="round"/>',
@@ -6293,22 +6283,98 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     </div>`;
   }
 
-  function loopScene(mood) {
-    const accent = {
-      sleepy: '<path d="M42 30a17 17 0 1 0 20 21A17 17 0 0 1 42 30" fill="#b8a4ed"/>',
-      curious: '<g transform="rotate(-17 45 45)"><rect x="26" y="31" width="44" height="32" rx="6" fill="#fff1c9"/><path d="m30 36 18 14 18-14" stroke="#e38357" stroke-width="4" fill="none"/></g>',
-      proud: '<path d="m20 42 11 11 24-27" fill="none" stroke="#68b799" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>',
-      awake: '<path d="M33 62 54 45" stroke="#b8a4ed" stroke-width="22" stroke-linecap="round"/>'
-    };
-    return `<div class="loop-scene" aria-hidden="true">
-      <svg viewBox="0 0 300 220" class="scene-bits">
-        <g filter="url(#ol-clay-sm)">${accent[mood]}
-          <circle cx="257" cy="167" r="16" fill="#f5c757"/>
-          <circle cx="63" cy="174" r="9" fill="#9ce5c9"/>
+  // All symbols use the mascot's lighting model. Define them once, even for
+  // long lists. The props carry the same meanings in Shape, Active and Inbox.
+  function installClayProps() {
+    const source = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    source.setAttribute('aria-hidden','true');
+    source.setAttribute('width','0');
+    source.setAttribute('height','0');
+    source.style.position = 'absolute';
+    const gloss = (key, light, base, dark) =>
+      `<linearGradient id="clay-${key}" x1=".15" y1="0" x2=".55" y2="1">
+        <stop stop-color="${light}"/><stop offset=".5" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/>
+      </linearGradient>`;
+    source.innerHTML = `<defs>
+      ${gloss('mint','#affbda','#5ee1b2','#30ad89')}
+      ${gloss('gold','#fff495','#ffcf4c','#ff9d20')}
+      ${gloss('pink','#ffbbd8','#ff85b1','#f45a93')}
+      ${gloss('violet','#deccff','#c2a4ff','#9673e9')}
+      ${gloss('cream','#fffefa','#fffbea','#ffe5c6')}
+      ${gloss('peach','#ffe2ad','#ffb47b','#ff8b56')}
+      ${clayFilterDefs('clay-big',3.7,4.3)}
+      ${clayFilterDefs('clay-fine',1.9,2.4)}
+      <g id="prop-do" transform="rotate(-9 50 50)">
+        <rect x="12" y="13" width="77" height="79" rx="23" fill="#238e72"/>
+        <rect x="11" y="9" width="77" height="80" rx="23" fill="url(#clay-mint)" filter="url(#clay-big)"/>
+        <path d="m30 52 13 13 26-29" fill="none" stroke="#147352" stroke-opacity=".45" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="m29 49 13 13 26-29" fill="none" stroke="#fffef0" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" filter="url(#clay-fine)"/>
+      </g>
+      <g id="prop-ask" transform="rotate(8 50 50)">
+        <path id="clay-bubble" d="M8 44Q8 13 44 12H57Q93 12 93 44T58 77H47L30 90Q23 94 24 85L25 74Q8 68 8 44Z" fill="url(#clay-pink)" filter="url(#clay-big)"/>
+        <g fill="#fffdf1" filter="url(#clay-fine)">
+          <circle cx="30" cy="43" r="6"/><circle cx="50" cy="43" r="6"/><circle cx="70" cy="43" r="6"/>
         </g>
-        <path fill="currentColor" d="M263 64q1 11 11 12-10 1-11 12-1-11-11-12 10-1 11-12M82 22q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8"/>
+      </g>
+      <g id="prop-decide" transform="rotate(7 50 50)">
+        <rect x="43" y="14" width="14" height="81" rx="7" fill="url(#clay-peach)" filter="url(#clay-fine)"/>
+        <path d="M21 14Q21 10 27 10H68Q72 10 75 13L90 26Q94 30 90 34L75 46Q72 49 68 49H27Q21 49 21 43Z" fill="url(#clay-gold)" filter="url(#clay-big)"/>
+        <path d="M79 58Q79 53 73 53H32Q28 53 25 56L10 68Q6 72 10 76L25 87Q28 90 32 90H73Q79 90 79 84Z" fill="url(#clay-gold)" filter="url(#clay-big)"/>
+        <path d="M39 29H69M60 21 69 29 60 37M60 71H31M40 63 31 71 40 79" stroke="#985113" stroke-linejoin="round" stroke-linecap="round" stroke-width="6" fill="none"/>
+      </g>
+      <g id="prop-schedule" transform="rotate(-7 50 50)">
+        <rect x="11" y="18" width="80" height="75" rx="18" fill="#7555bd"/>
+        <rect x="10" y="14" width="80" height="75" rx="18" fill="url(#clay-violet)" filter="url(#clay-big)"/>
+        <rect x="17" y="38" width="66" height="44" rx="11" fill="url(#clay-cream)" filter="url(#clay-fine)"/>
+        <g fill="#6743a6"><circle cx="33" cy="21" r="8"/><circle cx="67" cy="21" r="8"/></g>
+        <g fill="#fff8ea" filter="url(#clay-fine)"><rect x="27" y="4" width="11" height="21" rx="5"/><rect x="61" y="4" width="11" height="21" rx="5"/></g>
+        <path d="M33 53h1m15 0h1m15 0h1M33 67h1m15 0h1" stroke="#8c70cc" stroke-linecap="round" stroke-width="8"/>
+        <circle cx="66" cy="67" r="5" fill="#f56a95"/>
+      </g>
+      <g id="prop-let_go" transform="rotate(-5 50 50)">
+        <path d="M23 75C11 53 27 23 69 12Q92 4 87 27Q85 42 77 49L59 54L71 58Q56 81 23 75Z" fill="url(#clay-peach)" filter="url(#clay-big)"/>
+        <path d="M12 88Q23 69 66 35" stroke="#ffeed2" stroke-width="9" stroke-linecap="round" fill="none" filter="url(#clay-fine)"/>
+      </g>
+      <g id="prop-inbox" transform="rotate(-5 50 50)">
+        <rect x="9" y="25" width="82" height="60" rx="15" fill="#e78343"/>
+        <rect x="22" y="11" width="56" height="58" rx="10" fill="url(#clay-cream)" filter="url(#clay-fine)"/>
+        <path d="M33 28h32M33 39h20" stroke="#e59f6b" stroke-width="5" stroke-linecap="round"/>
+        <path d="M8 53Q8 48 14 48H29C38 48 31 60 49 60S61 48 69 48H86Q92 48 92 54V76Q92 90 76 90H24Q8 90 8 76Z" fill="url(#clay-peach)" filter="url(#clay-big)"/>
+      </g>
+      <g id="prop-later">
+        <path d="M49 9A42 42 0 1 0 92 58Q92 52 85 56Q62 67 47 51Q34 35 52 16Q59 8 49 9Z" fill="url(#clay-violet)" filter="url(#clay-big)"/>
+        <path d="M75 7Q79 26 94 28Q78 31 74 47Q71 32 55 28Q70 24 75 7Z" fill="#ffd266"/>
+      </g>
+      <g id="prop-done" stroke-width="19" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m16 51 23 23 45-49" stroke="url(#clay-mint)" filter="url(#clay-big)"/>
+      </g>
+    </defs>`;
+    document.body.prepend(source);
+  }
+
+  function clayObject(kind) {
+    return `<svg class="glyph clay-object" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#prop-${kind}"/></svg>`;
+  }
+
+  function loopScene(mood, kind) {
+    const welcome = kind === 'welcome';
+    const prop = (k,where) => `<span class="scene-prop ${where}">${clayObject(k)}</span>`;
+    return `<div class="loop-scene" data-prop="${kind}" aria-hidden="true">
+      <svg class="clay-orbit" viewBox="0 0 300 220" fill="none">
+        <g transform="rotate(-20 150 110)" stroke="currentColor">
+          <ellipse cx="150" cy="110" rx="141" ry="72" opacity=".32" stroke-dasharray="4 7" stroke-linecap="round" stroke-width="1.6"/>
+          <ellipse cx="150" cy="110" rx="153" ry="93" opacity=".13" stroke-width="1.2"/>
+        </g>
+        <g filter="url(#ol-clay-sm)">
+          <circle cx="27" cy="158" r="10" fill="#72d6b9"/>
+          <circle cx="225" cy="183" r="7.5" fill="#ffda73"/>
+          <rect x="49" y="32" width="14" height="28" rx="7" fill="#b8a4ed" transform="rotate(39 56 46)"/>
+        </g>
+        <path d="M41 82q2 12 12 13-10 2-12 13-2-11-12-13 10-1 12-13ZM190 7q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM258 131q2 11 12 13-10 2-12 13-2-11-12-13 10-2 12-13Z" fill="currentColor"/>
       </svg>
-      ${mascotSvg(mood,{ width:300, faceScale:1.23 })}
+      ${mascotSvg(mood,{width:300,faceScale:1.16})}
+      ${prop(welcome ? 'ask' : kind, 'main-prop')}
+      ${welcome ? prop('decide','left-prop') + prop('schedule','low-prop') + prop('do','tick-prop') : ''}
     </div>`;
   }
 
@@ -6338,8 +6404,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const title = `<button type="button" class="loop-title" data-action="inline-edit-start" data-loop-id="${id}" title="Edit loop" dir="auto">${esc(loop.rawText)}</button>`;
     const action = (name, label, icon = '') => `<button class="btn-action" data-action="${name}" data-loop-id="${id}">${icon ? glyph(icon) : ''}${esc(label)}</button>`;
     const decision = closed && loop.details?.decision;
-    const note = decision ? `<div class="loop-next"><span class="loop-next-label">Decided</span><span>${esc(decision)}</span></div>`
-      : (loop.promptAnswer || (kind === 'schedule' && loop.details?.at)) ? nextLineHtml(loop, active ? 'Next' : 'Note') : '';
+    const sent = !closed && kind === 'ask' && loop.details?.sentAt && loop.details.sentText;
+    const note = sent
+      ? `<div class="loop-next request-line"><span>${esc(shortText(sent, 160))}</span></div>`
+      : decision ? `<div class="loop-next"><span class="loop-next-label">Decided</span><span>${esc(decision)}</span></div>`
+      : (loop.promptAnswer || (kind === 'schedule' && loop.details?.at)) ? nextLineHtml(loop, !active ? 'Note' : kind === 'decide' ? 'Options' : kind === 'ask' ? 'Ask' : 'Next') : '';
     // Scheduled dates already appear in the When line. Keep a separate
     // return time if the loop will wake before the event.
     const timed = kind === 'schedule' && loop.details?.at;
@@ -6348,8 +6417,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       : timed && reasonFor(loop)?.icon === 'cal' && !loop.wakeAt ? '' : reasonHtml(loop);
     let buttons;
     if (active) {
-      buttons = action('primary-action', actionLabel(loop), focus ? kind : '');
-      if (focus && kind !== 'schedule') buttons += action('open-when', 'Park', 'later');
+      if (focus && Continuity && kind === 'ask' && loop.details?.sentAt) {
+        buttons = action('ct-note', 'Record reply', 'ask') + action('primary-action', 'Follow up') + action('open-when', 'Park', 'later');
+      } else {
+        buttons = action('primary-action', actionLabel(loop), focus ? kind : '');
+        if (focus && kind !== 'schedule') buttons += action('open-when', 'Park', 'later');
+        if (focus && Continuity) buttons += action('ct-note', 'Add update', 'plus');
+      }
     } else if (parked) {
       buttons = action('restore-active','Make active') + action('open-when', loop.wakeAt ? 'Change time' : 'Set time');
     } else if (closed) {
@@ -6362,15 +6436,19 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       ${focus ? `
         <div class="focus-content">
           <div class="row-tags"><span class="focus-eyebrow">${glyph('now')}In focus</span>${chipHtml(kind)}${reason}</div>
-          ${title}${note}${Continuity?.badge(loop) || ''}${loopMetaHtml(loop)}${actions}
+          <div class="focus-task">${title}${note}</div>
+          ${Continuity?.badge(loop) || ''}${loopMetaHtml(loop)}${actions}
         </div>
-        ${loopScene('awake')}${menu}` : `
+        ${loopScene(kind === 'let_go' ? 'calm' : kind === 'decide' ? 'curious' : 'awake',kind)}${menu}` : `
         ${dragHandleHtml(active && opts.draggable)}
+        <div class="row-piece">${clayObject(kind)}</div>
         <div class="row-copy">
           <div class="row-tags">${chipHtml(kind)}${reason}</div>
-          ${title}${note}${Continuity?.badge(loop) || ''}${loopMetaHtml(loop)}
+          <div class="row-text">${title}${note}${Continuity?.badge(loop) || ''}${loopMetaHtml(loop)}</div>
         </div>
-        ${actions}${menu}`}
+        ${actions}
+        ${active ? `<button class="move-focus" type="button" data-action="make-now" data-loop-id="${id}" title="Move to focus" aria-label="Move to focus: ${esc(shortText(loop.rawText,60))}">${glyph('now')}<span>Focus</span></button>` : ''}
+        ${menu}`}
     </article>`;
   }
 
@@ -6406,7 +6484,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       <div class="overlay-header"><h2 id="search-title">Search loops</h2>
         <button class="overlay-close" data-action="close-overlay" aria-label="Close">${glyph('close')}</button>
       </div>
-      <input type="search" id="loop-search" aria-label="Search all lists" placeholder="Search titles, notes and decisions" autocomplete="off" value="${esc(ov.query)}">
+      <input type="search" id="loop-search" aria-label="Search all lists" placeholder="Titles, notes, decisions" autocomplete="off" value="${esc(ov.query)}">
       <div id="find-results">${foundLoops(ov)}</div>
     </div>`;
   }
@@ -6456,7 +6534,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     let meter = '';
     if (tabKey === 'now' && known) {
       const used = Math.min(active.length, cap);
-      const dots = Array.from({ length: cap }, (_, i) => `<span class="cap-meter-dot${i < used ? ' on' : ''}"></span>`).join('');
+      const dots = Array.from({ length: cap }, (_, i) => `<span class="cap-meter-dot${i < used ? ' on kind-' + (active[i].kind || 'inbox') : ''}"></span>`).join('');
       meter = `<button type="button" class="cap-meter" data-action="open-settings" data-section="focus-limit" title="Change your focus limit" aria-label="${used} of ${cap} focus slots. Change limit">
         <span class="cap-meter-dots" aria-hidden="true">${dots}</span>
         <span class="cap-meter-label">${used} of ${cap} focus slots</span></button>`;
@@ -6476,11 +6554,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     html += `<header class="page-head" data-tab="${tabKey}">
       <div class="page-lead">
         ${tabKey === 'now' ? `<div class="today">${esc(today)}</div>` : ''}
-        <h1 class="page-title">${glyph(tabKey)}${TAB_LABEL[list.status]}</h1>
+        <h1 class="page-title">${glyph(tabKey)}${TAB_LABEL[list.status]}${tabKey !== 'now' && hasRows ? ` <span class="nav-total">${rows.length}</span>` : ''}</h1>
         ${sort || (tabKey !== 'now' && hasRows ? `<p class="page-sub">${list.sub}</p>` : '')}
         ${tabKey === 'done' ? meter : ''}
       </div>
-      ${tabKey === 'now' ? meter : hasRows ? loopScene(list.mood) : listAccent(tabKey)}
+      ${tabKey === 'now' ? meter : hasRows ? loopScene(list.mood, tabKey) : listAccent(tabKey)}
     </header>`;
 
     if (tabKey === 'now') {
@@ -6543,7 +6621,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const closeBtn = `<button class="overlay-close" data-action="close-overlay" title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><line x1="4" y1="4" x2="12" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12" y1="4" x2="4" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`;
     const len = (ov.rawText || '').length;
     const chips = ['do','decide','ask','schedule','let_go'].map(k => `
-      <button type="button" class="kind-pick ${k}${ov.kind === k ? ' on' : ''}" data-action="pick-raw-kind" data-kind="${k}" aria-pressed="${ov.kind === k}">${glyph(k)}${kindMeta[k].label}</button>`).join('');
+      <button type="button" class="kind-pick ${k}${ov.kind === k ? ' on' : ''}" data-action="pick-raw-kind" data-kind="${k}" aria-pressed="${ov.kind === k}">${clayObject(k)}${kindMeta[k].label}</button>`).join('');
     const hasText = !!(ov.rawText || '').trim();
     return `
       <div class="overlay-card capture-card" role="dialog" aria-modal="true" aria-labelledby="capture-title">
@@ -6552,7 +6630,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           ${closeBtn}
         </div>
         <div class="capture-body">
-          <h2 class="overlay-title" id="capture-title">What’s on your mind?</h2>
+          <div class="capture-lead"><h2 class="overlay-title" id="capture-title">What’s on your mind?</h2>${mascotSvg('curious',{mark:true,width:56})}</div>
           <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="e.g. Call the bank tomorrow at 3pm" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-counter" enterkeyhint="enter">${esc(ov.rawText)}</textarea>
           <span class="char-counter" id="capture-counter">${len}/${MAX_LOOP_TEXT_LEN}</span>
           <div class="capture-when" id="capture-when" aria-live="polite">${captureWhenHtml(ov)}</div>
@@ -6662,7 +6740,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const picked = ov.at ? new Date(ov.at) : (loop.details && loop.details.at ? new Date(loop.details.at) : null);
     if (picked && !Number.isNaN(picked.getTime())) return { date: picked, readFrom: null };
     const parsed = parseWhen(ov.rawText ?? loop.rawText) || parseWhen(loop.promptAnswer);
-    if (parsed && parsed.date.getTime() > Date.now()) return { date: parsed.date, readFrom: parsed.text };
+    if (parsed && parsed.date.getTime() > Date.now()) return { date: parsed.date, readFrom: parsed.text, dateOnly: parsed.hasTime === false };
     return { date: null, readFrom: null };
   }
 
@@ -6678,14 +6756,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       : '';
     const bars = [1, 2, 3].map(i => `<span class="${i <= step ? 'on' : ''}"></span>`).join('');
     const kindChip = kind
-      ? `<button type="button" class="kind-chip ${kind} define-kind-chip" data-action="define-change-kind" title="Change kind">${glyph(kind)}${kindMeta[kind].label}<span class="define-chip-edit">Change</span></button>`
+      ? `<button type="button" class="kind-chip ${kind} define-kind-chip" data-action="define-change-kind" title="Change kind">${clayObject(kind)}${kindMeta[kind].label}<span class="define-chip-edit">Change</span></button>`
       : '';
 
     let body = '';
     if (step === 1) {
       const tiles = ['do','decide','ask','schedule','let_go'].map(k => `
         <button type="button" class="kind-tile ${k}${kind === k ? ' on' : ''}" data-action="define-pick-kind" data-kind="${k}" aria-pressed="${kind === k}">
-          ${glyph(k)}
+          ${clayObject(k)}
           <span class="kind-tile-label">${kindMeta[k].label}</span>
           <span class="kind-tile-hint">${KIND_HINT[k]}</span>
         </button>`).join('');
@@ -6698,7 +6776,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         <div class="step-kind">${kindChip}</div>
         <h3 class="step-q" id="define-when-q">When is it?</h3>
         <div class="define-when" role="group" aria-labelledby="define-when-q">
-          ${scheduleFieldsHtml('define', when.date, true, ov.repeat !== undefined ? ov.repeat : ((loop.details && loop.details.repeat) || parseRepeat(rawText) || parseRepeat(loop.promptAnswer)))}
+          ${scheduleFieldsHtml('define', when.date, true, ov.repeat !== undefined ? ov.repeat : ((loop.details && loop.details.repeat) || parseRepeat(rawText) || parseRepeat(loop.promptAnswer)), null, when.dateOnly)}
         </div>
         ${when.readFrom ? `<p class="input-hint">Read from your note: “${esc(when.readFrom)}”. Change it if that’s wrong.</p>` : ''}
         <div class="overlay-actions">
@@ -6777,27 +6855,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Move the define sheet to another step: the body slides sideways and the
   // sheet eases to its new height instead of jumping.
-  function goDefineStep(step, dir) {
+  function goDefineStep(step) {
     const ov = view.overlay;
     if (!ov || ov.type !== 'define-raw') return;
-    const card = document.querySelector('#overlay-root .define-card');
-    const h0 = card ? card.getBoundingClientRect().height : 0;
     ov.step = step;
     renderOverlay();
     const card2 = document.querySelector('#overlay-root .define-card');
-    const body = card2 && card2.querySelector('.define-body');
     autoGrow(document.getElementById('define-raw-input'));
-    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (card2 && h0 && !calm) {
-      const h1 = card2.getBoundingClientRect().height;
-      if (Math.abs(h1 - h0) > 2) card2.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    }
-    if (body && !calm) {
-      body.animate([
-        { transform: `translateX(${dir > 0 ? 28 : -28}px)`, opacity: 0 },
-        { transform: 'none', opacity: 1 }
-      ], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    }
     if (step === 2) setTimeout(() => {
       const d = document.getElementById('define-detail-input');
       if (d) { d.focus(); d.selectionStart = d.selectionEnd = d.value.length; autoGrow(d); }
@@ -6917,7 +6981,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       // Switching to Schedule asks when it happens (Define’s time step).
       const act = k === 'schedule' && loop.kind !== 'schedule' ? 'define-schedule' : 'set-kind-direct';
       return `<button class="kind-option${sel}" data-action="${act}" data-kind="${k}" data-loop-id="${esc(loop.id)}" type="button">
-        <span class="kind-chip ${k}">${glyph(k)}</span>
+        <span class="kind-chip ${k}">${clayObject(k)}</span>
         <div><span class="kind-option-label">${m.label}</span><span class="kind-option-desc">${esc(m.helper)}</span></div>
       </button>`;
     }).join('');
@@ -7367,7 +7431,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         ${Sync.isLoggedIn() && Continuity ? Continuity.settings() : ''}
         ${Sync.isLoggedIn() ? `<section class="settings-section">
           <div class="settings-label">Your data</div>
-          <p class="settings-helper">Every loop you have, open and closed, as a file you keep.</p>
+          <p class="settings-helper">Your loops sync across devices. Search runs here on this device. If you tap Smart Sort, the AI service receives only Inbox titles without a kind.</p>
+          <p class="settings-helper">Download all open and closed loops, or save a copy of pending changes.</p>
           <div class="settings-row-buttons">
             <button class="btn btn-ghost" data-action="export-loops">Download your loops</button>
             <button class="btn btn-ghost" data-action="export-pending">Download unsynced changes</button>
@@ -7402,7 +7467,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         <div class="auth-gate">
           <div class="auth-gate-card">
             <div class="auth-gate-logo">
-              <div class="auth-gate-logo-mark">${mascotSvg('awake', { mark: true, width: 30 })}</div>
+              <div class="auth-gate-logo-mark">${mascotSvg('awake',{mark:true,width:30})}</div>
               <span class="auth-gate-logo-name">Open Loops</span>
             </div>
             <h1 class="auth-gate-headline">Can’t sign in right now.</h1>
@@ -7417,7 +7482,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         <div class="auth-gate">
           <div class="auth-gate-card">
             <div class="auth-gate-logo">
-              <div class="auth-gate-logo-mark">${mascotSvg('awake', { mark: true, width: 30 })}</div>
+              <div class="auth-gate-logo-mark">${mascotSvg('awake',{mark:true,width:30})}</div>
               <span class="auth-gate-logo-name">Open Loops</span>
             </div>
             <div class="auth-gate-sent" role="status">
@@ -7436,20 +7501,20 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
     root.innerHTML = `
       <div class="auth-gate sign-in">
-        <div class="sign-in-art">${loopScene('awake')}</div>
+        <div class="sign-in-art" aria-hidden="true">${loopScene('awake', 'welcome')}</div>
         <div class="auth-gate-card">
           <div class="auth-gate-logo">
-            <div class="auth-gate-logo-mark">${mascotSvg('awake', { mark: true, width: 30 })}</div>
+            <div class="auth-gate-logo-mark">${mascotSvg('awake',{mark:true,width:30})}</div>
             <span class="auth-gate-logo-name">Open Loops</span>
           </div>
           <h1 class="auth-gate-headline">A little more headspace.</h1>
-          <p class="auth-gate-sub">Sign in to pick up your loops on any device.</p>
+          <p class="auth-gate-sub">Capture a thought, pick one next step and come back to it on any device.</p>
           <label class="auth-label" for="auth-gate-email">Email address</label>
           <div class="auth-gate-email-row">
             <input type="email" class="auth-gate-input" id="auth-gate-email" placeholder="you@example.com" autocomplete="email" inputmode="email" required aria-describedby="email-hint" value="${esc(view.authGateEmail)}">
             <button class="auth-gate-btn" id="auth-gate-btn" data-action="auth-gate-send">Email me a sign-in link</button>
           </div>
-          <p class="auth-gate-hint" id="email-hint">Open the link in your email to sign in. No password needed.</p>
+          <p class="auth-gate-hint" id="email-hint">Your loops sync to your account. Smart Sort shares unclassified Inbox titles with AI only when you tap it.</p>
           <a class="aux-credit" href="https://auxila.cc" target="_blank" rel="noopener">Powered by <span class="aux-word">auxila<i>.cc</i></span></a>
         </div>
       </div>`;
@@ -7465,7 +7530,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const root = document.getElementById('auth-gate-root');
     if (root) root.innerHTML = '';
     const app = document.getElementById('app');
-    if (app) { app.classList.remove('app-locked'); app.inert = false; }
+    if (app) { app.classList.remove('app-locked'); app.inert = !!view.overlay; }
   }
 
   // ── ONBOARDING ──
@@ -7475,50 +7540,30 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   const ONBOARDING_STEPS = [
     {
       eyebrow: '1 of 4',
-      title: 'Capture.',
-      body: 'Tap Capture to save a thought in Inbox. One line is enough.',
-      visual: `
-        <div class="onboarding-visual">
-          <div class="onboarding-visual-row">${chipHtml('inbox')}<span>Reply to the contractor quote</span></div>
-          <div class="onboarding-visual-row">${chipHtml('inbox')}<span>Choose a new laptop</span></div>
-          <div class="onboarding-visual-row">${chipHtml('inbox')}<span>Check in with Sarah</span></div>
-        </div>`,
+      title: 'Capture a thought.',
+      body: 'Tap Capture and write one line. It can wait in Inbox until you’re ready.',
+      visual: `<div class="onboarding-visual"><div class="onboarding-visual-row">${chipHtml('inbox')}<span>Saturday’s airport ride</span></div></div>`,
       next: 'Next',
     },
     {
       eyebrow: '2 of 4',
-      title: 'Shape.',
-      body: 'Choose a kind in Inbox. Each one gives you a different way to move forward.',
-      visual: `
-        <div class="onboarding-visual">
-          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
-            ${chipHtml('do')}
-            ${chipHtml('decide')}
-            ${chipHtml('ask')}
-            ${chipHtml('schedule')}
-            ${chipHtml('let_go')}
-          </div>
-        </div>`,
+      title: 'Give it a next step.',
+      body: 'In Inbox, tap Shape it. If you need someone’s help, choose Ask and name the person.',
+      visual: `<div class="onboarding-visual"><div class="onboarding-visual-row">${chipHtml('ask')}<span>Ask Bilal to confirm six seats for Saturday.</span></div></div>`,
       next: 'Next',
     },
     {
       eyebrow: '3 of 4',
-      title: 'Save it for later.',
-      body: 'Waiting for a reply? Park the loop and choose when to check back.',
-      visual: `
-        <div class="onboarding-visual" style="text-align:center;padding:18px 20px;">
-          <div style="font-size:13px;color:var(--text-2);line-height:1.7;">${mascotSvg('sleepy',{width:130})}It’ll return to Active at the time you pick.</div>
-        </div>`,
+      title: 'Wait for the answer.',
+      body: 'Bilal says he’ll know tomorrow. Save his reply, keep the ride open and pick a time to check back.',
+      visual: `<div class="onboarding-visual"><div class="onboarding-visual-row">${glyph('later')}<span>Parked until tomorrow at 10 am</span></div></div>`,
       next: 'Next',
     },
     {
       eyebrow: '4 of 4',
-      title: 'Close.',
-      body: 'When a loop is done, or you decide to let it go, close it.',
-      visual: `
-        <div class="onboarding-visual" style="text-align:center;padding:18px 20px;">
-          <div style="font-size:13px;color:var(--text-2);line-height:1.7;">${mascotSvg('proud',{width:130})}You can reopen it from Closed at any time.</div>
-        </div>`,
+      title: 'Close the loop.',
+      body: 'All six seats confirmed? Close the request. If you no longer need the ride, choose Let go.',
+      visual: `<div class="onboarding-visual"><div class="onboarding-visual-row">${glyph('done')}<span>You can always reopen it from Closed.</span></div></div>`,
       next: 'Get started',
     },
   ];
@@ -7546,6 +7591,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           <div class="onboarding-eyebrow">${s.eyebrow}</div>
           <h2 id="onboarding-title" class="onboarding-title" tabindex="-1">${s.title}</h2>
           <p class="onboarding-body">${s.body}</p>
+          <div class="intro-art">${loopScene(['curious','awake','sleepy','proud'][step],['inbox','ask','later','done'][step])}</div>
           ${s.visual}
           <div class="onboarding-actions">
             <button class="onboarding-btn-primary" data-action="onboarding-next">${s.next}</button>
@@ -7688,7 +7734,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           </div>
           <button type="button" class="act-link" data-action="act-step" data-step="main">Back</button>`;
       } else {
-        const options = decisionOptions(loop.promptAnswer);
+        const options = decisionOptions(loop.promptAnswer || loop.rawText);
         const chips = options.length
           ? `<div class="choice-chips" role="group" aria-label="Your options">${options.map(o =>
               `<button type="button" class="choice-chip${ov.decision === o ? ' on' : ''}" data-action="decide-pick" data-choice="${esc(o)}" aria-pressed="${ov.decision === o}">${esc(o)}</button>`).join('')}</div>`
@@ -7698,6 +7744,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         body = actLoopBox(loop.rawText, loop.promptAnswer) + chips +
           actField('act-decision', 'Your decision',
             `<textarea class="big-input act-input${options.length ? ' no-autofocus' : ''}" id="act-decision" rows="1" maxlength="${MAX_LOOP_TEXT_LEN}" placeholder="e.g. Go with the first one" enterkeyhint="next">${esc(ov.decision || '')}</textarea>`) + `
+          <p id="decision-error" class="form-message" role="alert" hidden>Choose an option or type your decision.</p>
           <div class="act-list">
             ${actBtn({ action: 'decide-confirm', label: "That’s my decision", primary: true, loopId: id, icon: ACT_ICON.next })}
             ${notYetBtn(loop, 'Still deciding')}
@@ -7734,8 +7781,9 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         body = actField('act-msg', who ? `Message to ${who}` : 'Message',
             `<textarea class="big-input act-input act-msg no-autofocus" id="act-msg" rows="3" maxlength="${MAX_SENT_TEXT_LEN}">${esc(msg)}</textarea>`) + `
           <div class="act-list">
-            ${actBtn({ action: 'ask-share', label: 'Send…', sub: 'Opens your share sheet, or copies the text', primary: true, loopId: id, icon: ACT_ICON.send })}
-            ${actBtn({ action: 'act-step', label: 'I already asked', sub: 'In person, or somewhere else', loopId: id, attrs: 'data-step="sent"', icon: ACT_ICON.next })}
+            <p class="form-message" role="status" id="share-status"></p>
+            ${actBtn({ action: 'ask-share', label: navigator.share ? 'Share message…' : 'Copy message', sub: 'Send it in your messaging app, then confirm below.', primary: true, loopId: id, icon: ACT_ICON.send })}
+            ${actBtn({ action: 'act-step', label: 'I’ve asked', sub: 'Choose when to check back', loopId: id, attrs: 'data-step="sent"', icon: ACT_ICON.next })}
             ${ov.nudge ? '' : notYetBtn(loop)}
           </div>${ov.nudge ? '' : editLink}`;
       }
@@ -7756,9 +7804,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         // The time is the whole job: pick it (or change it), and the app
         // brings it back before it happens. A calendar is optional.
         const typed = fromScheduleInputs(ov.schedDate, ov.schedTime);
-        const pickStart = typed || (upcoming ? new Date(atMs) : null);
+        const hint = !typed && atMs === null && ov.schedDate === undefined ? defineWhen(loop, ov) : null;
+        const pickStart = typed || (upcoming ? new Date(atMs) : hint?.date);
         title = upcoming ? 'Change the time' : 'When is it?';
-        body = actLoopBox(loop.rawText, loop.promptAnswer) + scheduleFieldsHtml('sched', pickStart, false, ov.schedRepeat !== undefined ? ov.schedRepeat : (d.repeat || ''), seriesOf(loop)) + `
+        body = actLoopBox(loop.rawText, loop.promptAnswer) + scheduleFieldsHtml('sched', pickStart, false, ov.schedRepeat !== undefined ? ov.schedRepeat : (d.repeat || ''), seriesOf(loop), hint?.dateOnly) + `
           <div class="act-list">
             ${actBtn({ action: 'sched-save', label: 'Save the time', primary: true, loopId: id, icon: ACT_ICON.clock })}
             ${upcoming ? actBtn({ action: 'act-step', label: 'Put it on my calendar too', sub: 'Google, Apple, Outlook or other', loopId: id, attrs: 'data-step="cal"', icon: ACT_ICON.cal }) : ''}
@@ -7889,6 +7938,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   function syncChoiceChips(ov) {
+    if (ov.decision?.trim()) {
+      document.getElementById('act-decision')?.removeAttribute('aria-invalid');
+      document.getElementById('decision-error')?.setAttribute('hidden','');
+    }
     document.querySelectorAll('#overlay-root .choice-chip').forEach(b => {
       const on = b.dataset.choice === (ov.decision || '').trim();
       b.classList.toggle('on', on);
@@ -7903,25 +7956,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (spawn) spawn.disabled = !(ov.spawnText || '').trim();
   }
 
-  // Move the action sheet to another step: the body slides in and the sheet
-  // eases to its new height, like the define sheet.
+  // Switch at the final size so targets stay under the pointer.
   function renderActStep() {
     const root = document.getElementById('overlay-root');
-    const card = root && root.querySelector('.act-card');
-    const h0 = card ? card.getBoundingClientRect().height : 0;
     renderOverlay();
-    const card2 = root && root.querySelector('.act-card');
+    const card2 = root.querySelector('.act-card');
     if (!card2) return;
     card2.querySelectorAll('textarea.act-input').forEach(autoGrow);
-    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (h0 && !calm) {
-      const h1 = card2.getBoundingClientRect().height;
-      if (Math.abs(h1 - h0) > 2) card2.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    }
-    const body = card2.querySelector('.act-body');
-    if (body && !calm) {
-      body.animate([{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    }
     const first = card2.querySelector('.act-input:not(.no-autofocus)') || card2.querySelector('.act-btn:not([disabled]), .btn-primary:not([disabled])');
     if (first) setTimeout(() => {
       first.focus({ preventScroll: true });
@@ -8134,12 +8175,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   // taps, never for realtime updates arriving from another device.
   const Motion = (() => {
     const EASE = 'cubic-bezier(.2,.8,.2,1)';
-    const MUTATING = new Set([
-      'save-raw-loop', 'finish-define-raw', 'complete-done',
-      'move-released', 'restore-active', 'confirm-delete', 'set-kind-direct',
-      'park-until', 'ask-park', 'do-save-step', 'decide-close',
-      'still-keep', 'still-let-go'
-    ]);
+
     let layer = null;
     let gesture = null;
     let lastTab = null;
@@ -8231,45 +8267,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       Array.from(g.children).forEach(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }));
     }
 
-    // Sheet leaves smoothly instead of vanishing; for Capture it shrinks
-    // into the pellet that then drops into Inbox.
-    let lastExitAt = 0;
-    function exitSheet(ov, toPellet) {
-      lastExitAt = performance.now();
-      const r = ov.getBoundingClientRect();
-      const L = ensureLayer();
-      const g = ov.cloneNode(true);
-      const srcFields = ov.querySelectorAll('textarea, input');
-      g.querySelectorAll('textarea, input').forEach((f, i) => { if (srcFields[i]) f.value = srcFields[i].value; });
-      g.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-      g.removeAttribute('id');
-      g.classList.add('motion-sheet');
-      g.style.animation = 'none';   // the copy leaves; it must not replay the sheet’s entrance
-      place(g, r.left, r.top, r.width, r.height);
-      const bd = document.createElement('div');
-      bd.className = 'motion-backdrop';
-      L.append(bd, g);
-      bd.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'ease-out', fill: 'forwards' }).onfinish = () => bd.remove();
-      if (reduced()) { fadeOut(g, 160); return; }
-      // On a phone the sheet goes back down into the edge it rose from.
-      const phone = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
-      const a = toPellet
-        ? g.animate([
-            { transform: 'none', opacity: 1, borderRadius: '24px' },
-            { transform: 'scale(.06)', opacity: 0, borderRadius: '50%' }
-          ], { duration: 340, easing: 'cubic-bezier(.55,0,.75,.1)', fill: 'forwards' })
-        : phone
-          ? g.animate([
-              { transform: 'none' },
-              { transform: `translateY(${Math.ceil(window.innerHeight - r.top)}px)` }
-            ], { duration: 260, easing: 'cubic-bezier(.32,0,.67,0)', fill: 'forwards' })
-          : g.animate([
-              { transform: 'none', opacity: 1 },
-              { transform: 'translateY(22px)', opacity: 0 }
-            ], { duration: 220, easing: 'ease-in', fill: 'forwards' });
-      a.onfinish = () => g.remove();
-    }
-
+    // Sheets unmount synchronously. Only the loop travels to its destination,
+    // so there is never a visible copy of a dialog with dead controls.
     function onGesture(e) {
       const el = e.target.closest && e.target.closest('[data-action]');
       if (!el) return;
@@ -8282,9 +8281,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         loopId: el.dataset.loopId || (view.overlay && view.overlay.loopId) || null,
         overlayRect: ov ? ov.getBoundingClientRect() : null
       };
-      // Parking from the define sheet opens "when?" instead of closing it.
-      const swapsSheet = action === 'finish-define-raw' && el.dataset.status === 'waiting';
-      if (ov && MUTATING.has(action) && !swapsSheet) exitSheet(ov, action === 'save-raw-loop');
     }
 
     // Which single loop changed because of this tap, and how.
@@ -8679,13 +8675,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
 
     return {
-      // Any sheet that closes without its own exit (Cancel, ✕, backdrop,
-      // Escape) slides away instead of vanishing in one frame.
-      dismissSheet() {
-        if (performance.now() - lastExitAt < 80) return;
-        const ov = document.querySelector('#overlay-root .overlay-card');
-        if (ov) exitSheet(ov, false);
-      },
       init() {
         ensureLayer();
         document.addEventListener('click', onGesture, true);
@@ -8723,7 +8712,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   // ── RENDER MAIN ──
-  function renderMain() {
+  function renderMain({restoreTab = false} = {}) {
     const main = document.getElementById('app-main');
     if (!main) return;
     const focused = document.activeElement;
@@ -8732,10 +8721,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const started = view.inlineEditId && !document.getElementById(`inline-edit-${view.inlineEditId}`);
     const snap = Motion.snapshot(main);
     main.innerHTML = renderHome();
-    // Another tab opens at its top, like any app’s tab bar, instead of
-    // wherever the last one was scrolled. Before Motion measures, so a card
-    // gliding to its new tab ends where it is drawn.
-    if (mainTab && mainTab !== view.activeTab && window.scrollY > 0) jumpToTop();
+    // Restore only deliberate mobile tab switches. New captures and search
+    // destinations still start at the top. Position before motion measures.
+    if (mainTab && mainTab !== view.activeTab) {
+      const top = restoreTab ? (tabOffsets.get(view.activeTab) || 0) : 0;
+      if (window.scrollY !== top) window.scrollTo({top, behavior:'instant'});
+    }
     mainTab = view.activeTab;
     Motion.play(main, snap);
     if (!view.overlay && (started || editing)) focusInlineEdit(selection);
@@ -8786,6 +8777,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const root = document.getElementById('overlay-root');
     if (!root) return;
     const ov = view.overlay;
+    const app = document.getElementById('app');
+    if (!app.classList.contains('app-locked')) app.inert = !!ov;
     if (!ov) { root.innerHTML = ''; delete root.dataset.sheet; return; }
     // Dismiss tips when opening a sheet: fading out, the light toast would cross the
     // rising sheet.
@@ -8818,33 +8811,26 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     else if (ov.type === 'sweep')          inner = renderSweep(ov);
     else if (ov.type === 'profile')        inner = renderProfile();
     else if (ov.type === 'share')          inner = renderShare(ov);
-    if (!inner) { view.overlay = null; root.innerHTML = ''; delete root.dataset.sheet; return; }
+    if (!inner) { view.overlay = null; renderOverlay(); return; }
 
     const key = `${ov.type}:${ov.page || ov.loopId || ''}`;
     const panel = root.querySelector('.overlay-panel');
     if (panel && root.dataset.sheet === key) {
-      // Same sheet, new state: swap contents in place. No replayed slide-up,
-      // no focus jump, no keyboard popping back open.
+      // Keep the same scroll position on an in-place update.
       const scroller = panel.querySelector('.overlay-card');
       const scrollTop = scroller ? scroller.scrollTop : 0;
       panel.innerHTML = inner;
       const card = panel.querySelector('.overlay-card');
-      if (card) { card.classList.add('no-enter'); card.scrollTop = scrollTop; }
+      if (card) card.scrollTop = scrollTop;
       if (ov.type === 'capture') {
         updateCounter('capture-counter', ov.rawText.length);
         autoGrow(document.getElementById('capture-input'));
       }
       return;
     }
-    const switching = !!(panel && root.querySelector('.overlay-backdrop'));
     root.dataset.sheet = key;
-    if (switching) {
-      // One sheet replacing another (menu → delete, action → define): keep
-      // the backdrop as is and swap the card with a short crossfade instead
-      // of flashing the backdrop and sliding up from scratch.
+    if (panel) {
       panel.innerHTML = inner;
-      const card = panel.querySelector('.overlay-card');
-      if (card) card.classList.add('swap-enter');
     } else {
       root.innerHTML = `
         <div class="overlay-backdrop" data-action="close-overlay"></div>
@@ -8863,24 +8849,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (focusLimit) focusLimit.scrollIntoView({block:'center',behavior:'instant'});
     const target = focusLimit || firstInput || root.querySelector('.overlay-card button:not([data-action="close-overlay"]):not([disabled]):not(.no-autofocus)')
       || root.querySelector('.overlay-card .overlay-close');
-    if (target) focusWhenLanded(target, switching ? null : root.querySelector('.overlay-card'));
+    if (target) focusSheetControl(target);
   }
 
-  // A phone sheet takes focus once it has risen: a keyboard opening mid-slide
-  // jolts it. preventScroll keeps the page behind it still.
-  function focusWhenLanded(el, card) {
-    let done = false;
-    const go = () => {
-      if (done) return;
-      done = true;
-      if (document.contains(el)) el.focus({ preventScroll: true });
-    };
-    const rising = card && window.matchMedia && window.matchMedia('(max-width: 767px)').matches
-      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!rising) { setTimeout(go, 50); return; }
-    const landed = e => { if (e.target === card) { card.removeEventListener('animationend', landed); go(); } };
-    card.addEventListener('animationend', landed);
-    setTimeout(go, 450);
+  function focusSheetControl(el) {
+    requestAnimationFrame(() => {
+      if (el.isConnected && !sheetHost.contains(document.activeElement)) el.focus({ preventScroll:true });
+    });
   }
 
   const PERSON_ICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M3 13.5a5 5 0 0 1 10 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
@@ -8934,7 +8909,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       return;
     }
     const opener = view.overlayOpenerEl;
-    if (view.overlay) Motion.dismissSheet();
     if (view.overlay && view.overlay.type === 'why') { clearTimeout(whyTimer); whyToken++; StoryAudio.stopAll(); }
     view.overlay = null;
     renderOverlay();
@@ -8942,7 +8916,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     view.overlayOpenerEl = null;
     if (opener && document.contains(opener)) {
       setTimeout(() => {
-        if (document.contains(opener)) opener.focus();
+        if (!view.overlay && document.contains(opener)) opener.focus({preventScroll:true});
       }, 0);
     }
   }
@@ -8990,7 +8964,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   const Continuity = window.OLContinuity?.create({
-    view, esc, uid, glyph, kindMeta, getLoop, actBtn, actSheet, actField, actLoopBox, toast, renderMain,
+    view, esc, uid, glyph, kindMeta, getLoop, askOf, actBtn, actSheet, actField, actLoopBox, toast, renderMain,
     renderOverlay, clean:cleanContinuity, review:continuityReview, account:() => currentLocalUserId,
     validKinds:VALID_KINDS, conflicts:() => Sync.historyConflicts?.() || [],
     resolve:(id,token) => Sync.resolveHistoryConflict(id,token),
@@ -9011,7 +8985,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       Sync.updateLoop(loop.id,patch);
       if (reorder) syncPositionChanges({ok:true,changes:reorder});
       revealLoop(loop);
-      toast(patch.status === 'waiting' ? 'Parked until ' + formatWake(patch.wakeAt) + '.' :
+      toast(patch.status === 'released' ? 'Reply saved. Loop closed.' :
+        patch.status === 'waiting' ? 'Parked until ' + formatWake(patch.wakeAt) + '.' :
         patch.kind === 'do' ? 'Next step saved.' : 'Loop updated.');
     }
   });
@@ -9089,14 +9064,16 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       return;
     }
     if (action === 'set-tab') {
-      // The tab you’re already on: back to its top.
-      if (el.dataset.tab === view.activeTab) { window.scrollTo({top:0}); return; }
-      view.activeTab = el.dataset.tab;
-      if (view.activeTab === 'done') view.expanded = false;
+      const next = el.dataset.tab;
+      if (next === view.activeTab) { window.scrollTo({top:0}); return; }
+      const restoreTab = !!el.closest('#bottom-nav') && window.matchMedia('(max-width:899px)').matches;
+      if (restoreTab) tabOffsets.set(view.activeTab, Math.max(0, window.scrollY));
+      view.activeTab = next;
+      if (!restoreTab && next === 'done') view.expanded = false;
       save();
       renderHeader();
       renderBottomNav();
-      renderMain();
+      renderMain({restoreTab});
       return;
     }
 
@@ -9216,7 +9193,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (ov?.type === 'define-raw') {
         ov.kind = el.dataset.kind;
         // Let go skips the next-step question: releasing is the whole move.
-        goDefineStep(ov.kind === 'let_go' ? 3 : 2, 1);
+        goDefineStep(ov.kind === 'let_go' ? 3 : 2);
       }
       return;
     }
@@ -9240,7 +9217,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           if (el.dataset.skip) ov.promptAnswer = ov.promptAnswer || '';
           else if (d) ov.promptAnswer = d.value;
         }
-        goDefineStep(3, 1);
+        goDefineStep(3);
       }
       return;
     }
@@ -9248,12 +9225,12 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const ov = view.overlay;
       if (ov?.type === 'define-raw') {
         const prev = ov.step === 3 && ov.kind !== 'let_go' ? 2 : 1;
-        goDefineStep(prev, -1);
+        goDefineStep(prev);
       }
       return;
     }
     if (action === 'define-change-kind') {
-      if (view.overlay?.type === 'define-raw') goDefineStep(1, -1);
+      if (view.overlay?.type === 'define-raw') goDefineStep(1);
       return;
     }
     if (action === 'finish-define-raw') {
@@ -9381,6 +9358,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       readActInputs(ov);
       ov.step = el.dataset.step || 'main';
       ov.waitOnly = el.dataset.wait === '1';
+      if (ov.step === 'sent' && !ov.waitOnly && !ov.nudge) ov.sentText = ov.message?.trim();
       renderActStep();
       return;
     }
@@ -9421,8 +9399,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       readActInputs(ov);
       ov.decision = (ov.decision || '').trim();
       if (!ov.decision) {
-        toast('Write the decision in a line first.');
-        document.getElementById('act-decision')?.focus();
+        const field = document.getElementById('act-decision');
+        document.getElementById('decision-error')?.removeAttribute('hidden');
+        field?.setAttribute('aria-invalid','true');
+        field?.setAttribute('aria-describedby','decision-error');
+        field?.focus();
         return;
       }
       ov.step = 'next';
@@ -9461,16 +9442,20 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (!ov || ov.type !== 'primary-action') return;
       readActInputs(ov);
       const msg = truncateText((ov.message || '').trim(), MAX_SENT_TEXT_LEN);
-      if (!msg) { toast('Write the message first.'); return; }
+      const status = document.getElementById('share-status');
+      const field = document.getElementById('act-msg');
+      if (!msg) { status.textContent = 'Write the message first.'; field.focus(); return; }
       const result = await shareText(msg);
-      if (result === 'cancelled') return;
-      if (result === 'failed') { toast("Couldn’t open sharing here. Copy the text and send it yourself."); return; }
-      if (result === 'copied') toast('Copied. Paste it wherever you talk to them.');
-      if (view.overlay !== ov) return;
-      if (!ov.nudge) ov.sentText = msg;
-      ov.step = 'sent';
-      ov.waitOnly = false;
-      renderActStep();
+      if (view.overlay !== ov || !status.isConnected || field.value.trim() !== msg) return;
+      if (result === 'failed') {
+        field.focus();
+        field.select();
+        status.textContent = 'Copy the selected message and send it in your messaging app.';
+      } else {
+        status.textContent = result === 'copied' ? 'Copied. Paste and send it, then tap “I’ve asked”.'
+          : result === 'cancelled' ? 'Sharing cancelled. Your draft is still here.'
+          : 'If you sent the message, tap “I’ve asked” to set a check-in.';
+      }
       return;
     }
     if (action === 'ask-nudge') {
@@ -9890,6 +9875,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (!result.ok) return;
       await persistAndRender();
       syncPositionChanges(result);
+      if (action === 'make-now') {
+        const card = document.querySelector('.loop-card.is-focus');
+        card?.querySelector('.loop-title')?.focus({preventScroll:true});
+        if (card && card.getBoundingClientRect().top < 70) jumpToTop();
+      }
       announce(action === 'make-now' ? 'Moved to focus.' : action === 'move-loop-up' ? 'Moved up.' : 'Moved down.');
       return;
     }
@@ -10355,6 +10345,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       readActInputs(ov);
       if (e.target.tagName === 'TEXTAREA') autoGrow(e.target);
       if (e.target.id === 'act-decision') syncChoiceChips(ov);
+      if (e.target.id === 'act-msg') document.getElementById('share-status').textContent = '';
       updateActButtons(ov);
       return;
     }
@@ -11496,6 +11487,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     function setupRealtime(opts) {
       if (!currentUser) return;
       const owner = currentUser;
+      clearTimeout(realtimeReconnectTimer);
+      realtimeReconnectTimer = null;
       skipNextSubscribePull = !!(opts && opts.skipInitialPull);
       const seq = ++channelSeq;
       channelHealthy = false;
@@ -11578,9 +11571,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
             channelHealthy = false;
             channelConnecting = false;
             skipNextSubscribePull = false;
-            try { db.removeChannel(nextChannel); } catch(_) {}
-            if (channel === nextChannel) channel = null;
+            // Unsubscribe can synchronously report CLOSED again. Retire the
+            // subscription first so teardown cannot re-enter this branch.
+            channel = null;
             scheduleRealtimeReconnect();
+            try { await db.removeChannel(nextChannel); } catch (_) {}
           }
         });
     }
@@ -11935,6 +11930,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // ── INIT ──
   Motion.init();
+  installClayProps();
   BrandMascot.init();
 
   // Wait for the local auth session to identify the account before painting

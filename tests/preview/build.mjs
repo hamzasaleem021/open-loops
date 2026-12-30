@@ -5,10 +5,23 @@ import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8')
-const target = new URL('../../../Open-Loops-Smart-Sort-Preview.html', import.meta.url)
+const design = process.argv.includes('--clay')
+const target = new URL(design ? '../../../Open-Loops-Clay.html' : '../../../Open-Loops-Smart-Sort-Preview.html', import.meta.url)
+const embedded = (name,mime) => 'data:' + mime + ';base64,' + readFileSync(new URL('../../assets/'+name,import.meta.url)).toString('base64')
+const style = read('../../clay.css')
+  .replace('./assets/inter-latin.woff2',embedded('inter-latin.woff2','font/woff2'))
+const fixture = read('./sandbox.js')
+  .replace("id, 'inbox')",design ? "id, 'now')" : "id, 'inbox')")
+  .replace("cutoff:at(1)",design ? "cutoff:evening" : "cutoff:at(1)")
+  .replace("const base = {",design ? `const cutoff = new Date()
+  cutoff.setHours(18,0,0,0)
+  if (+cutoff <= Date.now()+3600000) cutoff.setDate(cutoff.getDate()+1)
+  const evening = cutoff.toISOString()
+  const base = {` : "const base = {")
 const banner = '<div class="demo-strip">Offline preview · Reload to reset</div>'
 const css = `
-  .demo-strip { padding:8px; width:100%; text-align:center; background:#f6e8bf; color:#352813; font-size:13px }
+  .demo-strip { text-align:center; padding:5px; background:#f6f4e9; color:#4c635b; font-size:11px; }
+  @media(min-width:900px){.demo-strip{position:absolute;top:8px;right:24px;border-radius:8px;padding-inline:9px}}
   .overlay-header .overlay-eyebrow::after { content:' · Demo'; color:var(--text-3) }
   [data-action="why-voice"], [data-action="sign-out"], [data-action="open-delete-account"] { display:none!important }
 `
@@ -16,14 +29,24 @@ const source = read('../../open-loops.html')
 const html = source
   .replace('<title>Open Loops</title>', '<title>Open Loops · Smart Sort preview</title>')
   .replace('<meta charset="UTF-8">', () => `<meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; connect-src 'none'; worker-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; base-uri 'none'; connect-src 'none'; worker-src 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
-<script>${read('./sandbox.js')}</script>`)
+<script>${fixture}</script>`)
   .replace(/<link\b[^>]+(?:manifest|open-loops-icon|fonts\.googleapis|fonts\.gstatic)[^>]*>/g,'')
   .replace(/<script\b[^>]+(?:open-loops-config\.js|cdn\.jsdelivr\.net\/npm\/@supabase)[^>]*><\/script>/g,'')
   .replace(/<script\b[^>]*src="(?:\.\/)?continuity\.js"[^>]*><\/script>/, () => '<script>' + read('../../continuity.js') + '</script>')
   .replace(/<link\b[^>]*href="(?:\.\/)?continuity\.css"[^>]*>/, () => '<style>' + read('../../continuity.css') + '</style>')
-  .replace('AI reads titles only.', 'Simulated offline.')
+  .replace('AI reads titles only.', 'Sorts by title. You can undo.')
+  .replace('Your loops sync across devices. Search runs here on this device. If you tap Smart Sort, the AI service receives only Inbox titles without a kind.', 'This preview uses sample data. Sorting runs locally and reloading resets all changes.')
+  .replace('<link rel="stylesheet" href="clay.css">', () => '<style>' + style + '</style>')
+  .replace('Open Loops · Smart Sort preview',design ? 'Open Loops · Interactive preview' : 'Open Loops · Smart Sort preview')
+  .replace("const seed = [",design ? `const seed = [
+    {...base,id:'venue',position:1.9,raw_text:'Choose a workshop venue',kind:'decide',prompt_answer:'Garden studio or the library'},
+    {...base,id:'dinner',position:1.8,raw_text:'Dinner with the team on Friday at 7pm',kind:'schedule',prompt_answer:''},
+    {...base,id:'flowers',position:1.7,raw_text:'Order flowers for Ammi',kind:'do',status:'waiting',wake_at:at(26),prompt_answer:'Ask for white lilies'},
+    {...base,id:'ticket',position:1.6,raw_text:'Book the train tickets',kind:'do',status:'released',completed_at:at(-4),details:{outcome:'done'}},` : 'const seed = [')
+
+  .replace('<link rel="icon" href="data:,">', () => '<link rel="icon" href="' + embedded('../open-loops-icon-192-v4.png','image/png') + '">')
   .replace('</head>', '<style>' + css + '</style></head>')
   .replace('<div class="app-body">', '$&' + banner)
   .replaceAll('href="https://', 'data-preview-disabled="https://')
