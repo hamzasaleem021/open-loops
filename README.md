@@ -18,7 +18,7 @@ Capture a thought, decide what it needs, and keep just a few commitments in focu
 
 In **Inbox**, tap [Smart Sort](docs/jev.md) once to assign kinds to loops that have none. Only those titles go to the AI service. Existing kinds stay as you set them, and every loop stays in Inbox. Use **Undo** to reverse the batch or **Shape it** to change an individual kind.
 
-**Open Loops 33.3** is available on the web and as signed Android update 5. On phones, the four lists share a navigation bar. Tap + to capture a loop. Tap the current list to return to the top. Open the app online, let it sync, then close and reopen it. Check Settings for version 33.3. The Android 33.1 installer includes a fix for missed update checks. If you are still on 32.3 or 33 and cannot update automatically, wait for sync and open the APK. Choose Update and keep your existing installation.
+**Open Loops 33.3** is available on the web. Signed Android update 6 (33.3.1) restores the missing loop kind icons. On phones, the four lists share a navigation bar. Tap + to capture a loop. Tap the current list to return to the top. Open the app online, let it sync, then close and reopen it. Check Settings for Android app version 33.3.1. The Android 33.1 installer includes a fix for missed update checks. If you are still on 32.3 or 33 and cannot update automatically, wait for sync and open the APK. Choose Update and keep your existing installation.
 
 On Android, request a sign-in link from the app and open the email on that phone. If the link stays in the browser, enable **Open supported links** for Open Loops in Android settings and request a fresh link. When switching from the PWA, let pending edits sync first. Turn off reminders in the old installation if you receive duplicates.
 
