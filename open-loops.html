@@ -2745,7 +2745,7 @@ ol.nudge-help.nudge-steps { padding-left: 34px; }
 /* ── Tell a friend, at a high point ── */
 .share-nudge { margin-top: 20px; display: grid; gap: 10px; justify-items: center; font-size: 14px; font-weight: 500; color: var(--text-2); }
 .share-nudge-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.settings-credit .settings-helper a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.settings-helper a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── Press feedback on the controls that didn’t have it ── */
 .icon-btn, .list-link, .seg-row button, .show-more, .inline-link { transition: transform .12s ease, background-color .15s ease, color .15s ease; }
@@ -3235,7 +3235,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: '33.8', date: '31 Dec 2026' };
+  const APP_VERSION = { number: '33.9', date: '31 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -7842,6 +7842,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
         <section class="settings-section">
           <p class="settings-helper" id="app-version">Version ${APP_VERSION.number} · ${esc(APP_VERSION.date)}</p>
+          <p class="settings-helper">To dictate in the web app, use your keyboard’s microphone if available. The <a href="./#download-android" target="_blank" rel="noopener">Android app</a> also has a microphone in text fields on supported phones.</p>
           ${swRegistration ? `<button class="btn btn-ghost" data-action="check-update">Check for update</button>` : ''}
         </section>
 

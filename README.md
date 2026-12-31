@@ -4,7 +4,7 @@
 
 Capture a thought, decide what it needs, and keep just a few commitments in focus. Sign in with the same email to sync your loops across devices.
 
-[Open the web app](https://openloops.auxila.cc/open-loops.html) · [Download Android 33.8](https://openloops.auxila.cc/downloads/Open-Loops-33.8.apk) · [Visit the website](https://openloops.auxila.cc/)
+[Open the web app](https://openloops.auxila.cc/open-loops.html) · [Download Android 33.9](https://openloops.auxila.cc/downloads/Open-Loops-33.9.apk) · [Visit the website](https://openloops.auxila.cc/)
 
 ![Open Loops](open-loops-icon-192-v4.png)
 
@@ -18,17 +18,19 @@ Capture a thought, decide what it needs, and keep just a few commitments in focu
 
 In **Inbox**, tap [Smart Sort](docs/jev.md) once to assign kinds to loops that have none. Only those titles go to the AI service. Existing kinds stay as you set them, and every loop stays in Inbox. Use **Undo** to reverse the batch or **Shape it** to change an individual kind.
 
-**Open Loops 33.8** improves Loop Dump splitting for spoken lists, corrections and mixed-language drafts. Existing Android installations receive signed update 11. Open the app online, let it sync, then close and reopen it. If Settings still shows an older version, install the APK and choose Update.
+**Open Loops 33.9** adds a microphone to text fields on supported Android phones. Install the APK and choose **Update** to enable it. Signed update 12 reaches all eight Android builds. Earlier installers need the new APK for microphone access, even if Settings already shows 33.9. The web app can use keyboard dictation.
+
+Tap the microphone to speak and the square to stop. **Cancel** restores the text you started with. Open Loops stores no audio files. The app prefers on-device recognition and asks before using a speech service that may process audio online. After dictation, Capture can send the draft text to AI for a kind suggestion. Loop Dump sends text only when you choose **Find my loops**.
 
 On Android, request a sign-in link from the app and open the email on that phone. If the link stays in the browser, enable **Open supported links** for Open Loops in Android settings and request a fresh link. When switching from the PWA, let pending edits sync first. Turn off reminders in the old installation if you receive duplicates.
 
 <details>
-<summary>Verify the Android 33.8 download</summary>
+<summary>Verify the Android 33.9 download</summary>
 
 APK SHA-256
 
 ```text
-9faa400c12234d73a77781873c20196743ef70166115ac6c39d30b0a6d0782e5
+5a88c9d8837496a2687673d40cc2e0f757fa18b6f085d4efe30093fa23d09ef6
 ```
 
 </details>
@@ -142,7 +144,7 @@ GitHub Pages serves the root of `main` at [openloops.auxila.cc](https://openloop
 | Compatible Android HTML, CSS or JavaScript | Publish a signed over-the-air (OTA) bundle and manifest. The app downloads it on launch and activates it on a later cold start when safe. |
 | Native code, plugins or permissions | Sign a new APK with the same identity and a higher Android version code. Users install it over the existing app. |
 
-**A GitHub push alone does not update installed APKs.** Android 32.3 uses package `cc.auxila.openloops`, version code `1` and [OTA channel website-v1](https://openloops.auxila.cc/ota/website-v1/latest.json). Sequence 1 is bundled with the original APK. Android 33.1 uses the same application ID and signer with version code 2 and [a separate manifest](https://openloops.auxila.cc/ota/website-v1/build-2/latest.json). Its built-in sequence is 3. Android 33.4 uses version code 3 and bundles sequence 7 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-3/latest.json). Android 33.5 uses version code 4 and bundles sequence 8 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-4/latest.json). Android 33.6 uses version code 5 and bundles sequence 9 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-5/latest.json). Android 33.7 uses version code 6 and bundles sequence 10 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-6/latest.json). Android 33.8 uses version code 7 and bundles sequence 11 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-7/latest.json). Keep all seven feeds current.
+**A GitHub push alone does not update installed APKs.** Android 32.3 uses package `cc.auxila.openloops`, version code `1` and [OTA channel website-v1](https://openloops.auxila.cc/ota/website-v1/latest.json). Sequence 1 is bundled with the original APK. Android 33.1 uses the same application ID and signer with version code 2 and [a separate manifest](https://openloops.auxila.cc/ota/website-v1/build-2/latest.json). Its built-in sequence is 3. Android 33.4 uses version code 3 and bundles sequence 7 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-3/latest.json). Android 33.5 uses version code 4 and bundles sequence 8 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-4/latest.json). Android 33.6 uses version code 5 and bundles sequence 9 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-5/latest.json). Android 33.7 uses version code 6 and bundles sequence 10 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-6/latest.json). Android 33.8 uses version code 7 and bundles sequence 11 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-7/latest.json). Android 33.9 uses version code 8 and bundles sequence 12 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-8/latest.json). Keep all eight feeds current.
 
 For an OTA release, publish the signed `latest.json` and its numbered ZIP together under `ota/website-v1/`. Use an increasing sequence and match the installed Android build, storage schema and messaging configuration. The app checks the signature and ZIP checksum before activation. A failed startup triggers rollback. To republish a known-good build, sign it with a higher sequence.
 
