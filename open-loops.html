@@ -3235,7 +3235,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: '33.5', date: '30 Dec 2026' };
+  const APP_VERSION = { number: '33.6', date: '31 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -3742,6 +3742,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   let mainTab = null;          // the tab renderMain last drew
   let deferredInstallPrompt = null; // set by 'beforeinstallprompt' event
   let currentLocalUserId = null;
+  // Never persist or sync the entire dump. Keep unfinished text only for this account in this tab.
+  let dumpDraft = '';
   // Set to true once Sync.init() resolves so we don’t flash the lock screen
   // during the async auth check on cold start.
   let authReady = false;
@@ -3808,7 +3810,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   function setLocalUser(user) {
-    if (currentLocalUserId !== user?.id) cancelCaptureSuggestion(view.overlay);
+    if (currentLocalUserId !== user?.id) {
+      cancelCaptureSuggestion(view.overlay);
+      if (view.overlay?.type === 'loop-dump') view.overlay.request?.abort();
+      dumpDraft = '';
+    }
     currentLocalUserId = user && user.id ? user.id : null;
   }
 
@@ -4779,6 +4785,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           <span>${TAB_LABEL[status]}</span><span class="list-count${key === 'done' ? ' archive-count' : ''}"></span>
         </button>`);
       buttons.push(`<button type="button" class="new-loop" data-action="open-capture" aria-haspopup="dialog" title="Capture a loop"><span class="nav-symbol" aria-hidden="true">${glyph('plus')}</span><span class="nav-label">Capture</span></button>`);
+      buttons.push(`<button type="button" class="dump-shortcut" data-action="start-loop-dump" aria-haspopup="dialog">${dumpMark()}Loop Dump</button>`);
       nav.innerHTML = buttons.join('');
       if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('.find-loops kbd').textContent = '⌘ K';
     }
@@ -6706,9 +6713,117 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     picker.querySelector('.capture-clear').hidden = !kind;
   }
 
+  function dumpMark() {
+    return '<svg class="dump-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 5h11M10 12h8M10 19h5"/><circle cx="4.5" cy="5" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="4.5" cy="19" r="1.6"/></svg>';
+  }
+
+  function captureHeader(dump) {
+    return `<div class="capture-top">
+      <div class="capture-modes" role="group" aria-label="Capture mode">
+        <button type="button" data-action="single-capture" aria-pressed="${!dump}">${glyph('plus')}Capture</button>
+        <button type="button" data-action="open-loop-dump" aria-pressed="${dump}">${dumpMark()}Loop Dump</button>
+      </div>
+      ${SHEET_CLOSE}
+    </div>
+    <div class="capture-lead"><h2 class="overlay-title" id="capture-title">What’s on your mind?</h2>${mascotSvg('curious',{mark:true,width:56})}</div>`;
+  }
+
+  const MAX_DUMP_LEN = 6000;
+  function renderLoopDump() {
+    return `<div class="overlay-card capture-card dump-card" role="dialog" aria-modal="true" aria-label="Loop Dump">
+      ${captureHeader(true)}
+      <textarea class="big-input dump-input" id="loop-dump-input" rows="8" aria-label="Everything on your mind" dir="auto"
+        aria-describedby="dump-note dump-count dump-status" placeholder="Pay the bill, ask Ali for the quote, decide whether to fix the car…"></textarea>
+      <div class="dump-info"><span id="dump-note">When you tap Find my loops, AI reads this text and adds separate loops to Inbox.</span>
+        <span id="dump-count"></span></div>
+      <div id="dump-status" role="status" aria-live="polite"></div>
+      <div class="overlay-actions">
+        <button class="btn btn-primary" type="button" data-action="submit-loop-dump" disabled>Find my loops</button>
+      </div>
+    </div>`;
+  }
+
+  function refreshLoopDump(message = '') {
+    const input = document.getElementById('loop-dump-input');
+    if (!input || view.overlay?.type !== 'loop-dump') return;
+    const busy = !!view.overlay.request;
+    const over = dumpDraft.length > MAX_DUMP_LEN;
+    input.readOnly = busy;
+    input.setAttribute('aria-invalid', String(over));
+    document.getElementById('dump-count').textContent = dumpDraft.length + ' / ' + MAX_DUMP_LEN;
+    document.getElementById('dump-status').textContent = over ? 'Split this into shorter dumps of up to 6,000 characters.' : message;
+    const submit = document.querySelector('[data-action="submit-loop-dump"]');
+    submit.disabled = busy || over || !dumpDraft.trim();
+    submit.textContent = busy ? 'Finding loops…' : 'Find my loops';
+    submit.setAttribute('aria-busy', String(busy));
+  }
+
+  // A fresh insert gets a server timestamp. Compare the actual content across that change.
+  function dumpSnapshot(loop) {
+    return loop && JSON.stringify([continuityReview(loop), loop.position, loop.completedAt, loop.continuity]);
+  }
+
+  async function submitLoopDump(ov) {
+    if (ov?.type !== 'loop-dump' || ov.request || requireLogin()) return;
+    const text = wellFormedText(dumpDraft);
+    const owner = currentLocalUserId;
+    if (!owner || !text.trim() || text.length > MAX_DUMP_LEN) return;
+    if (!navigator.onLine) return refreshLoopDump('Connect to the internet to find your loops.');
+    const request = ov.request = new AbortController();
+    const current = () => view.overlay === ov && currentLocalUserId === owner &&
+      ov.request === request && !request.signal.aborted && wellFormedText(dumpDraft) === text;
+    refreshLoopDump();
+    let loops;
+    try {
+      const result = await Sync.classifyKinds({loopDump:true, text}, request.signal);
+      if (!current()) return;
+      loops = result?.loops;
+      // Validate the entire batch before creating anything. Only source text and kinds cross this boundary.
+      if (!Array.isArray(loops) || loops.length > 32) throw new Error();
+      let cursor = 0;
+      for (const item of loops) {
+        if (typeof item?.rawText !== 'string' || !item.rawText.trim() || item.rawText.length > MAX_LOOP_TEXT_LEN ||
+            (item.kind !== null && !VALID_KINDS.has(item.kind))) throw new Error();
+        const start = text.indexOf(item.rawText, cursor);
+        if (start < 0) throw new Error();
+        cursor = start + item.rawText.length;
+      }
+    } catch (err) {
+      if (!current()) return;
+      ov.request = null;
+      return refreshLoopDump(err?.status === 422 ? 'Try a shorter section. Nothing was added.' :
+        err?.status === 429 ? 'Give it a minute, then try again.' :
+        err?.status === 401 ? 'Sign in again to find your loops.' :
+        'Couldn’t find your loops right now. Your draft is still here. Try again.');
+    }
+    ov.request = null;
+    if (!loops.length) return refreshLoopDump('No clear loops found. Try adding what you still need to do or decide.');
+
+    // createLoop inserts at the top, so save from the end to retain reading order.
+    const added = loops.reverse().map(({rawText, kind}) =>
+      createLoop({rawText, kind, promptAnswer:'', status:'inbox'}));
+    const batch = added.map(loop => ({id:loop.id, snapshot:dumpSnapshot(loop)}));
+    dumpDraft = '';
+    view.activeTab = 'inbox';
+    closeOverlay();
+    Sync.createDump(added);
+    persistAndRender();
+    jumpToTop();
+    toast(`${batch.length} loop${batch.length === 1 ? '' : 's'} added to Inbox.`, {
+      action:'Undo', duration:10000, tip:true, onAction() {
+        if (currentLocalUserId !== owner || !Sync.isLoggedIn()) return;
+        const untouched = batch.filter(ref => dumpSnapshot(getLoop(ref.id)) === ref.snapshot);
+        for (const ref of untouched) removeLoop(ref.id);
+        Sync.undoDump(untouched);
+        if (!dumpDraft) dumpDraft = text;
+        persistAndRender();
+        toast(untouched.length === batch.length ? 'Undone. Draft restored in Loop Dump.' : 'Kept loops you changed.', {tip:true});
+      }
+    });
+  }
+
   function renderCapture(ov) {
     if (!ov) return '';
-    const closeBtn = `<button class="overlay-close" data-action="close-overlay" title="Close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><line x1="4" y1="4" x2="12" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12" y1="4" x2="4" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`;
     const len = (ov.rawText || '').length;
     const kind = captureKind(ov);
     const chips = [...VALID_KINDS].map(k => `
@@ -6716,7 +6831,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const hasText = !!(ov.rawText || '').trim();
     return `
       <div class="overlay-card capture-card" role="dialog" aria-modal="true" aria-labelledby="capture-title">
-        <div class="capture-lead"><h2 class="overlay-title" id="capture-title">What’s on your mind?</h2>${mascotSvg('curious',{mark:true,width:56})}${closeBtn}</div>
+        ${captureHeader(false)}
         <div class="capture-body">
           <textarea class="big-input capture-input" id="capture-input" aria-label="Loop text" rows="2" placeholder="Write a thought…" maxlength="${MAX_LOOP_TEXT_LEN}" aria-describedby="capture-counter" enterkeyhint="enter">${esc(ov.rawText)}</textarea>
           <span class="char-counter" id="capture-counter">${len}/${MAX_LOOP_TEXT_LEN}</span>
@@ -8816,6 +8931,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
     let inner = '';
     if      (ov.type === 'capture')        inner = renderCapture(ov);
+    else if (ov.type === 'loop-dump') {
+      // A background sync must not reset the keyboard, caret or request feedback.
+      if (root.querySelector('#loop-dump-input')) return;
+      inner = renderLoopDump();
+    }
     else if (ov.type === 'continuity')     inner = Continuity.render(ov);
     else if (ov.type === 'define-raw')     inner = renderDefineRaw(getLoop(ov.loopId));
     else if (ov.type === 'menu')           inner = renderMenu(getLoop(ov.loopId));
@@ -8859,6 +8979,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         <div class="overlay-panel">${inner}</div>`;
     }
     fitSheets();
+    if (ov.type === 'loop-dump') {
+      document.getElementById('loop-dump-input').value = dumpDraft;
+      refreshLoopDump();
+    }
     autoGrow(document.getElementById('define-raw-input'));
 
     // Focus first input/button so keyboard users don’t have to hunt.
@@ -8927,6 +9051,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   function closeOverlay(force = false) {
     const active = view.overlay;
     cancelCaptureSuggestion(active);
+    if (active?.type === 'loop-dump') active.request?.abort();
     if (force !== true && active?.type === 'continuity' && active.original?.type === 'continuity') {
       Continuity.backToDraft(active);
       return;
@@ -9124,6 +9249,31 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
 
     // Capture
+    if (action === 'start-loop-dump' || action === 'open-loop-dump') {
+      if (view.overlay?.type === 'loop-dump' || requireLogin()) return;
+      rememberOverlayOpener(el);
+      const single = view.overlay?.type === 'capture' ? view.overlay : null;
+      cancelCaptureSuggestion(single);
+      if (!dumpDraft && single) dumpDraft = single.rawText;
+      view.overlay = {type:'loop-dump', single};
+      renderOverlay();
+      return;
+    }
+    if (action === 'submit-loop-dump') {
+      await submitLoopDump(view.overlay);
+      return;
+    }
+    if (action === 'single-capture') {
+      const ov = view.overlay;
+      if (ov?.type !== 'loop-dump') return;
+      ov.request?.abort();
+      // Keep the original single-loop draft separate. Never feed a dump to Smart Capture.
+      view.overlay = ov.single || {type:'capture', step:'capture', rawText:'', kind:null, promptAnswer:'', sourceId:null};
+      renderOverlay();
+      autoGrow(document.getElementById('capture-input'));
+      updateCounter('capture-counter', view.overlay.rawText.length);
+      return;
+    }
     if (action === 'open-capture') {
       if (requireLogin()) return;
       rememberOverlayOpener(el);
@@ -10370,6 +10520,13 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       updateActButtons(ov);
       return;
     }
+    if (ov?.type === 'loop-dump' && e.target.id === 'loop-dump-input') {
+      ov.request?.abort();
+      ov.request = null;
+      dumpDraft = e.target.value;
+      refreshLoopDump();
+      return;
+    }
     if (!ov || ov.type !== 'capture') return;
     if (e.target.id === 'capture-input') {
       ov.rawText = e.target.value;
@@ -10397,7 +10554,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
     const id = e.target && e.target.id;
-    if (id === 'capture-input') {
+    if (id === 'loop-dump-input') {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      document.querySelector('[data-action="submit-loop-dump"]')?.click();
+    } else if (id === 'capture-input') {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       document.querySelector('#overlay-root [data-action="save-raw-loop"]')?.click();
@@ -10712,8 +10873,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     // An older tab would discard unfamiliar fields on a queued history write.
     // Its existing operations still drain in order through the same account lock.
     const HISTORY_PREFIX = `${OFFLINE_QUEUE_KEY_BASE}_v33:`;
+    // Older tabs do not know how to verify a batch undo before deleting.
+    const DUMP_UNDO_PREFIX = `${OFFLINE_QUEUE_KEY_BASE}_dump_undo:`;
     function opKey(entry) {
-      const prefix = entry.v33 ? HISTORY_PREFIX : OP_PREFIX;
+      const prefix = entry.op === 'undo-dump' ? DUMP_UNDO_PREFIX : entry.v33 ? HISTORY_PREFIX : OP_PREFIX;
       return `${prefix}${entry.opId}:${entry.ownerUserId || currentUser.id}`;
     }
     function legacyOpId(entry, index, prefix = 'legacy') {
@@ -10775,7 +10938,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       const entries = new Map();
       try {
         for (const key of Object.keys(localStorage)) {
-          if (!(key.startsWith(OP_PREFIX) || key.startsWith(HISTORY_PREFIX)) || !key.endsWith(suffix) || memoryRemoved.has(key)) continue;
+          if (!(key.startsWith(OP_PREFIX) || key.startsWith(HISTORY_PREFIX) || key.startsWith(DUMP_UNDO_PREFIX)) ||
+              !key.endsWith(suffix) || memoryRemoved.has(key)) continue;
           try {
             const entry = JSON.parse(localStorage.getItem(key) || 'null');
             if (entry && entry.ownerUserId === currentUser.id && entry.opId) entries.set(key, entry);
@@ -10927,15 +11091,16 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
 
     // ── Single-row network ops ──
-    async function netCreate(loop) {
+    async function netCreate(loop, fromDump = false) {
       const owner = currentUser;
       markEcho(loop.id);
       let row = loopToRow(loop);
       if (missingNewColumns) row = withoutNewColumns(row);
-      let { error } = await db.from('loops').upsert(row, { onConflict: 'id' });
+      const options = { onConflict: 'id', ignoreDuplicates: fromDump };
+      let { error } = await db.from('loops').upsert(row, options);
       if (error && !missingNewColumns && isMissingNewColumn(error)) {
         noteMissingColumns();
-        ({ error } = await db.from('loops').upsert(withoutNewColumns(row), { onConflict: 'id' }));
+        ({ error } = await db.from('loops').upsert(withoutNewColumns(row), options));
       }
       if (error) throw error;
       if (owner === currentUser && hasContinuity(loop.continuity)) {
@@ -11081,6 +11246,37 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       if (error) throw error;
       if (!updated) throw gone('No matching loop was deleted for this signed-in user.');
     }
+    // Wait behind the original create, even if the user taps Undo during upload.
+    // Recheck the saved content, then guard the write against edits racing that read.
+    async function netUndoDump(id, snapshot) {
+      const owner = currentUser;
+      const read = () => db.from('loops').select('*').eq('id', id)
+        .eq('user_id', owner.id).is('deleted_at', null).maybeSingle();
+      let result = await read();
+      if (owner !== currentUser) return;
+      if (result.error) throw result.error;
+      if (!result.data) return;
+      const row = result.data;
+      if (row.updated_at && dumpSnapshot(rowToLoop(row)) === snapshot) {
+        markEcho(id);
+        const removed = await db.from('loops').update({deleted_at:nowIso()})
+          .eq('id', id).eq('user_id', owner.id).eq('updated_at', row.updated_at)
+          .is('deleted_at', null).select('id').maybeSingle();
+        if (owner !== currentUser) return;
+        if (removed.error) throw removed.error;
+        if (removed.data) return;
+        result = await read();
+        if (owner !== currentUser) return;
+        if (result.error) throw result.error;
+      }
+      if (result.data && !getLoop(id)) {
+        data.loops.unshift(rowToLoop(result.data));
+        save();
+        renderBottomNav();
+        renderMain();
+        toast('Kept a loop changed on another device.', {tip:true});
+      }
+    }
     async function netUndelete(id) {
       markEcho(id);
       const { data: updated, error } = await db.from('loops')
@@ -11190,7 +11386,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
           }
           entry.attempts = (entry.attempts || 0) + 1;
           try {
-            if      (entry.op === 'create')   await netCreate(entry.payload);
+            if      (entry.op === 'create')   await netCreate(entry.payload, entry.fromDump);
+            else if (entry.op === 'undo-dump') await netUndoDump(entry.id, entry.snapshot);
             else if (entry.op === 'update')   await netUpdate(entry.id, entry.payload);
             else if (entry.op === 'delete')   await netDelete(entry.id);
             else if (entry.op === 'undelete') await netUndelete(entry.id);
@@ -11271,7 +11468,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
               updatedAt: (local && local.updatedAt) || base.updatedAt || nowIso()
             }));
           }
-        } else if (entry.op === 'delete') {
+        } else if (entry.op === 'delete' || entry.op === 'undo-dump') {
           byId.delete(entry.id);
         } else if (entry.op === 'undelete') {
           const local = localById.get(entry.id);
@@ -11772,6 +11969,14 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
       // Mutations: enqueue + drain. If offline, the queue persists and drains
       // on the 'online'/'focus' event or on next init.
+      createDump(loops) {
+        for (const loop of loops) enqueue({op:'create', id:loop.id, payload:loop, fromDump:true});
+        processQueue();
+      },
+      undoDump(refs) {
+        for (const {id, snapshot} of refs) enqueue({op:'undo-dump', id, snapshot});
+        processQueue();
+      },
       createLoop(loop) {
         if (!loop || !loop.id) return;
         enqueue({ op: 'create', id: loop.id, payload: loop, ts: Date.now() });
@@ -11875,7 +12080,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       async classifyKinds(body, signal) {
         if (!currentUser || currentLocalUserId !== currentUser.id) throw new Error('Sign in first.');
         const owner = currentUser;
-        const result = await db.functions.invoke('intelligence', {body, signal, timeout:12000});
+        const result = await db.functions.invoke('intelligence', {body, signal, timeout:body.loopDump ? 22000 : 12000});
         if (result.error || owner !== currentUser || signal.aborted) {
           throw Object.assign(new Error('Smart Sort unavailable'), {status:result.error?.context?.status});
         }

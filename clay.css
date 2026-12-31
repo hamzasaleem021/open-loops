@@ -137,6 +137,10 @@
 .loop-card.highlighted,.loop-card.drag-over {box-shadow:0 0 0 3px #5aaf94}
 
 /* Keep controls still while a sheet is open, including during step changes. */
+@media (prefers-reduced-motion:reduce){
+  /* Even a 0.01ms transition delays keyboard layout changes by a frame. */
+  .overlay-root,.overlay-root * {transition-property:none!important}
+}
 .overlay-backdrop {background:#102c2961;backdrop-filter:blur(4px);animation:none}
 .overlay-panel .overlay-card {background:#fffbf3;animation:none;box-shadow:0 16px 56px #092d2621}
 .overlay-card .overlay-title,.overlay-card #search-title {font-size:27px;letter-spacing:-.04em;line-height:1.18;font-weight:660}
@@ -149,6 +153,63 @@
 .capture-lead {display:flex;align-items:center;gap:8px;margin-bottom:13px}
 .capture-lead .overlay-title {margin:0;flex:1}
 .capture-lead .mascot {width:50px;height:auto;flex:none}
+.dump-mark {width:18px;height:18px;flex:none}
+.dump-shortcut {display:none}
+@media(min-width:900px){
+  .loop-nav .new-loop {order:-2;margin-bottom:2px}
+  .dump-shortcut {
+    display:flex;align-items:center;justify-content:center;gap:10px;order:-1;
+    min-height:46px;margin-bottom:14px;border-radius:15px;color:var(--strong);
+    background:#e5eee6;font-size:15px;font-weight:600
+  }
+  .dump-shortcut:hover {background:#d8e9de}
+}
+.capture-top,.capture-modes,.capture-modes button {display:flex;align-items:center}
+.capture-top {justify-content:space-between;gap:6px;margin-bottom:12px}
+.capture-modes {padding:4px;gap:2px;background:#eeeae0;border-radius:16px}
+.capture-modes button {
+  gap:6px;min-height:40px;padding:0 14px;border-radius:12px;
+  color:var(--text-2);font-size:14px;font-weight:600;white-space:nowrap
+}
+.capture-modes button[aria-pressed=true] {background:#fffef9;color:var(--strong);box-shadow:0 1px 4px #243b3021}
+.capture-modes button[aria-pressed=false]:hover {color:var(--strong);background:#ffffff66}
+.capture-modes .glyph {width:17px;height:17px}
+.dump-card .dump-input {
+  display:block;flex:1 1 auto;min-height:58px;height:clamp(120px,40cqh,340px);
+  resize:none;overflow-y:auto;overscroll-behavior:contain
+}
+.dump-card .dump-input:read-only {color:var(--text-2)}
+.dump-info {display:flex;align-items:baseline;gap:12px;justify-content:space-between;margin-top:10px;color:var(--text-2);font-size:13px;line-height:1.45}
+#dump-count {white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
+#dump-status:not(:empty) {margin-top:8px;color:#943a1e;font-size:14px;line-height:1.35}
+.dump-card [aria-busy=true] {cursor:progress}
+@media(max-width:400px){
+  .capture-modes button {padding:0 9px;font-size:13px}
+  .capture-modes :is(.glyph,.dump-mark) {width:15px;height:15px}
+}
+@media(max-width:350px){
+  .capture-modes :is(.glyph,.dump-mark) {display:none}
+}
+@container sheets (max-height:480px){
+  .capture-card .capture-lead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .capture-top {margin-bottom:7px}
+  .dump-info {margin-top:6px;font-size:12px}
+  .dump-card .dump-input {padding:8px 10px}
+}
+@container sheets (max-height:330px){
+  .capture-top {margin-bottom:4px}
+  .capture-modes {padding:2px}
+  .capture-modes button {min-height:36px}
+  .dump-info #dump-note {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .dump-info {justify-content:flex-end;margin-top:2px}
+  .dump-card:has(#dump-status:not(:empty)) .dump-info {display:none}
+  #dump-status:not(:empty) {margin-top:4px;font-size:12px}
+}
+@container sheets (max-height:210px){
+  .dump-card .dump-input {min-height:36px;padding-block:4px}
+  .dump-card .dump-info {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .dump-card .overlay-actions {margin-top:4px}
+}
 .kind-tile .clay-object,.kind-option .clay-object {width:42px;height:42px;padding:0;background:none}
 .kind-option .kind-chip {padding:0;background:none}
 .kind-tile .clay-object {grid-row:1 / 3}

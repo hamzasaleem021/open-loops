@@ -4,7 +4,7 @@
 
 Capture a thought, decide what it needs, and keep just a few commitments in focus. Sign in with the same email to sync your loops across devices.
 
-[Open the web app](https://openloops.auxila.cc/open-loops.html) · [Download Android 33.5](https://openloops.auxila.cc/downloads/Open-Loops-33.5.apk) · [Visit the website](https://openloops.auxila.cc/)
+[Open the web app](https://openloops.auxila.cc/open-loops.html) · [Download Android 33.6](https://openloops.auxila.cc/downloads/Open-Loops-33.6.apk) · [Visit the website](https://openloops.auxila.cc/)
 
 ![Open Loops](open-loops-icon-192-v4.png)
 
@@ -18,17 +18,17 @@ Capture a thought, decide what it needs, and keep just a few commitments in focu
 
 In **Inbox**, tap [Smart Sort](docs/jev.md) once to assign kinds to loops that have none. Only those titles go to the AI service. Existing kinds stay as you set them, and every loop stays in Inbox. Use **Undo** to reverse the batch or **Shape it** to change an individual kind.
 
-**Open Loops 33.5** simplifies Settings and loop actions, gives updates more space in Active, and keeps Search and Settings clear of the status bar on phones. Existing Android installations receive signed update 8. Open the app online, let it sync, then close and reopen it. If Settings still shows an older version, install the APK and choose Update.
+**Open Loops 33.6** adds Loop Dump alongside Capture. Write several thoughts together and choose **Find my loops** to add each open thought to Inbox. Existing Android installations receive signed update 9. Open the app online, let it sync, then close and reopen it. If Settings still shows an older version, install the APK and choose Update.
 
 On Android, request a sign-in link from the app and open the email on that phone. If the link stays in the browser, enable **Open supported links** for Open Loops in Android settings and request a fresh link. When switching from the PWA, let pending edits sync first. Turn off reminders in the old installation if you receive duplicates.
 
 <details>
-<summary>Verify the Android 33.5 download</summary>
+<summary>Verify the Android 33.6 download</summary>
 
 APK SHA-256
 
 ```text
-7d96728dbf47b05de097ebabdab3d90a92c1226d17bec334ddc2b76744103283
+1b29df2d2937622102c946e6d9732415a80d31ffc1d0e9f230625de9d1cf0aed
 ```
 
 </details>
@@ -59,6 +59,7 @@ Open Loops is built around one personal workflow:
 ## Features
 
 - **Capture** saves a thought to Inbox. Find it in the desktop sidebar or the middle of the mobile navigation bar. Enter starts a new line. Select **Save to Inbox** or press Ctrl/Command + Enter to save, then **Add another** to keep writing.
+- **[Loop Dump](docs/jev.md#loop-dump)** sits next to Capture. On a phone, tap **+** and choose **Loop Dump**. Type or paste up to 6,000 characters, then choose **Find my loops** or press Ctrl/Command + Enter. Each distinct open thought becomes a separate Inbox entry in reading order. **Undo** removes unchanged entries and restores the draft in this tab. Processing requires a connection.
 - **[Kind suggestions](docs/jev.md)** appear in Capture. When you pause typing, Open Loops sends the draft text to AI, even if you later discard it. The ✦ kind saves with the thought. Tap the chip to change or clear it. Saving never waits for a reply.
 - **Shape it** - Three short steps: pick a kind, answer that kind's next-step question (or skip), then choose Up next, Park, or Close. Schedule asks **When is it?** with a day and a time (read from your note when it says one, or Not sure yet). Let go skips straight to Close.
 - **Focus slots** determine how many loops appear in Active. Select the meter to choose 3, 5 or 7. Use Show more and Show fewer to expand or collapse the list.
@@ -141,7 +142,7 @@ GitHub Pages serves the root of `main` at [openloops.auxila.cc](https://openloop
 | Compatible Android HTML, CSS or JavaScript | Publish a signed over-the-air (OTA) bundle and manifest. The app downloads it on launch and activates it on a later cold start when safe. |
 | Native code, plugins or permissions | Sign a new APK with the same identity and a higher Android version code. Users install it over the existing app. |
 
-**A GitHub push alone does not update installed APKs.** Android 32.3 uses package `cc.auxila.openloops`, version code `1` and [OTA channel website-v1](https://openloops.auxila.cc/ota/website-v1/latest.json). Sequence 1 is bundled with the original APK. Android 33.1 uses the same application ID and signer with version code 2 and [a separate manifest](https://openloops.auxila.cc/ota/website-v1/build-2/latest.json). Its built-in sequence is 3. Android 33.4 uses version code 3 and bundles sequence 7 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-3/latest.json). Android 33.5 uses version code 4 and bundles sequence 8 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-4/latest.json). Keep all four feeds current.
+**A GitHub push alone does not update installed APKs.** Android 32.3 uses package `cc.auxila.openloops`, version code `1` and [OTA channel website-v1](https://openloops.auxila.cc/ota/website-v1/latest.json). Sequence 1 is bundled with the original APK. Android 33.1 uses the same application ID and signer with version code 2 and [a separate manifest](https://openloops.auxila.cc/ota/website-v1/build-2/latest.json). Its built-in sequence is 3. Android 33.4 uses version code 3 and bundles sequence 7 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-3/latest.json). Android 33.5 uses version code 4 and bundles sequence 8 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-4/latest.json). Android 33.6 uses version code 5 and bundles sequence 9 with [its own manifest](https://openloops.auxila.cc/ota/website-v1/build-5/latest.json). Keep all five feeds current.
 
 For an OTA release, publish the signed `latest.json` and its numbered ZIP together under `ota/website-v1/`. Use an increasing sequence and match the installed Android build, storage schema and messaging configuration. The app checks the signature and ZIP checksum before activation. A failed startup triggers rollback. To republish a known-good build, sign it with a higher sequence.
 

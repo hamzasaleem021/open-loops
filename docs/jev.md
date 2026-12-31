@@ -6,6 +6,18 @@
 - Classification leaves every item in Inbox, even a Schedule or Let go. It does not set a reminder, change the order or close a loop. The app saves assignments with normal history and sync protection. Edits made while waiting take priority.
 - Both features require a connection and a signed-in account. Offline requests are never queued. Manual capture works offline.
 
+## Loop Dump
+
+Open **Loop Dump** in the desktop sidebar or use the switch at the top of Capture. Write freely, then choose **Find my loops**. The app adds separate raw loops to the top of Inbox in reading order, with kinds where clear. It leaves dates in the text and keeps Schedule and Let go in Inbox. Existing loops are untouched. Undo lasts ten seconds and restores the original text for the next visit to Loop Dump.
+
+The mode sends the entire draft only on submission. Switching back to Capture restores its own text. Words typed in ordinary Capture may already have been sent for a suggestion before the switch. Unsubmitted or failed dumps stay in memory in the current tab until reload, sign-out or account change. The app does not store a separate copy of the passage in the database. Closing the sheet cancels the pending result, though it cannot retract a request already sent.
+
+The authenticated `intelligence` function accepts `{loopDump:true, text}` and returns `{loops:[{rawText, kind}]}`. It uses punctuation, list markers and language cues to propose boundaries. Jev evaluates adjacent fragments against the full passage, then evaluates which thoughts remain open and their kinds. Both passes use the existing server key. A join needs 0.65 probability. A retained thought needs 0.85, and a kind below 0.85 stays blank. The app checks that titles are non-overlapping excerpts in source order. Repetitions, corrections and ambiguous run-on text can still be misread.
+
+One submission can contain up to 6,000 UTF-16 units, 64 candidate fragments and 32 results of up to 500 units each. A request reserves two of the shared 12 calls per account per minute per worker. An overly dense passage or long result returns HTTP 422. Invalid provider responses fail the whole request. No partial extraction is saved. Once accepted, individual rows use the ordinary sync queue. Undo compares content locally and remotely and conditions each soft delete on the observed server revision.
+
+Deploy `supabase/functions/intelligence` with `loop-dump.ts` before clients. No database migration or new secret is needed.
+
 ## Smart Capture
 
 Capture automatically sends the current nonempty draft text, including one-word and multiline drafts, to JEV after an 800 ms pause. This includes drafts later discarded. Each edit cancels pending work. Cancellation cannot retract text already sent.
@@ -19,7 +31,7 @@ JEV is the only automatic kind classifier. It evaluates the entire thought, incl
 - Deploy the updated `intelligence` function before enabling the new client. Smart Capture uses `{smartCapture:true, titles:[draft]}` with exactly one title. It never marks a draft as reviewed or retries it using the legacy endpoint. Older servers reject the request and capture continues manually.
 
 - The authenticated **intelligence** function accepts `{reviewed:true, titles:[...]}` with one to eight titles per request. Each title is limited to 500 characters. The response is `{kinds:[...]}` in the same order, with null for uncertain items. Each group uses one provider request. The client can also use the previous function during rollout by sending a single title and an empty candidate list if the first batch is rejected with HTTP 400.
-- Client updates should precede the batch function rollout. Older review clients cannot consume the new response. Keep **TYPESAFE_API_KEY** in Edge Function secrets. The function verifies the authenticated user, rejects anonymous users, does not access loop storage and limits each account to 12 requests per minute per worker. This is not an organization-wide spending cap.
+- Keep **TYPESAFE_API_KEY** in Edge Function secrets. The function verifies each signed-in account, rejects anonymous users, and has no access to loop storage. Each worker limits an account to 12 calls per minute. A Loop Dump reserves two calls. The budget applies separately on each worker.
 - The adapter pins **jev-1.16.0**. Each title has its own standalone and kind questions. Both the standalone score and the probability for the chosen kind must reach 0.85. The adapter validates the complete answer set before returning results and hides provider errors.
 - Check the organization's [retention setting](https://help.typesafe.ai/articles/5974925716-how-is-submitted-data-used-or-retained) before processing personal data.
 
@@ -54,9 +66,11 @@ node tests/preview/build.mjs
 node tests/preview/smoke.cjs
 node tests/preview/build.mjs --capture
 node tests/mobile-capture.cjs
+node tests/loop-dump-ui.cjs
+node tests/preview/build.mjs --dump
 ```
 
-The default preview opens in Inbox. The `--capture` preview starts with the capture modal open. Both simulate classification locally and reset on reload. The separate tests/jev-live.mjs command uses paid credits and is excluded from the regression suite.
+The default preview opens in Inbox. The `--capture` preview opens Capture. The `--dump` preview opens a sample passage in Loop Dump. These previews simulate classification locally and reset on reload. The separate tests/jev-live.mjs command uses paid credits and is excluded from the regression suite.
 
 In the mobile workspace, the preview targets leave dist, www and signed releases intact.
 

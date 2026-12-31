@@ -7,7 +7,8 @@ import assert from 'node:assert/strict'
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8')
 const design = process.argv.includes('--clay')
 const captureDemo = process.argv.includes('--capture')
-const target = new URL(captureDemo ? '../../../Open-Loops-Smart-Capture.html' :
+const dumpDemo = process.argv.includes('--dump')
+const target = new URL(dumpDemo ? '../../../Open-Loops-Loop-Dump.html' : captureDemo ? '../../../Open-Loops-Smart-Capture.html' :
   design ? '../../../Open-Loops-Clay.html' : '../../../Open-Loops-Smart-Sort-Preview.html', import.meta.url)
 const embedded = (name,mime) => 'data:' + mime + ';base64,' + readFileSync(new URL('../../assets/'+name,import.meta.url)).toString('base64')
 const style = read('../../clay.css')
@@ -20,7 +21,8 @@ const fixture = read('./sandbox.js')
   if (+cutoff <= Date.now()+3600000) cutoff.setDate(cutoff.getDate()+1)
   const evening = cutoff.toISOString()
   const base = {` : "const base = {")
-const banner = captureDemo ? '<div class="demo-strip">Smart Capture demo · Local simulation · Reload to reset</div>' :
+const banner = dumpDemo ? '<div class="demo-strip">Loop Dump demo · Simulated results · Reload to reset</div>' :
+  captureDemo ? '<div class="demo-strip">Smart Capture demo · Local simulation · Reload to reset</div>' :
   '<div class="demo-strip">Offline preview · Reload to reset</div>'
 const css = `
   .demo-strip { text-align:center; padding:5px; background:#f6f4e9; color:#4c635b; font-size:11px; }
@@ -42,7 +44,8 @@ const html = source
   .replace('AI reads titles only.', 'Sorts by title. You can undo.')
   .replace(/Your loops sync across devices\. Search runs here[^<]+/, 'This preview uses sample data. Sorting runs locally and reloading resets all changes.')
   .replace('<link rel="stylesheet" href="clay.css">', () => '<style>' + style + '</style>')
-  .replace('Open Loops · Smart Sort preview',captureDemo ? 'Open Loops · Smart Capture demo' : design ? 'Open Loops · Interactive preview' : 'Open Loops · Smart Sort preview')
+  .replace('Open Loops · Smart Sort preview',dumpDemo ? 'Open Loops · Loop Dump demo' : captureDemo ? 'Open Loops · Smart Capture demo' : design ? 'Open Loops · Interactive preview' : 'Open Loops · Smart Sort preview')
+  .replace(/(<span id="dump-note">).*?<\/span>/, '$1Offline demo with simulated results. No text leaves this page.</span>')
   .replace(/(<p id="capture-notice">).*?<\/p>/, '$1This preview simulates suggestions locally. No text leaves this page.</p>')
   .replace("const seed = [",design ? `const seed = [
     {...base,id:'venue',position:1.9,raw_text:'Choose a workshop venue',kind:'decide',prompt_answer:'Garden studio or the library'},
@@ -53,11 +56,15 @@ const html = source
   .replace('<link rel="icon" href="data:,">', () => '<link rel="icon" href="' + embedded('../open-loops-icon-192-v4.png','image/png') + '">')
   .replace('</head>', '<style>' + css + '</style></head>')
   .replace('<div class="app-body">', '$&' + banner)
-  .replace('</body>', captureDemo ? `<script>
+  .replace('</body>', captureDemo || dumpDemo ? `<script>
     window.addEventListener('load', () => {
       const open = () => {
         if (!document.querySelector('#app-main [data-action="ct-classify"]:enabled')) return requestAnimationFrame(open)
         document.querySelector('.new-loop').click()
+        ${dumpDemo ? `document.querySelector('[data-action="open-loop-dump"]').click()
+        const draft = document.getElementById('loop-dump-input')
+        draft.value = 'I need to get the car serviced, and ask Ali for the quote. Decide whether to repair my laptop or replace it. Team meeting Friday at 3. Pay the electricity bill. Let go of that argument.'
+        draft.dispatchEvent(new Event('input', {bubbles:true}))` : ''}
       }
       open()
     })

@@ -91,17 +91,33 @@
     return query
   }
   // Simulate the bulk endpoint locally. The fixture never makes a network call.
+  const sampleKind = text =>
+    /^(let go of|drop|abandon)\b/i.test(text) ? 'let_go' :
+    /\b(decide|choose|between)\b/i.test(text) ? 'decide' :
+    /^(ask|message|ping|email|text)\b/i.test(text) ? 'ask' :
+    /\b(schedule|meeting|appointment)\b/i.test(text) ? 'schedule' :
+    /^(buy|send|call|finish|write|pay|collect|add|get)\b/i.test(text) ? 'do' : null
   async function invoke(name,{body}) {
+    if (name === 'intelligence' && body.loopDump === true) {
+      // Offline interaction demo only. The real function evaluates the whole passage.
+      await new Promise(resolve => setTimeout(resolve, 500))
+      const loops = []
+      const seen = new Set()
+      for (const part of body.text.split(/[\n,;.!?]+|\s+and\s+(?=ask|pay|call|buy|decide)/i)) {
+        const rawText = part.trim().replace(/^(?:and |I need to )/i, '')
+        if (!rawText || seen.has(rawText.toLowerCase())) continue
+        if (rawText.length > 500 || loops.length === 32) return {error:{context:{status:422}}}
+        seen.add(rawText.toLowerCase())
+        const kind = sampleKind(rawText)
+        if (kind) loops.push({rawText,kind})
+      }
+      return success({loops})
+    }
     if (name !== 'intelligence' || !Array.isArray(body.titles) ||
         !(body.reviewed === true || (body.smartCapture === true && body.titles.length === 1)) ||
         !body.titles.length || body.titles.length > 8) return unavailable()
     await new Promise(resolve => setTimeout(resolve, 260))
-    const kinds = body.titles.map(text =>
-      /^(let go of|drop|abandon)\b/i.test(text) ? 'let_go' :
-      /\b(decide|choose|between)\b/i.test(text) ? 'decide' :
-      /^(ask|message|ping|email|text)\b/i.test(text) ? 'ask' :
-      /\b(schedule|meeting|appointment)\b/i.test(text) ? 'schedule' :
-      /^(buy|send|call|finish|write|pay|collect|add)\b/i.test(text) ? 'do' : null)
+    const kinds = body.titles.map(sampleKind)
     return success({kinds})
   }
   window.supabase = {createClient: () => ({
