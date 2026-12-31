@@ -94,24 +94,32 @@
   const sampleKind = text =>
     /^(let go of|drop|abandon)\b/i.test(text) ? 'let_go' :
     /\b(decide|choose|between)\b/i.test(text) ? 'decide' :
-    /^(ask|message|ping|email|text)\b/i.test(text) ? 'ask' :
-    /\b(schedule|meeting|appointment)\b/i.test(text) ? 'schedule' :
-    /^(buy|send|call|finish|write|pay|collect|add|get)\b/i.test(text) ? 'do' : null
+    /^(ask|message|ping|email|text)\b|\bse (quote|raseed)\b|سے رسید/iu.test(text) ? 'ask' :
+    /^(buy|send|call|finish|write|pay|collect|add|get|book|review|submit|return)\b|\bbharna hai\b|بھرنا ہے/iu.test(text) ? 'do' :
+    /\b(schedule|meeting|appointment|dentist)\b|میٹنگ/iu.test(text) ? 'schedule' : null
   async function invoke(name,{body}) {
     if (name === 'intelligence' && body.loopDump === true) {
       // Offline interaction demo only. The real function evaluates the whole passage.
       await new Promise(resolve => setTimeout(resolve, 500))
-      const loops = []
+      const loops = [], review = []
       const seen = new Set()
-      for (const part of body.text.split(/[\n,;.!?]+|\s+and\s+(?=ask|pay|call|buy|decide)/i)) {
-        const rawText = part.trim().replace(/^(?:and |I need to )/i, '')
-        if (!rawText || seen.has(rawText.toLowerCase())) continue
-        if (rawText.length > 500 || loops.length === 32) return {error:{context:{status:422}}}
-        seen.add(rawText.toLowerCase())
+      if (typeof dumpPieces !== 'function') return unavailable()
+      const parts = dumpPieces(body.text)
+      let start = 0
+      for (const [i, part] of parts.entries()) {
+        const after = body.text.indexOf(part, start) + part.length
+        const end = i === parts.length-1 ? body.text.length : body.text.indexOf(parts[i+1], after)
+        const rawText = dumpTitle(body.text.slice(start,end))
+        const key = rawText.toLowerCase().replace(/[.!?]+$/,'')
         const kind = sampleKind(rawText)
-        if (kind) loops.push({rawText,kind})
+        const reason = seen.has(key) ? 'duplicate' : /^(done|already|finished|cancelled)\b/i.test(rawText) ? 'closed' :
+          /^(i feel|i'm tired)\b/i.test(rawText) ? 'context' : 'open'
+        if (reason === 'open') loops.push({rawText,kind})
+        seen.add(key)
+        review.push({start,end,kind,reason})
+        start = end
       }
-      return success({loops})
+      return success({loops,review})
     }
     if (name !== 'intelligence' || !Array.isArray(body.titles) ||
         !(body.reviewed === true || (body.smartCapture === true && body.titles.length === 1)) ||

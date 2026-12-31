@@ -14,7 +14,7 @@ function classification(criteria, choice, p) {
     probabilities: Object.fromEntries(options.map(k => [k, k === choice ? p : (1 - p) / (options.length - 1)])) };
 }
 
-function fixture({ join = [], kinds = [], weak = [], mutate, user = { id: 'fixture-user', role: 'authenticated' } } = {}) {
+function fixture({ join = [], kinds = [], weak = [], scores = {}, mutate, user = { id: 'fixture-user', role: 'authenticated' } } = {}) {
   const requests = [];
   const handle = createHandler(config, async (url, init) => {
     if (url === config.url + '/auth/v1/user') return Response.json(user);
@@ -26,7 +26,9 @@ function fixture({ join = [], kinds = [], weak = [], mutate, user = { id: 'fixtu
       const [type, index] = name.split('_'), i = Number(index);
       if (type === 'join') answers[name] = noul(join.includes(i) ? 0.99 : 0.01);
       else if (type === 'kind') answers[name] = classification(q.criteria, kinds[i] ?? 'do', weak.includes(i) ? 0.84 : 0.99);
-      else answers[name] = noul(kinds[i] === null ? 0.84 : 0.99);
+      else if (type === 'open' || type === 'standalone') answers[name] = noul(scores[name] ?? (kinds[i] === null ? 0.84 : 0.99));
+      else if (type === 'closed' || type === 'duplicate') answers[name] = noul(scores[name] ?? 0.01);
+      else throw new Error('Unexpected question: ' + name);
     }
     const response = { model: 'jev-1.16.0', answers };
     mutate?.(response, requests.length);
@@ -36,6 +38,28 @@ function fixture({ join = [], kinds = [], weak = [], mutate, user = { id: 'fixtu
     method: 'POST', headers: { authorization, 'content-type': 'application/json' }, body: JSON.stringify(body),
   }));
   return { submit, requests };
+}
+
+// The spans must reproduce every input byte via JS slicing, even when the
+// provider recommends only a single loop or rejects the entire passage.
+function checkReview(text, { loops, review }, reasons) {
+  assert.deepEqual(review.map(row => row.reason), reasons, text);
+  let cursor = 0, count = 0;
+  const parts = review.map(({ start, end, kind, reason }) => {
+    assert.equal(start, cursor);
+    assert.ok(Number.isInteger(end) && end > start && end <= text.length);
+    const original = text.slice(start, end);
+    assert.ok(original.isWellFormed());
+    if (reason === 'open') {
+      assert.equal(kind, loops[count].kind);
+      assert.ok(original.includes(loops[count++].rawText));
+    }
+    cursor = end;
+    return original;
+  });
+  assert.equal(parts.join(''), text);
+  assert.equal(count, loops.length);
+  return parts;
 }
 
 test('two contextual passes on a paragraph produce only raw Inbox material in source order', async () => {
@@ -59,50 +83,108 @@ test('two contextual passes on a paragraph produce only raw Inbox material in so
     assert.equal(Object.values(state).slice(1).join(''), text);
   }
   assert.match(requests[0].questions.join_6.instructions, /part_5 and part_6/);
-  assert.match(requests[1].questions.keep_1.instructions, /thought_1/);
-  assert.match(requests[1].questions.kind_1.instructions, /thought_1/);
+  for (const key of ['open', 'closed', 'duplicate', 'kind']) {
+    assert.match(requests[1].questions[key + '_1'].instructions, /thought_1/);
+  }
   const expected = ['get my car serviced', "Ali hasn't sent the quotation yet.",
     "I'm still confused about whether I should upgrade my laptop or repair it.", "there's that meeting Friday at 3.",
     'pay the electricity bill too.', "I keep thinking about that argument but honestly I've decided to let it go."];
-  assert.deepEqual(await response.json(), { loops: expected.map((rawText, i) => ({ rawText, kind: kinds[i] })) });
+  const result = await response.json();
+  checkReview(text, result, expected.map(() => 'open'));
+  assert.deepEqual(result.loops, expected.map((rawText, i) => ({ rawText, kind: kinds[i] })));
 });
 
 test('join related context, honor corrections, exclude noise, deduplicate and keep uncertain kinds blank', async () => {
-  const { submit, requests } = fixture({ join: [1], kinds: ['do', null, null, null, 'ask', 'ask', 'decide'], weak: [6] });
+  const { submit, requests } = fixture({ join: [1], kinds: ['do', null, null, null, 'ask', 'ask', 'decide'], weak: [6],
+    scores: { closed_1: 0.98, closed_2: 0.99, open_3: 0.04 } });
   const text = "Sarah needs the report. I promised I'd send it tomorrow.\nCall Ahmed. Actually I already called him.\n" +
     "I'm tired.\nAsk Bilal for the file.\nASK BILAL FOR THE FILE!\nMove house?";
   const response = await submit(dump(text));
   assert.equal(requests[1].state.thought_0.trim(), "Sarah needs the report. I promised I'd send it tomorrow.");
-  assert.deepEqual(await response.json(), { loops: [
+  const result = await response.json();
+  checkReview(text, result, ['open', 'closed', 'closed', 'context', 'open', 'duplicate', 'open']);
+  assert.deepEqual(result.loops, [
     { rawText: "Sarah needs the report. I promised I'd send it tomorrow.", kind: 'do' },
     { rawText: 'Ask Bilal for the file.', kind: 'ask' },
     { rawText: 'Move house?', kind: null },
-  ] });
+  ]);
 });
 
 test('lists, mixed languages, unpunctuated transitions and numbers preserve the actual words', async () => {
   const { submit } = fixture({ kinds: ['do', 'ask', 'do', 'do', 'schedule', 'ask'] });
   const response = await submit(dump('1. Pay 1,200.50 and ask Sara for the quote aur kapray dhonay hain\n' +
     '2. دوا خریدنی ہے اور ملاقات کل 3:30 بجے ہے۔\n• علی سے رسید لینی ہے'));
-  assert.deepEqual(await response.json(), { loops: [
+  assert.deepEqual((await response.json()).loops, [
     { rawText: 'Pay 1,200.50', kind: 'do' },
     { rawText: 'ask Sara for the quote', kind: 'ask' },
     { rawText: 'kapray dhonay hain', kind: 'do' },
     { rawText: 'دوا خریدنی ہے', kind: 'do' },
     { rawText: 'ملاقات کل 3:30 بجے ہے۔', kind: 'schedule' },
     { rawText: 'علی سے رسید لینی ہے', kind: 'ask' },
-  ] });
+  ]);
 });
 
 test('run-on commands and a single shopping list can coexist in an unformatted draft', async () => {
-  const { submit, requests } = fixture({ join: [1, 2] });
+  const { submit, requests } = fixture({ join: [1, 2, 3, 4] });
   const response = await submit(dump('I need to buy milk, eggs and bread pay rent call Mum'));
-  assert.equal(Object.keys(requests[0].questions).length, 4);
-  assert.deepEqual(await response.json(), { loops: [
+  assert.ok(requests[0].questions.join_1 && requests[0].questions.join_2);
+  assert.deepEqual((await response.json()).loops, [
     { rawText: 'buy milk, eggs and bread', kind: 'do' },
     { rawText: 'pay rent', kind: 'do' },
     { rawText: 'call Mum', kind: 'do' },
-  ] });
+  ]);
+});
+
+test('a single confident recommendation leaves both other entries available for review', async () => {
+  const text = '  💡 Renew passport.\r\n• علی سے رسید لینی ہے\n  Pay rent   ';
+  const { submit, requests } = fixture({ kinds: ['do', 'ask', 'do'], weak: [2],
+    scores: { open_0: 0.84, open_1: 0.85, open_2: 0.3 } });
+  const result = await (await submit(dump(text))).json();
+  assert.equal(requests.length, 1);
+  const spans = checkReview(text, result, ['uncertain', 'open', 'uncertain']);
+  assert.deepEqual(spans.map(s => s.trim()), ['💡 Renew passport.', '• علی سے رسید لینی ہے', 'Pay rent']);
+  assert.deepEqual(result.review.map(row => row.kind), ['do', 'ask', null]);
+  assert.deepEqual(result.loops, [{ rawText: 'علی سے رسید لینی ہے', kind: 'ask' }]);
+});
+
+test('explicit lists and independent commands survive a provider joining every available pair', async () => {
+  for (const [text, expected] of [
+    ['Laundry.\nDentist Friday.\nGroceries.', ['Laundry.', 'Dentist Friday.', 'Groceries.']],
+    ['1. Pay rent 2. Ask Ali for the quote 3. Dentist Friday', ['Pay rent', 'Ask Ali for the quote', 'Dentist Friday']],
+    ['(1) Laundry (2) Dentist (3) Groceries', ['Laundry', 'Dentist', 'Groceries']],
+    ['[ ] Laundry\n[ ] Dentist\n[ ] Groceries', ['Laundry', 'Dentist', 'Groceries']],
+    ['message Ali review the budget submit taxes', ['message Ali', 'review the budget', 'submit taxes']],
+    ['Pay rent, call Mum and book the dentist', ['Pay rent', 'call Mum', 'book the dentist']],
+    ['follow up with Ali pack the bag clean the car', ['follow up with Ali', 'pack the bag', 'clean the car']],
+    ['bijli ka bill bharna hai ali se quote lena hai friday ko dentist hai',
+      ['bijli ka bill bharna hai', 'ali se quote lena hai', 'friday ko dentist hai']],
+    ['دوا لینی ہے علی سے رسید لینی ہے جمعہ کو میٹنگ ہے', ['دوا لینی ہے', 'علی سے رسید لینی ہے', 'جمعہ کو میٹنگ ہے']],
+    ['dawa leni hai aur Ali se poochna hai phir bill bharna hai',
+      ['dawa leni hai', 'Ali se poochna hai', 'bill bharna hai']],
+  ]) {
+    const { submit } = fixture({ join: [1, 2, 3] });
+    const result = await (await submit(dump(text))).json();
+    checkReview(text, result, ['open', 'open', 'open']);
+    assert.deepEqual(result.loops.map(loop => loop.rawText), expected);
+  }
+});
+
+test('nonadjacent corrections and paraphrased duplicates have distinct recoverable reasons', async () => {
+  const text = 'Book a cab\nPay the electricity bill\nActually skip the cab\nRemember to pay for electricity\nDentist Friday';
+  const { submit } = fixture({ scores: { closed_0: 0.98, closed_2: 0.99, duplicate_3: 0.93 } });
+  const result = await (await submit(dump(text))).json();
+  checkReview(text, result, ['closed', 'open', 'closed', 'duplicate', 'open']);
+  assert.deepEqual(result.loops.map(row => row.rawText), ['Pay the electricity bill', 'Dentist Friday']);
+});
+
+test('a dense shopping list under 500 characters stays intact alongside the next tasks', async () => {
+  const groceries = 'Buy ' + Array.from({ length: 72 }, (_, i) => 'n' + i).join(', ');
+  const text = groceries + ', pay rent, call Mum';
+  const { submit, requests } = fixture();
+  const result = await (await submit(dump(text))).json();
+  checkReview(text, result, ['open', 'open', 'open']);
+  assert.deepEqual(result.loops.map(row => row.rawText), [groceries, 'pay rent', 'call Mum']);
+  assert.equal(requests.length, 1);
 });
 
 test('no selection is an empty result, never a fallback loop or invented provider text', async () => {
@@ -110,9 +192,9 @@ test('no selection is an empty result, never a fallback loop or invented provide
     response.loops = [{ rawText: 'invented' }];
     response.answers.kind_0.rawText = 'invented';
   } });
-  assert.deepEqual(await (await submit(dump('...'))).json(), { loops: [] });
+  checkReview('...', await (await submit(dump('...'))).json(), ['context']);
   assert.equal(requests.length, 0);
-  assert.deepEqual(await (await submit(dump('Feeling tired.'))).json(), { loops: [] });
+  checkReview('Feeling tired.', await (await submit(dump('Feeling tired.'))).json(), ['uncertain']);
   assert.equal(requests.length, 1);
 });
 
@@ -152,12 +234,14 @@ test('malformed or failed pass discards the entire batch and suppresses provider
     [1, r => { r.answers.join_1 = noul(-1); }],
     [1, r => { r.model = 'unexpected'; }],
     [1, r => { r.answers.join_3 = noul(1); }],
-    [2, r => { delete r.answers.keep_1; }],
+    [2, r => { delete r.answers.open_1; }],
+    [2, r => { r.answers.closed_1 = noul(-1); }],
+    [2, r => { r.answers.duplicate_1 = noul('0.1'); }],
     [2, r => { r.answers.kind_1.choice = 'invented'; }],
     [2, () => { throw new Error('private'); }],
   ]) {
     const { submit, requests } = fixture({ kinds: ['do', null], mutate: (r, n) => { if (n === pass) corrupt(r); } });
-    const response = await submit(dump('Buy milk and call Mum'));
+    const response = await submit(dump('Buy milk and bread'));
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), { error: 'unavailable' });
     assert.equal(requests.length, pass);
@@ -168,7 +252,7 @@ test('both passes share the existing per-account limit with Capture', async () =
   const { submit, requests } = fixture();
   const capture = () => submit({ smartCapture: true, titles: ['Call Mum'] });
   assert.equal((await capture()).status, 200);
-  const entries = await Promise.all(Array.from({ length: 6 }, () => submit(dump('Pay rent and book dentist'))));
+  const entries = await Promise.all(Array.from({ length: 6 }, () => submit(dump('Buy milk and bread'))));
   assert.equal(entries.filter(r => r.status === 200).length, 5);
   assert.equal(entries.filter(r => r.status === 429).length, 1);
   assert.equal((await capture()).status, 200);

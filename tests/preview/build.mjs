@@ -13,7 +13,13 @@ const target = new URL(dumpDemo ? '../../../Open-Loops-Loop-Dump.html' : capture
 const embedded = (name,mime) => 'data:' + mime + ';base64,' + readFileSync(new URL('../../assets/'+name,import.meta.url)).toString('base64')
 const style = read('../../clay.css')
   .replace('./assets/inter-latin.woff2',embedded('inter-latin.woff2','font/woff2'))
+const source = read('../../open-loops.html')
+// Exercise the app's actual on-device splitting and title cleanup. Only
+// categorization is simulated in this standalone, network-disabled page.
+const splitHelpers = source.slice(source.indexOf('  function dumpPieces('), source.indexOf('  function dumpRows('))
+assert.match(splitHelpers, /function dumpTitle\(/)
 const fixture = read('./sandbox.js')
+  .replace('  // Simulate the bulk endpoint', () => splitHelpers + '  // Simulate the bulk endpoint')
   .replace("id, 'inbox')",design ? "id, 'now')" : "id, 'inbox')")
   .replace("cutoff:at(1)",design ? "cutoff:evening" : "cutoff:at(1)")
   .replace("const base = {",design ? `const cutoff = new Date()
@@ -30,7 +36,6 @@ const css = `
   .overlay-header .overlay-eyebrow::after { content:' · Demo'; color:var(--text-3) }
   [data-action="why-voice"], [data-action="sign-out"], [data-action="open-delete-account"] { display:none!important }
 `
-const source = read('../../open-loops.html')
 const html = source
   .replace('<title>Open Loops</title>', '<title>Open Loops · Smart Sort preview</title>')
   .replace('<meta charset="UTF-8">', () => `<meta charset="UTF-8">
@@ -63,7 +68,7 @@ const html = source
         document.querySelector('.new-loop').click()
         ${dumpDemo ? `document.querySelector('[data-action="open-loop-dump"]').click()
         const draft = document.getElementById('loop-dump-input')
-        draft.value = 'I need to get the car serviced, and ask Ali for the quote. Decide whether to repair my laptop or replace it. Team meeting Friday at 3. Pay the electricity bill. Let go of that argument.'
+        draft.value = 'Pay the electricity bill, ask Ali for the quote and book the dentist'
         draft.dispatchEvent(new Event('input', {bubbles:true}))` : ''}
       }
       open()

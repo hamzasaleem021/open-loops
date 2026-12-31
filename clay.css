@@ -183,6 +183,49 @@
 #dump-count {white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
 #dump-status:not(:empty) {margin-top:8px;color:#943a1e;font-size:14px;line-height:1.35}
 .dump-card [aria-busy=true] {cursor:progress}
+.dump-card [hidden] {display:none!important}
+.dump-card .btn-ghost {flex:none;white-space:nowrap}
+.dump-card .btn-primary {flex:1}
+.dump-link,.dump-list summary {min-height:var(--tap-size,44px);font-size:14px;font-weight:600;color:var(--strong);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#aac0b6;cursor:pointer}
+.dump-link:hover,.dump-list summary:hover {text-decoration-color:currentColor}
+.dump-edit-label {font-weight:600;font-size:16px;margin-bottom:10px}
+#dump-review {width:min(100%,560px)}
+#dump-review .capture-top {margin-bottom:6px}
+#dump-review .overlay-title {margin:0}
+.dump-summary {flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text-2);font-size:14px;margin-bottom:5px}
+.dump-list {min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding:6px;padding:2px 3px 3px;margin:0 -3px}
+.dump-list ol {padding:0;margin:0;list-style:none;display:grid;gap:9px}
+.dump-list summary {line-height:42px;width:fit-content}
+.dump-list p {font-size:14px;line-height:1.5;white-space:pre-wrap;margin:0 0 12px}
+.dump-list .dump-note {background:#f6eedb;border-radius:12px;padding:10px 13px}
+.dump-row {border:1px solid var(--border);border-radius:16px;padding:0 14px 7px;background:#fffef9;overflow-wrap:anywhere}
+.dump-row:has(input:checked) {border-color:#b1cbbf}
+.dump-row label {display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:13px 0 7px;min-height:var(--tap-size,44px)}
+.dump-row input {accent-color:var(--strong);height:22px;width:22px;margin:0;flex:none;cursor:pointer}
+.dump-title {font-size:16px;font-weight:560;line-height:1.42;white-space:pre-wrap;min-width:0}
+.dump-reason {display:block;margin:0 0 3px 34px;color:#80431b;font-size:13px;font-weight:550}
+.dump-row:has(input:checked:enabled) .dump-reason {display:none}
+.dump-row:has(:disabled) {background:transparent}
+.dump-row:has(:disabled) :is(label,input) {cursor:default;color:var(--text-2)}
+.dump-row:has(:disabled) .dump-reason {color:var(--strong)}
+.dump-tools {margin-left:34px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.dump-kind {font:inherit;font-size:14px;font-weight:560;border:0;border-radius:12px;background:var(--surface-3);color:var(--text);padding:0 6px;min-height:var(--tap-size,44px);cursor:pointer}
+.dump-kind.do {background:var(--do-dim)}
+.dump-kind.ask {background:var(--ask-dim)}
+.dump-kind.decide {background:var(--decide-dim)}
+.dump-kind.schedule {background:var(--schedule-dim)}
+.dump-kind.let_go {background:var(--let_go-dim)}
+.dump-row :is(select,input):focus-visible,.dump-list summary:focus-visible {outline:2px solid var(--strong);outline-offset:2px}
+@container sheets (max-height:330px){
+  .dump-edit-label {font-size:13px;margin-bottom:4px}
+  #dump-review .capture-top {margin:0}
+  #dump-review .dump-summary {margin:0}
+}
+@container sheets (max-height:240px){
+  .dump-card:has(#dump-edit-input) .dump-input {min-height:32px}
+  .dump-card:has(#dump-edit-input) .dump-edit-label {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .dump-card:has(#dump-edit-input) .overlay-actions {margin-top:4px}
+}
 @media(max-width:400px){
   .capture-modes button {padding:0 9px;font-size:13px}
   .capture-modes :is(.glyph,.dump-mark) {width:15px;height:15px}
