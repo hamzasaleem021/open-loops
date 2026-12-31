@@ -11,17 +11,19 @@ export function validDump(value: unknown): value is string {
 // drafts. Keep separators with the source so a join recovers the original text.
 const breaks = /[\r\n\u2028\u2029;؛،؟۔•▪◦—–]+|[.,!?…:]+(?=\s|$)|(?<=\p{L}),(?=\p{L})|[ \t]+/gu;
 const clause = /^(?:and|oh and|also|then|plus|but|aur|phir|lekin|اور|پھر|لیکن|اس کے علاوہ|i (?:need to|must|have to|should)|mujhe|مجھے)\s/iu;
-const imperative = /^(?:ask|buy|book|call|cancel|check|choose|clean|collect|decide|dm|drop off|email|finish|fix|follow up|message|order|pack|pay|pick up|prep|prepare|remind|renew|reply|return|review|schedule|send|submit|text|update|visit|write)\s/iu;
+const imperative = /^(?:ask|buy|book|call|cancel|check|choose|clean|collect|decide|dm|drop off|email|finish|fix|follow up|get|go to|message|order|pack|pay|pick up|prep|prepare|print|remind|renew|reply|return|review|schedule|send|submit|take|text|update|visit|walk|wash|water|write)\s/iu;
 const beforeVerb = /(?:\b(?:to|for|of|on|about|with|in|by|i|we|they|you|should|must|would|can|could|will|and|or|then|the|a|an|my|your|his|her|their|our|last|next)|['’](?:d|ll|s))$/iu;
 const listMarker = /^(?:[-*+•▪◦–—]|\p{N}+[.)]|\(\p{N}+\)|☐|☑|\[[ xX]\])(?:\s+|$)/u;
 const transition = /^(?:(?:oh\s+)?(?:and|also|then|plus|aur|phir|اور|پھر|اس کے علاوہ)(?:\s+|$))+/iu;
 const auxiliary = /(?:^|\s)(?:hai|hain|hy|ہیں|ہے)[.؟۔!?]?$/iu;
-const infinitive = /(?:^|\s)(?:(?:kar|ker|le|de|bhej|maang|bhar|kharid|khareed|ja|pooch|mang)n[ai]|(?:کر|لی|دی|بھیج|مانگ|بھر|خرید|جا|پوچھ)ن[ای])$/iu;
+const infinitive = /(?:^|\s)(?:(?:kar|ker|kr|la|dho|le|de|bhej|maang|bhar|kharid|khareed|ja|pooch|mang)n[ai]|(?:کر|لا|دھو|لی|دی|بھیج|مانگ|بھر|خرید|جا|پوچھ)ن[ای])$/iu;
+const needs = /^(?:i\s+)?need to\s/iu;
+const urduTime = /^(?:کل|آج|پرسوں|صبح|شام)\s/u;
 const complement = /^(?:hai|hain|hy|hoga|hogi|tha|thi|chahiye|ke|ki|to|agar|ya|kya|jab|ہے|ہیں|تھا|تھی|ہوگا|ہوگی|چاہیے|کہ|تو|اگر|یا|کیا|جب)(?:\s|$)/iu;
 const decision = /\b(?:choose|decide|between|whether|should i|compare)\b/iu;
 // "team review meeting", "project update by ...", "call and ask for ...".
 // Keep these ambiguous boundaries available for the grouping pass.
-const dependent = /^(?:ask\s+(?:for|about|if|when|why|how|whether)|(?:call|email|message|order|return|review|schedule|text|update)\s+(?:meeting|before|after|for|with|about|at|on|from|by|address|form|details|tomorrow|today|next))\b/iu;
+const dependent = /^(?:ask\s+(?:for|about|if|when|why|how|whether)|water\s+(?:filter|bill|bottle|for)|print\s+(?:settings|quality|preview)|(?:call|email|message|order|return|review|schedule|text|update)\s+(?:notes|meeting|before|after|for|with|about|at|on|from|by|address|form|details|tomorrow|today|next))\b/iu;
 
 function title(source: string) {
   return source.trim().replace(listMarker, '').replace(transition, '')
@@ -54,6 +56,15 @@ function fragments(text: string): Part[] {
         cut(end, true);
         continue;
       }
+      if (needs.test(next) && needs.test(previous) && !/\b(?:i|we|if|whether|why|you|they)$/iu.test(previous)) {
+        cut(end, true);
+        continue;
+      }
+      if (urduTime.test(next) && /[a-z]$/iu.test(previous) && imperative.test(title(previous))) {
+        // A language change alone can just be a name or a deadline.
+        cut(end);
+        continue;
+      }
       if (clause.test(next)) {
         if (/\b(?:whether|if|oh)$/iu.test(previous)) continue;
       } else if ((auxiliary.test(previous) || infinitive.test(previous)) && !complement.test(next)) {
@@ -64,6 +75,8 @@ function fragments(text: string): Part[] {
         // Dictation can omit both punctuation and conjunctions: "buy milk
         // pay rent call Mum". These cues never determine the resulting kind.
         if (!imperative.test(next)) continue;
+        if (/\b(?:bottled|drinking|mineral|sparkling|hot|cold)$/iu.test(previous) && /^water\s/iu.test(next)) continue;
+        if (/\b(?:repair|work|delivery|class|train|bus|meeting|payment)$/iu.test(previous) && /^schedule\s/iu.test(next)) continue;
         if (!/\S\s+\S/u.test(previous) || beforeVerb.test(previous)) continue;
       }
     }
@@ -83,10 +96,14 @@ function fragments(text: string): Part[] {
     if (last && !part.separate) {
       const previous = title(last.source);
       if (auxiliary.test(previous) && auxiliary.test(current)) part.separate = true;
+      if (infinitive.test(previous) && infinitive.test(current) && !decision.test(previous)) part.separate = true;
+      if (command && urduTime.test(current) && auxiliary.test(current)) part.separate = true;
       if (command && imperative.test(current) && !dependent.test(current) && !decision.test(previous)) part.separate = true;
-      // A long series of comma-separated nouns can exhaust the question
-      // budget before the model sees it. Coalesce only within a short list.
-      if (parts.length > 64 && !part.separate && /[,،]\s*$/u.test(last.source) &&
+      // Keep short items in an explicit purchase list together. For other
+      // lists, coalesce only when the question budget would be exceeded.
+      const purchase = /^(?:buy|pick up|purchase|groceries:)\s/iu.test(previous) &&
+        !/\s/u.test(current) && /[,،]\s*$/u.test(part.source);
+      if ((parts.length > 64 || purchase) && !part.separate && /[,،]\s*$/u.test(last.source) &&
           !imperative.test(current) && /^\S+(?:\s+\S+)?$/u.test(current) &&
           last.source.length + part.source.length <= 500) {
         last.source += part.source;
@@ -148,13 +165,16 @@ export async function extractLoops(text: string, key: string, fetcher: typeof fe
     };
     questions['closed_' + i] = {
       type: 'noul',
-      instructions: 'Does the full passage explicitly show that the plan in ' + label + ' was completed, cancelled or superseded by a correction? A cancellation still to perform or deliberate decision to let go does not count as completed.',
+      instructions: 'After reading the full passage, is the ENTIRE plan in ' + label + ' already completed, cancelled or replaced by a different thought? Answer no if a correction within this same thought leaves an action to do, such as changing a booking time. A cancellation still to perform or deliberate decision to let go is still open.',
     };
     if (i) questions['duplicate_' + i] = {
       type: 'noul',
       instructions: 'Is ' + label + ' only a repetition of the same commitment in an earlier thought? Different wording counts. Separate actions, corrections and different people or dates do not.',
     };
-    questions['kind_' + i] = kindQuestion(label);
+    const question = kindQuestion(label);
+    question.instructions = 'Classify only ' + label + ', even when nearby thoughts are in another language. Use other thoughts only for corrections or missing references. ' +
+      question.instructions;
+    questions['kind_' + i] = question;
   });
   const answers = await askJev({ state, questions }, key, fetcher);
   const seen = new Set<string>();

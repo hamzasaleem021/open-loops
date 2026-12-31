@@ -3235,7 +3235,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: '33.7', date: '31 Dec 2026' };
+  const APP_VERSION = { number: '33.8', date: '31 Dec 2026' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -6744,7 +6744,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const lines = text.split(byLine ? /[\r\n\u2028\u2029]+/u : /[\r\n\u2028\u2029•▪◦]+/u)
       .map(line => line.trim()).filter(Boolean);
     if (byLine) return lines;
-    const action = /^(?:ask|call|pay|buy|send|email|message|decide|book|check|review|submit|finish|pick up|return|update|schedule|renew|remind|follow up|pack|clean|write|visit|reply|i need to)\s/iu;
+    const action = /^(?:ask|call|pay|buy|send|email|message|decide|book|check|review|submit|finish|pick up|return|update|schedule|renew|remind|follow up|pack|clean|write|visit|reply|collect|order|print|wash|water|walk|(?:i )?need to)\s/iu;
+    const infinitive = /(?:^|\s)(?:(?:kar|ker|kr|la|dho|le|de|bhej|maang|bhar|kharid|khareed|ja|pooch|mang)n[ai]|(?:کر|لا|دھو|لی|دی|بھیج|مانگ|بھر|خرید|جا|پوچھ)ن[ای])$/iu;
     const pieces = [];
     for (const line of lines) {
       let start = 0;
@@ -6753,16 +6754,25 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
         const before = line.slice(start, match.index).trim();
         const after = line.slice(end).trimStart();
         if (!before || !after || !/[\p{L}\p{N}]/u.test(before)) continue;
-        const next = after.replace(/^(?:and|then|also|aur|phir|اور|پھر)\s+/iu, '');
-        const sentence = /[.!?…؟۔]$/u.test(before) && !/^(?:\p{N}+|Dr|Mr|Ms|Mrs)\.$/iu.test(before);
+        const next = after.replace(/^(?:(?:and|then|also|aur|phir|اور|پھر)\s+)+/iu, '');
+        const sentence = /[.!?…؟۔]$/u.test(before) && !/(?:^|\s)(?:Dr|Mr|Ms|Mrs)\.$/iu.test(before) &&
+          !/^\p{N}+\.$/u.test(before) && !/^actually make (?:it|that)\s/iu.test(next);
         const numbered = /^\(?\p{N}+[.)]\s/u.test(after) && /^\(?\p{N}+[.)]\s/u.test(before);
         const predicate = /(?:\bhai|\bhain|\bhy|ہے|ہیں)$/iu.test(before) && !/^(?:ke|ki|to|agar|ya|کہ|تو|یا|اگر)\s/iu.test(next);
         const spoken = /^(?:aur|phir|اور|پھر)\s/iu.test(after) && /\S\s+\S/u.test(before) &&
           /\s(?:hai|hain|hy|ہے|ہیں)(?:\s|[.!?،؟۔]|$)/iu.test(next.slice(0, 150));
-        const newAction = action.test(next) && /\S\s+\S/u.test(before) &&
-          !/\b(?:to|for|or|the|a|an|and|can|should|will|must|my|your|between)$/iu.test(before) &&
-          !/^(?:ask for|review meeting|update by|update before)\b/iu.test(next);
-        if (!sentence && !numbered && !predicate && !spoken && !newAction && !/[;؛]/u.test(match[0])) continue;
+        // "dawa lana kapray dhona" can omit auxiliaries. Require a second
+        // predicate, so a time or other trailing detail stays attached.
+        const paired = infinitive.test(before) && !/^(?:hai|hain|hy|ہے|ہیں|ya|یا|ke|کہ)(?:\s|[،؛؟۔,.!?]|$)/iu.test(next) &&
+          next.split(/\s+/u, 8).some((word,i) => i > 0 && infinitive.test(word));
+        const urduEvent = /[a-z]$/iu.test(before) && /^(?:کل|آج|پرسوں|صبح|شام)\s/u.test(next) &&
+          /\s(?:ہے|ہیں)(?:\s|[۔،]|$)/u.test(next.slice(0, 150));
+        const newAction = (action.test(next) || /^i (?:should|must|have to)\s/iu.test(next)) && /\S\s+\S/u.test(before) &&
+          !/^(?:(?:and|then|also|aur|phir|اور|پھر)(?:\s+|$))+$/iu.test(before) &&
+          !/\b(?:to|for|or|the|a|an|and|can|should|will|must|my|your|between|if|whether|why|i|we|ko|se|bottled|mineral|drinking|sparkling)$/iu.test(before) &&
+          !/^(?:ask (?:for|if|whether)|review meeting|update by|update before|schedule for|print settings|water filter)\b/iu.test(next) &&
+          !(/^i need to /iu.test(next) && /\b(?:things|what|that)$/iu.test(before));
+        if (!sentence && !numbered && !predicate && !spoken && !paired && !urduEvent && !newAction && !/[;؛]/u.test(match[0])) continue;
         pieces.push(before);
         start = end;
       }

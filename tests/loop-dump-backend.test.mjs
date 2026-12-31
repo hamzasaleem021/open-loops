@@ -156,6 +156,14 @@ test('explicit lists and independent commands survive a provider joining every a
     ['message Ali review the budget submit taxes', ['message Ali', 'review the budget', 'submit taxes']],
     ['Pay rent, call Mum and book the dentist', ['Pay rent', 'call Mum', 'book the dentist']],
     ['follow up with Ali pack the bag clean the car', ['follow up with Ali', 'pack the bag', 'clean the car']],
+    ['I need to get the car serviced, ask Ali for the quote and pay the electricity bill.',
+      ['get the car serviced', 'ask Ali for the quote', 'pay the electricity bill.']],
+    ['Need to get the car fixed need to follow up with Noor for the quote need to pick up the parcel',
+      ['get the car fixed', 'follow up with Noor for the quote', 'pick up the parcel']],
+    ['dawa lana kapray dhona asim se jawab lena', ['dawa lana', 'kapray dhona', 'asim se jawab lena']],
+    ['دودھ لانا کپڑے دھونا احمد کو فون کرنا', ['دودھ لانا', 'کپڑے دھونا', 'احمد کو فون کرنا']],
+    ['rent pay karna hai email the slides to Noor کل میٹنگ ہے',
+      ['rent pay karna hai', 'email the slides to Noor', 'کل میٹنگ ہے']],
     ['bijli ka bill bharna hai ali se quote lena hai friday ko dentist hai',
       ['bijli ka bill bharna hai', 'ali se quote lena hai', 'friday ko dentist hai']],
     ['دوا لینی ہے علی سے رسید لینی ہے جمعہ کو میٹنگ ہے', ['دوا لینی ہے', 'علی سے رسید لینی ہے', 'جمعہ کو میٹنگ ہے']],
@@ -167,6 +175,13 @@ test('explicit lists and independent commands survive a provider joining every a
     checkReview(text, result, ['open', 'open', 'open']);
     assert.deepEqual(result.loops.map(loop => loop.rawText), expected);
   }
+});
+
+test('water and schedule used as nouns do not start new commands', async () => {
+  const { submit } = fixture();
+  const text = 'Buy bottled water for the meeting\nFollow up with Alan about the repair schedule for the boiler';
+  const result = await (await submit(dump(text))).json();
+  assert.deepEqual(result.loops.map(row => row.rawText), text.split('\n'));
 });
 
 test('nonadjacent corrections and paraphrased duplicates have distinct recoverable reasons', async () => {

@@ -281,6 +281,26 @@ async function exercise(browser, width, height, keyboardHeight) {
   assert.deepEqual(await rowTitles.allTextContents(),[lines.slice(0,2).join(' '),lines[2]])
   await back.click()
 
+  // Offline, keep dictation editable and avoid splitting names, times and prices.
+  await page.context().setOffline(true)
+  for (const sample of [
+    ['Need to get the car fixed need to follow up with Noor for the quote need to pick up the parcel',
+      ['get the car fixed','follow up with Noor for the quote','pick up the parcel']],
+    ['دودھ لانا کپڑے دھونا احمد کو فون کرنا',['دودھ لانا','کپڑے دھونا','احمد کو فون کرنا']],
+    ['dawa lana kapray dhona asim se jawab lena',['dawa lana','kapray dhona','asim se jawab lena']],
+    ['I have to call Dr. Khan at 2:30 and pay 1,200.50 for repairs then return the books',
+      ['I have to call Dr. Khan at 2:30','pay 1,200.50 for repairs','return the books']]
+  ]) {
+    await field.fill(sample[0])
+    await submit.click()
+    await review.waitFor()
+    assert.deepEqual(await rowTitles.allTextContents(),sample[1])
+    await back.click()
+    assert.equal(await field.inputValue(),sample[0])
+  }
+  await page.context().setOffline(false)
+  assert.deepEqual(await sent(page),expectedRequests)
+
   // An older server may combine multiple commands into one confident result.
   const spoken = 'bijli ka bill bharna hai ali se quote lena hai friday ko dentist hai'
   await field.fill(spoken)

@@ -24,6 +24,14 @@ Run `node tests/loop-dump-audit.mjs` to check which boundaries can reach review 
 
 Deploy `supabase/functions/intelligence` with `loop-dump.ts` before clients. No database migration or new secret is needed.
 
+### Loop Dump evaluation for 33.8
+
+We ran the extractor with live Jev responses on synthetic English, Roman Urdu, Urdu and mixed-language drafts. The previous and revised extractors saw the same 78 drafts. Of the 62 containing three independent tasks, 33.7 separated and selected all three in 51 cases. The revised version did so in 62. This set includes examples used during development, so the results describe regression coverage.
+
+We added 24 single-task examples to check for extra splits. Across the 102 drafts, all review spans reproduced the input in order. The revised extractor matched 139 of 141 expected internal boundaries with no extra boundaries, for an F1 of 99.3%. The two differences kept a changed cab booking time and a retracted phone call together with their original sentences. We compared boundaries after ignoring punctuation, whitespace and case.
+
+The extractor selected 233 items. Of these, 232 matched expected open spans exactly. Seven of those 232 had no suggested kind. Both the web and Android preview clients saved all 233 selected items in order when we replayed the recorded responses with simulated authentication and storage. This test excludes real accounts and physical devices.
+
 ## Smart Capture
 
 Capture automatically sends the current nonempty draft text, including one-word and multiline drafts, to JEV after an 800 ms pause. This includes drafts later discarded. Each edit cancels pending work. Cancellation cannot retract text already sent.
