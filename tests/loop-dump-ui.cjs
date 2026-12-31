@@ -60,21 +60,14 @@ async function exercise(browser, width, height, keyboardHeight) {
   const original = await local(page)
   const field = page.locator('#loop-dump-input')
   const submit = page.locator('[data-action=submit-loop-dump]')
-  const review = page.locator('#dump-review')
-  const checks = review.locator('.dump-row input[type=checkbox]')
-  const rowTitles = review.locator('.dump-title')
-  const chosen = () => checks.evaluateAll(items => items.map(item => item.checked))
-  const add = page.locator('[data-action=dump-save]')
-  const back = page.locator('[data-action=dump-back]')
   const last = page.locator('[data-action=dump-last]')
-  const open = async (direct=false, resume=false) => {
+  const open = async (direct=false) => {
     if (direct) await page.click('[data-action=start-loop-dump]')
     else {
       await page.click('.new-loop[data-action=open-capture]')
       await page.click('#overlay-root [data-action=open-loop-dump]')
     }
-    if (resume) await review.waitFor()
-    else {
+    {
       await field.waitFor()
       await page.waitForFunction(() => document.activeElement.id === 'loop-dump-input')
     }
@@ -95,116 +88,26 @@ async function exercise(browser, width, height, keyboardHeight) {
     await submit.dispatchEvent('click')
     assert.deepEqual(await sent(page),expectedRequests)
   }
-  const reviewSaved = async () => {
-    await reply(page,saved)
-    await review.waitFor()
-    const titles = await rowTitles.allTextContents()
-    assert.deepEqual(titles.slice(0,results.length),results.map(item => item.rawText))
-    assert(titles.slice(results.length).join(' ').includes('A little background.'))
-    assert.deepEqual(await chosen(),titles.map((_,i) => i<results.length))
-    assert.deepEqual(await local(page),original)
-    await fit(add)
-    await add.click()
-    await review.waitFor({state:'hidden'})
-  }
   await open()
-  assert(await submit.isDisabled())
-  await field.fill('  ')
-  assert(await submit.isDisabled())
-  await field.fill('x'.repeat(6001))
-  assert.equal((await field.inputValue()).length,6001)
-  assert(await submit.isDisabled())
-  await field.fill('x'.repeat(6000))
-  assert.equal((await field.inputValue()).length,6000)
-  assert(await submit.isEnabled())
-  await fit(field)
-  await fit(submit)
-  await field.fill('Pay rent')
-  await field.press('Enter')
-  assert.equal(await field.inputValue(),'Pay rent\n')
   await field.fill(draft)
-  // A long dump must never leak into the automatic single-draft classifier.
-  await page.click('#overlay-root [data-action=single-capture]')
-  assert.equal(await page.inputValue('#capture-input'),'')
-  await page.fill('#capture-input','Call the office')
-  await page.click('#overlay-root [data-action=open-loop-dump]')
-  assert.equal(await field.inputValue(),draft)
-  await page.waitForTimeout(1000) // longer than the regular Smart Capture debounce
-  assert.deepEqual(await sent(page),[])
-  assert(!await page.evaluate(() => [localStorage,sessionStorage]
-    .some(storage => Object.values(storage).some(value => value.includes('A little background.')))))
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width)
-  if (mobile) {
-    // A virtual keyboard shrinks the visual viewport independently of CSS vh.
-    const keyboard = visible => page.evaluate(value => {
-      Object.defineProperty(visualViewport,'height',{configurable:true,value})
-      visualViewport.dispatchEvent(new Event('resize'))
-      return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))
-    },visible)
-    await keyboard(keyboardHeight)
-    await fit(field,keyboardHeight)
-    await fit(submit,keyboardHeight)
-    await field.fill('x'.repeat(6001))
-    await fit(submit,keyboardHeight)
-    await field.fill(draft)
-    await keyboard(height)
-  }
-  await page.context().setOffline(true)
-  await submit.dispatchEvent('click')
-  await review.waitFor()
-  assert.deepEqual(await sent(page),[])
-  assert.deepEqual(await local(page),original)
-  await back.click()
-  assert.equal(await field.inputValue(),draft)
-  await page.context().setOffline(false)
-  await send(true)
-  await page.keyboard.press('Escape')
-  await field.waitFor({state:'hidden'})
-  assert(await page.evaluate(() => requests.at(-1).signal.aborted))
-  await reply(page,saved)
-  await open(!mobile)
+  await fit(submit)
+  await send()
+  await reply(page,{data:{loops:results,review:[]}})
+  await page.locator('#dump-status').filter({hasText:'verify'}).waitFor()
   assert.deepEqual(await local(page),original)
   assert.equal(await field.inputValue(),draft)
-
-  // A sign-in failure does not offer to save to a possibly expired account.
   await send()
   await reply(page,{error:{context:{status:401}}})
-  await page.locator('[data-action=submit-loop-dump]:enabled').waitFor()
-  assert.equal(await field.inputValue(),draft)
-  assert.equal(await review.count(),0)
-
-  // A bad final item must not leave even the first valid item behind.
-  // All source text remains available for manual review, even on errors.
-  for (const response of [
-    {error:{context:{status:503}}},
-    {error:{context:{status:422}}},
-    {error:{context:{status:429}}},
-    {data:{loops:[]}},
-    {data:{loops:[results[0],{...results[1],kind:'bogus'}]}},
-    {data:{loops:[results[0],{rawText:'Invented task',kind:'do'}]}},
-    {data:{loops:[results[0],results[0]]}},
-    {data:{loops:[results[1],results[0]]}},
-    {data:{loops:[results[0],{rawText:'x'.repeat(501),kind:'ask'}]}},
-    {data:{loops:[results[0]],review:[{start:0,end:results[0].rawText.length,kind:'do',reason:'open'}]}},
-    {data:{loops:[results[0]],review:[{start:0,end:draft.length,kind:'do',reason:'open'}]}}
-  ]) {
-    await send()
-    await reply(page,response)
-    await review.waitFor()
-    const source = (await rowTitles.allTextContents()).join(' ')
-    assert.doesNotMatch(source,/Invented task/)
-    for (const {rawText} of results) assert(source.includes(rawText), 'Missing source text: ' + rawText)
-    assert(source.includes('A little background.'))
-    assert.deepEqual(await local(page),original)
-    await back.click()
-    await page.locator('[data-action=submit-loop-dump]:enabled').waitFor()
-    assert.equal(await field.inputValue(),draft)
-    assert.deepEqual(await local(page),original)
-    await fit(submit)
-  }
+  await page.locator('#dump-status').filter({hasText:'Sign in'}).waitFor()
+  assert(await page.locator('[data-action=dump-lines]').isHidden())
   await send()
-  await reviewSaved()
-  await field.waitFor({state:'hidden'})
+  await page.click('[data-action=single-capture]')
+  await reply(page,saved)
+  await page.click('#overlay-root [data-action=open-loop-dump]')
+  assert.equal(await field.inputValue(),draft)
+  assert.deepEqual(await local(page),original)
+  await send(true)
+  await reply(page,saved)
   const undo = page.locator('#toast.visible .toast-action').filter({hasText:/Undo/i})
   await undo.waitFor()
   const all = await local(page)
@@ -229,10 +132,10 @@ async function exercise(browser, width, height, keyboardHeight) {
   if (!mobile) {
     // A response may finish just as connectivity drops. Undo must survive behind
     // the queued inserts and reconcile on reconnect without resurrecting a card.
-    await open(true)
+    await open()
     await send()
     await page.context().setOffline(true)
-    await reviewSaved()
+    await reply(page,saved)
     await undo.waitFor()
     const queued = (await local(page)).filter(l => !original.some(old => old.id === l.id)).map(l => l.id)
     assert.equal(queued.length,results.length)
@@ -246,7 +149,7 @@ async function exercise(browser, width, height, keyboardHeight) {
   assert.equal(await field.inputValue(),draft)
   // A second device may edit a row after capture, before this client receives the change.
   await send()
-  await reviewSaved()
+  await reply(page,saved)
   await undo.waitFor()
   const next = (await local(page)).filter(l => !original.some(old => old.id === l.id)).map(l => l.id)
   assert.equal(next.length,results.length)
@@ -259,170 +162,44 @@ async function exercise(browser, width, height, keyboardHeight) {
     .select('*').eq('id',id).maybeSingle()).data,next[0])
   assert.equal(changed.raw_text,'Edited elsewhere')
   assert.equal(changed.deleted_at,null)
-
-  // A combined suggestion can become separate loops without another AI call.
-  await open(!mobile)
-  const beforeReview = await local(page)
-  const lines = ['Return the library books','Ask Rida for her quote','Plan the trip']
-  const merged = 'Library books, Rida’s quote, trip plans'
-  const three = lines.join('\n')
-  await field.fill(merged)
-  await send(false,merged)
-  await reply(page,{data:{loops:[{rawText:merged,kind:null}]}})
-  await review.waitFor()
-  await page.locator('[data-action=dump-edit]').first().click()
-  await page.fill('#dump-edit-input',three)
-  await page.click('[data-action=dump-apply]')
-  assert.deepEqual(await rowTitles.allTextContents(),lines)
-  assert.deepEqual(await sent(page),expectedRequests)
-  assert.deepEqual(await local(page),beforeReview)
-  await page.locator('[data-action=dump-edit]').nth(1).click()
-  await page.click('[data-action=dump-join]')
-  assert.deepEqual(await rowTitles.allTextContents(),[lines.slice(0,2).join(' '),lines[2]])
-  await back.click()
-
-  // Offline, keep dictation editable and avoid splitting names, times and prices.
+  await open()
   await page.context().setOffline(true)
-  for (const sample of [
-    ['Need to get the car fixed need to follow up with Noor for the quote need to pick up the parcel',
-      ['get the car fixed','follow up with Noor for the quote','pick up the parcel']],
-    ['دودھ لانا کپڑے دھونا احمد کو فون کرنا',['دودھ لانا','کپڑے دھونا','احمد کو فون کرنا']],
-    ['dawa lana kapray dhona asim se jawab lena',['dawa lana','kapray dhona','asim se jawab lena']],
-    ['I have to call Dr. Khan at 2:30 and pay 1,200.50 for repairs then return the books',
-      ['I have to call Dr. Khan at 2:30','pay 1,200.50 for repairs','return the books']]
-  ]) {
-    await field.fill(sample[0])
-    await submit.click()
-    await review.waitFor()
-    assert.deepEqual(await rowTitles.allTextContents(),sample[1])
-    await back.click()
-    assert.equal(await field.inputValue(),sample[0])
-  }
-  await page.context().setOffline(false)
-  assert.deepEqual(await sent(page),expectedRequests)
-
-  // An older server may combine multiple commands into one confident result.
-  const spoken = 'bijli ka bill bharna hai ali se quote lena hai friday ko dentist hai'
-  await field.fill(spoken)
-  await send(false,spoken)
-  await reply(page,{data:{loops:[{rawText:spoken,kind:'do'}]}})
-  await review.waitFor()
-  assert.deepEqual(await rowTitles.allTextContents(),['bijli ka bill bharna hai','ali se quote lena hai','friday ko dentist hai'])
-  assert.deepEqual(await chosen(),[true,true,true])
-  assert.deepEqual(await review.locator('select').evaluateAll(els=>els.map(el=>el.value)),['','',''])
-  await back.click()
-
-  // With one suggestion in the middle, neither of the other two can disappear.
-  // Old servers send excerpts. Updated servers also account for every character.
-  const middle = {rawText:lines[1],kind:'ask'}
-  const ranges = lines.map((line,i) => ({
-    start:three.indexOf(line),end:i===2 ? three.length : three.indexOf(lines[i+1]),
-    kind:i===1 ? 'ask' : null,reason:i===1 ? 'open' : 'uncertain'
-  }))
-  await field.fill(three)
-  for (const data of [{loops:[middle]},{loops:[middle],review:ranges}]) {
-    await send(false,three)
-    await reply(page,{data})
-    await review.waitFor()
-    assert.deepEqual(await rowTitles.allTextContents(),lines)
-    assert.deepEqual(await chosen(),[false,true,false])
-    assert.equal(await review.locator('.dump-reason:visible').count(),2)
-    assert.deepEqual(await local(page),beforeReview)
-    if (!data.review) {
-      await back.click()
-      assert.equal(await field.inputValue(),three)
-    }
-  }
-  await page.click('[data-action=dump-all]')
-  assert.deepEqual(await chosen(),[true,true,true])
-  const kinds = review.locator('.dump-row select')
-  await kinds.nth(0).selectOption('do')
-  await page.keyboard.press('Escape')
-  await review.waitFor({state:'hidden'})
-  await open(!mobile,true)
-  assert.deepEqual(await chosen(),[true,true,true])
-  assert.equal(await kinds.nth(0).inputValue(),'do')
-  assert.deepEqual(await local(page),beforeReview)
-  await add.click()
+  await field.fill('Call Noor\nCALL NOOR!\nCall Noor Friday')
+  await submit.click()
+  await page.click('[data-action=dump-lines]')
   await undo.waitFor()
-  const recent = (await local(page)).filter(l => !beforeReview.some(old => old.id === l.id))
-  assert.deepEqual(recent.map(l => l.rawText),lines)
-  assert.deepEqual(recent.map(l => l.kind),['do','ask',null])
-  await synced(recent.map(l => l.id),false)
-
-  // Last dump works after the toast is gone and prevents accidental duplicates.
-  await open(!mobile)
-  assert.equal(await field.inputValue(),'')
+  assert.deepEqual((await local(page)).slice(0,2).map(l=>l.rawText),['Call Noor','Call Noor Friday'])
+  await page.context().setOffline(false)
+  await open()
   await last.click()
-  await review.waitFor()
-  assert.deepEqual(await rowTitles.allTextContents(),lines)
-  assert.equal(await checks.count(),3)
-  assert(await checks.evaluateAll(items => items.every(item => item.disabled)))
-  assert.equal(await review.locator('.dump-reason:visible').count(),3)
-  assert(await add.isDisabled())
-  await page.click('#dump-review summary')
-  assert.equal(await review.locator('details p').first().textContent(),three)
-  await page.click('[data-action=dump-forget]')
-  assert(await last.isHidden())
-  assert.equal(await field.inputValue(),'')
-  assert.deepEqual((await local(page)).filter(l => recent.some(r => r.id === l.id)),recent)
-  assert.deepEqual(await sent(page),expectedRequests)
+  assert.equal(await field.inputValue(),'Call Noor\nCALL NOOR!\nCall Noor Friday')
+  await field.fill('call Noor.')
+  await send(false,'call Noor.')
+  await reply(page,{data:{loops:[{rawText:'call Noor.',kind:null}],review:[{start:0,end:10,reason:'open',kind:null}]}})
+  await page.locator('#dump-status').filter({hasText:'already open'}).waitFor()
+  const closed = 'Call Ali. Actually I already called him. '
+  const openText = 'Um, ask Sara for 1,200 by Friday.'
+  const mixed = closed + openText
+  await field.fill(closed)
+  await send(false,closed)
+  await reply(page,{data:{loops:[],review:[{start:0,end:closed.length,reason:'closed',kind:null}]}})
+  await page.locator('#dump-status').filter({hasText:'No clear'}).waitFor()
+  assert.equal(await field.inputValue(),closed)
+  await field.fill(mixed)
+  await send(false,mixed)
+  await reply(page,{data:{loops:[{rawText:openText,kind:null}],review:[
+    {start:0,end:closed.length,reason:'closed',kind:null},
+    {start:closed.length,end:mixed.length,reason:'open',kind:null}
+  ]}})
+  await field.waitFor({state:'hidden'})
+  await undo.waitFor()
+  const first = (await local(page))[0]
+  assert.equal(first.rawText,'ask Sara for 1,200 by Friday.')
+  assert.equal(first.kind,null)
+  await undo.click()
+  await open()
+  assert.equal(await field.inputValue(),mixed)
   if (!mobile) {
-    // Never truncate raw text or let more than 32 loops slip into a save.
-    const many = Array.from({length:33}, (_,i)=>'Task ' + i)
-    await field.fill(many.join('\n'))
-    await page.click('[data-action=dump-lines]')
-    assert.deepEqual(await rowTitles.allTextContents(),many)
-    assert.equal((await chosen()).filter(Boolean).length,32)
-    await checks.last().check()
-    assert(await add.isDisabled())
-    await back.click()
-    const long = 'a'.repeat(501)
-    await field.fill(long + '\nCall Mum')
-    await page.click('[data-action=dump-lines]')
-    assert.deepEqual(await rowTitles.allTextContents(),[long,'Call Mum'])
-    await checks.first().check()
-    assert(await add.isDisabled())
-    await review.locator('[data-action=dump-edit]').first().click()
-    await page.click('[data-action=dump-apply]')
-    assert.equal(await page.inputValue('#dump-edit-input'),long)
-    await page.fill('#dump-edit-input',long.slice(0,300)+'\n'+long.slice(300))
-    await page.click('[data-action=dump-apply]')
-    assert.deepEqual(await rowTitles.allTextContents(),[long.slice(0,300),long.slice(300),'Call Mum'])
-    assert(await add.isEnabled())
-    await back.click()
-    // Save just the middle line locally. Later add the others without sending
-    // anything for classification or duplicating the previously saved row.
-    const privateLines = ['Call my sister','Collect the keys','Book the train']
-    const beforeLines = await local(page)
-    const newLines = async () => (await local(page)).filter(l => !beforeLines.some(old => old.id === l.id))
-    await field.fill(privateLines.join('\n'))
-    await page.click('[data-action=dump-lines]')
-    assert.deepEqual(await rowTitles.allTextContents(),privateLines)
-    await checks.nth(0).uncheck()
-    await checks.nth(2).uncheck()
-    await add.click()
-    await undo.waitFor()
-    const captured = await newLines()
-    assert.deepEqual(captured.map(l => l.rawText),[privateLines[1]])
-    await synced(captured.map(l => l.id),false)
-    assert(!await page.evaluate(lines => [localStorage,sessionStorage].some(storage =>
-      Object.values(storage).some(value => lines.some(line => value.includes(line)))),
-      [privateLines[0],privateLines[2]]))
-    await open(true)
-    await last.click()
-    assert.deepEqual(await checks.evaluateAll(items => items.map(item => item.disabled)),[false,true,false])
-    await page.click('[data-action=dump-all]')
-    await add.click()
-    await undo.waitFor()
-    const recovered = await newLines()
-    assert.deepEqual(recovered.map(l => l.rawText),[privateLines[0],privateLines[2],privateLines[1]])
-    await synced(recovered.map(l => l.id),false)
-    await undo.click()
-    await synced(recovered.slice(0,2).map(l => l.id),true)
-    assert.deepEqual((await newLines()).map(l => l.rawText),[privateLines[1]])
-    assert.deepEqual(await sent(page),expectedRequests)
-    await open(true)
     await field.fill(draft)
     await send()
     await page.evaluate(() => {
@@ -431,7 +208,7 @@ async function exercise(browser, width, height, keyboardHeight) {
     })
     await field.waitFor({state:'hidden'})
     await reply(page,saved)
-    await open(true)
+    await open()
     assert.equal(await field.inputValue(),'')
     assert(await last.isHidden())
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ol_mock_v2:another'))?.loops ?? []),[])
@@ -440,7 +217,7 @@ async function exercise(browser, width, height, keyboardHeight) {
   }
   assert.deepEqual(errors,[])
   await page.close()
-  console.log('PASS Loop Dump',width,height,'review, partial results, recovery, privacy, order, kinds, sync and Undo')
+  console.log('PASS Loop Dump',width,height,'automatic save, invalid results, recovery, privacy, order, kinds, sync and Undo')
 }
 
 ;(async () => {

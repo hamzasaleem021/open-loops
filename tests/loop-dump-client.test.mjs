@@ -69,3 +69,47 @@ test('partial, inconsistent or Unicode-breaking spans cannot pass as a valid rev
   assert.throws(() => dumpRows(text, {loops:[], review:[{...row, reason:'context', end:1},
     {...row, reason:'uncertain', start:1}]}));
 });
+
+test('legacy excerpts cannot invert negations or fragment the returned commitment', () => {
+  for (const prefix of ["Don't ", 'Never ', 'mat ', 'مت ']) {
+    assert.throws(() => dumpRows(prefix+'call Ali', {loops:[{rawText:'call Ali',kind:null}]}));
+  }
+  const rawText='Call Sara. Only if she confirms.';
+  assert.equal(dumpRows(rawText, {loops:[{rawText,kind:null}]}).length,1);
+});
+
+const {finalDumpItems, dumpKey}=runInNewContext([
+  'const MAX_LOOP_TEXT_LEN=500;',
+  section('  function dumpTitle(', '  function dumpRows('),
+  section('  function spokenTitle(', '  // A fresh insert'),
+  '({finalDumpItems,dumpKey})',
+].join('\n'));
+
+test('unique time edit uses later evidence, never guesses across two bookings or drops PM',()=>{
+  const open=rawText=>({rawText,kind:'schedule',selected:true,reason:'open'});
+  const edit={rawText:'Change the van booking to 9.',reason:'context'};
+  const first=open('Book a van at 6.');
+  const unrelated=open('Check the spare tire');
+  assert.deepEqual(Array.from(finalDumpItems([first,unrelated,edit]).items,i=>i.rawText),
+      ['Book a van at 9','Check the spare tire']);
+  for(const rows of [[first,open('Book a van at 8'),edit],[open('Book a van at 6 PM'),edit],
+      [first,{...edit,reason:'uncertain'}]]) {
+    const result=finalDumpItems(rows);
+    assert.equal(result.unresolved,true);
+    assert.equal(result.items.length,0);
+  }
+});
+
+test('protect identifiers and meaningful details during local deduplication',()=>{
+  for(const [left,right] of [['Read /Reports/May','Read /reports/may'],['Use code aB9','Use code AB9'],
+    ['Call Pia at 7:20','Call Pia at 7:21'],['Visit unit 05','Visit unit 5']])
+    assert.notEqual(dumpKey(left),dumpKey(right));
+  assert.equal(dumpKey('Pay Uma 2,500'),dumpKey('pay Uma ۲۵۰۰'));
+  assert.equal(dumpKey('Buy چائے'),dumpKey('چائے خریدنی ہے'));
+});
+
+test('legacy snippets cannot drop a trailing correction or a leading condition',()=>{
+  const loops=[{rawText:'book a van',kind:null}];
+  for(const text of ['If they confirm, book a van','book a van. Never mind.','book a van\nActually cancel it'])
+    assert.throws(()=>dumpRows(text,{loops}));
+});

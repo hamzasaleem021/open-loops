@@ -1,5 +1,5 @@
 // Bump on every release, together with APP_VERSION in open-loops.html.
-const CACHE = 'open-loops-v33-9';
+const CACHE = 'open-loops-v33-10';
 
 const NETWORK_FIRST = [
   './continuity.js',

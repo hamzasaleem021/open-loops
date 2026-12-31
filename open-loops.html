@@ -3235,7 +3235,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: '33.9', date: '31 Dec 2026' };
+  const APP_VERSION = { number: '33.10', date: '1 Jan 2027' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -3744,7 +3744,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   let currentLocalUserId = null;
   // Drafts, reviews and the most recent submission live only in this tab for this account.
   let dumpDraft = '';
-  let dumpReview = null;
   let lastDump = null;
   // Set to true once Sync.init() resolves so we don’t flash the lock screen
   // during the async auth check on cold start.
@@ -3816,7 +3815,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       cancelCaptureSuggestion(view.overlay);
       if (view.overlay?.type === 'loop-dump') view.overlay.request?.abort();
       dumpDraft = '';
-      dumpReview = lastDump = null;
+      lastDump = null;
     }
     currentLocalUserId = user && user.id ? user.id : null;
   }
@@ -6829,36 +6828,41 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       }
       if (index !== loops.length || cursor !== text.length) throw new Error();
     } else {
-      // Older functions return only the confident excerpts. Recover all gaps
-      // including text before the first and after the last accepted excerpt.
-      for (const {rawText, kind} of loops) {
-        const start = text.indexOf(rawText, cursor);
-        if (start < 0) throw new Error();
-        remainder(text.slice(cursor, start));
-        const parts = dumpPieces(rawText, loops.length > 1);
-        if (parts.length < 2) append(rawText, 'open', kind);
-        else for (const part of parts) append(dumpTitle(part), 'open');
-        cursor = start + rawText.length;
+      // Legacy titles have no offsets. Require complete lines rather than
+      // accepting a substring that could have lost a condition or negation.
+      const lines = text.split(/[\r\n\u2028\u2029]+/u).map(line => line.trim()).filter(Boolean);
+      if (loops.length === 1 && loops[0].rawText === text.trim()) {
+        append(loops[0].rawText, 'open', loops[0].kind);
+      } else {
+        for (const line of lines) {
+          const loop = loops[cursor];
+          if (loop && (loop.rawText === line || loop.rawText === dumpTitle(line))) {
+            append(loop.rawText, 'open', loop.kind);
+            cursor++;
+          } else {
+            if (/^(?:only if|unless|if |actually|never mind|scratch that|instead|cancel|wait|not |don't|agar |nahi|rehne do|اگر|نہیں|رہنے دو)/iu.test(line)) throw new Error();
+            remainder(line);
+          }
+        }
+        if (cursor !== loops.length) throw new Error();
       }
-      remainder(text.slice(cursor));
     }
     if (!rows.length) append(text, 'uncertain');
     return rows;
   }
 
   function renderLoopDump() {
-    if (dumpReview) return renderDumpReview();
     return `<div class="overlay-card capture-card dump-card" role="dialog" aria-modal="true" aria-label="Loop Dump">
       ${captureHeader(true)}
       <textarea class="big-input dump-input" id="loop-dump-input" rows="8" aria-label="Everything on your mind" dir="auto"
-        aria-describedby="dump-note dump-count dump-status" placeholder="Pay the bill, ask Ali for the quote, decide whether to fix the car…"></textarea>
-      <div class="dump-info"><span id="dump-note">Find my loops sends this text to AI. You choose what goes to Inbox.</span>
+        aria-describedby="dump-note dump-count dump-status" placeholder="Say or type what’s on your mind. No list needed."></textarea>
+      <div class="dump-info"><span id="dump-note">When you tap Add to Inbox, AI reads this text and saves new loops.</span>
         <span id="dump-count"></span></div>
       <div id="dump-status" role="status" aria-live="polite"></div>
       <div class="overlay-actions">
         <button class="btn btn-ghost" type="button" data-action="dump-last" hidden>Last dump</button>
         <button class="btn btn-ghost" type="button" data-action="dump-lines" hidden>One per line</button>
-        <button class="btn btn-primary" type="button" data-action="submit-loop-dump" disabled>Find my loops</button>
+        <button class="btn btn-primary" type="button" data-action="submit-loop-dump" disabled>Add to Inbox</button>
       </div>
     </div>`;
   }
@@ -6870,118 +6874,102 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     const over = dumpDraft.length > MAX_DUMP_LEN;
     input.readOnly = busy;
     input.setAttribute('aria-invalid', String(over));
-    document.getElementById('dump-count').textContent = dumpDraft.length + ' / ' + MAX_DUMP_LEN;
+    const counter = document.getElementById('dump-count');
+    counter.hidden = dumpDraft.length < MAX_DUMP_LEN - 500;
+    counter.textContent = dumpDraft.length + ' / ' + MAX_DUMP_LEN;
     document.getElementById('dump-status').textContent = over ? 'Split this into shorter dumps of up to 6,000 characters.' : message;
     const submit = document.querySelector('[data-action="submit-loop-dump"]');
     submit.disabled = busy || over || !dumpDraft.trim();
-    submit.textContent = busy ? 'Finding loops…' : 'Find my loops';
+    submit.textContent = busy ? 'Organizing…' : 'Add to Inbox';
     submit.setAttribute('aria-busy', String(busy));
     document.querySelector('[data-action="dump-last"]').hidden = !lastDump || !!dumpDraft.trim();
     const lines = document.querySelector('[data-action="dump-lines"]');
-    lines.hidden = busy || over || !/[\r\n\u2028\u2029]/u.test(dumpDraft.trim());
+    const parts = localLines(dumpDraft);
+    lines.hidden = busy || over || !view.overlay.local || !parts.length;
+    lines.textContent = parts.length > 1 ? 'Save one per line' : 'Save as one loop';
+    if (!lines.hidden) submit.textContent = 'Retry';
   }
 
-  function renderDumpReview() {
-    const {rows, text, note, edit} = dumpReview;
-    if (edit) {
-      const canJoin = edit.index > 0 && rows[edit.index - 1].reason !== 'saved';
-      return `<div class="overlay-card capture-card dump-card" role="dialog" aria-modal="true" aria-label="Edit or split">
-        <div class="capture-top"><button class="dump-link" data-action="dump-cancel">Cancel</button>
-          ${canJoin ? '<button class="dump-link" data-action="dump-join">Join with previous</button>' : ''}</div>
-        <label class="dump-edit-label" for="dump-edit-input">Use a new line for each loop.</label>
-        <textarea class="big-input dump-input" id="dump-edit-input" dir="auto" aria-describedby="dump-status" rows="5"></textarea>
-        <div id="dump-status" role="status"></div>
-        <div class="overlay-actions"><button class="btn btn-primary" data-action="dump-apply">Apply changes</button></div>
-      </div>`;
+  function localLines(text) {
+    const parts = text.split(/[\r\n\u2028\u2029]+/u).map(x => x.trim()).filter(Boolean);
+    return parts.length <= MAX_DUMP_LOOPS && parts.every(x => x.length <= MAX_LOOP_TEXT_LEN) ? parts : [];
+  }
+
+  function offerLocal(ov, text, message) {
+    ov.local = true;
+    refreshLoopDump(message + (localLines(text).length ?
+      ' Save as written or retry.' : ' Use up to 32 lines of 500 characters each to save locally.'));
+  }
+
+  // Only trim speech hesitations after checking the original evidence.
+  function spokenTitle(text) {
+    // Keep "matlab" when it starts a real thought, including the software name.
+    return text.replace(/^(?:(?:um+|uh+|erm+|اُم|اہ|ach+h?a\s+woh)[,،\s]+)+(?:matlab[,،\s]+)?(?=\p{L})/iu, '');
+  }
+
+  function dumpKey(text) {
+    const title = spokenTitle(dumpTitle(text)).normalize('NFC');
+    // Preserve the spelling and case of literals, including path components.
+    if (/(?:https?:\/\/|[\\/]\S|(?:^|\s)(?:code|pin|token|id|path|filename|password|serial|sku)\s|\b(?=\w*\d)(?=\w*[a-z])\w+\b)/iu.test(title)) return title;
+    const key = title.toLowerCase().replace(/\s+/gu, ' ').replace(/[.!?؟۔]+$/u, '').trim()
+      .replace(/[۰-۹٠-٩]/gu, ch => String(ch.charCodeAt(0) & 15))
+      .replace(/(^|\s)0([0-9]:[0-5]\d)(?=\s|$)/gu, '$1$2');
+    // Only normalize thousands in explicit payment contexts, never identifiers.
+    const amount = /^(?:pay|send|transfer|deposit|refund|donate)\s/iu.test(key)
+      ? key.replace(/(^|[\s$£€])([1-9]\d{0,2}(?:,\d{3})+)(?=\s|$|\.\d{1,2}(?:\s|$))/gu,
+          (_, prefix, n) => prefix + n.replaceAll(',', '')) : key;
+    // Match narrow service-request paraphrases with the entire object intact.
+    // No fuzzy name matching, removing qualifiers, or cross-account lookups.
+    return amount
+      .replace(/^get (?:the )?(.+) (tuned|cleaned|repaired|serviced)$/u, (_, object, verb) =>
+        'arrange ' + object + ' ' + ({tuned:'tuning',cleaned:'cleaning',repaired:'repair',serviced:'servicing'})[verb])
+      .replace(/^arrange the (.+) (tuning|cleaning|repair|servicing)$/u, 'arrange $1 $2')
+      .replace(/^(.+) ki (?:marammat|murammat|maramat) karwani hai$/u, '$1 theek karwani hai')
+      .replace(/^(.+) کی مرمت کروانی ہے$/u, (_, object) =>
+        /[^یاآؤ]وں$/u.test(object) ? object.slice(0,-2) + 'ے ٹھیک کروانے ہیں' : object + ' ٹھیک کروانی ہے')
+      // Require the exact same object. Do not transliterate people's names.
+      .replace(/^(.+) خریدن[اےی] (?:ہے|ہیں)$/u, 'buy $1')
+      .replace(/^(.+) khar(?:ee|i)dn[aei] hai(?:n)?$/u, 'buy $1')
+      .replace(/^purchase (.+)$/u, 'buy $1');
+  }
+
+  // A later, subject-specific edit can be separated by unrelated work. Use
+  // only the two validated source strings. Never change an existing Inbox row.
+  function finalDumpItems(rows) {
+    const items = [];
+    const time = /^(?:[01]?\d|2[0-3])(?::[0-5]\d)?(?:\s?[ap]m)?$|^(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|aik|ek|do|teen|chaar|char|paanch|panch|chay|saat|aath|nau|das|ایک|دو|تین|چار|پانچ|چھ|سات|آٹھ|نو|دس|[۰-۹]{1,2})$/iu;
+    for (const row of rows) {
+      const rawText = spokenTitle(row.rawText);
+      const plain = rawText.replace(/[.!۔]+$/u, '').trim();
+      const edit = plain.match(/^(?:actually[, ]+)?(?:move|change|shift|reschedule) (?:the |my )?(.+?)(?: booking| appointment| reservation)? to (.+)$/iu)
+        || plain.match(/^(?:actually[, ]+)?(.+?) (?:ka (?:waqt|time)|کا وقت) (.+?) (?:kar do|کر دو)$/iu);
+      if (edit && time.test(edit[2]) && !['closed','duplicate'].includes(row.reason)) {
+        const subject = edit[1].toLowerCase();
+        const matches = [];
+        for (const item of items) {
+          const base = item.rawText.replace(/[.!۔]+$/u,'');
+          const en = base.match(/^((?:book|reserve|schedule) (?:a |an |the |my )?(.+?) (?:at|for) )(.+)$/iu);
+          const ur = base.match(/^(\S+) ((?:bajay|baje|بجے) (.+?) (?:mangwani hai|bulani hai|منگوانی ہے|بلانی ہے))$/iu);
+          const original = en?.[3] || ur?.[1];
+          if (!original || !time.test(original) || (en?.[2] || ur?.[3]).toLowerCase() !== subject) continue;
+          const replacement = en ? en[1] + edit[2] : edit[2] + ' ' + ur[2];
+          matches.push({item, replacement, original});
+        }
+        if (matches.length) {
+          const {item, replacement, original} = matches[0];
+          if (row.reason !== 'uncertain' && matches.length === 1 && replacement.length <= MAX_LOOP_TEXT_LEN &&
+              !(/[ap]m$/iu.test(original) && !/[ap]m$/iu.test(edit[2]))) {
+            item.rawText = replacement;
+          } else {
+            // Do not guess which reservation changed or drop a time qualifier.
+            for (const match of matches) match.item.ambiguous = true;
+          }
+          continue;
+        }
+      }
+      if (row.selected) items.push({rawText,kind:row.kind});
     }
-    const choices = rows.map(({rawText, selected, kind, reason}, i) => {
-      const saved = reason === 'saved';
-      const label = rawText.length > MAX_LOOP_TEXT_LEN ? 'Split into shorter loops' : dumpReasons[reason];
-      const options = [...VALID_KINDS].map(k =>
-        `<option value="${k}" ${kind === k ? 'selected' : ''}>${kindMeta[k].label}</option>`).join('');
-      return `<li class="dump-row" data-index="${i}">
-        <label><input type="checkbox" ${selected || saved ? 'checked' : ''} ${saved ? 'disabled' : ''}>
-          <span class="dump-title" dir="auto">${esc(rawText)}</span></label>
-        ${label ? `<span class="dump-reason">${label}</span>` : ''}
-        ${saved ? '' : `<div class="dump-tools">
-          <select aria-label="Kind for loop ${i+1}" class="dump-kind ${kind || ''}">
-            <option value="">No kind</option>${options}</select>
-          <button class="dump-link" data-action="dump-edit" aria-label="Edit or split loop ${i+1}">Edit or split</button>
-        </div>`}
-      </li>`;
-    }).join('');
-    return `<div id="dump-review" class="overlay-card capture-card dump-card" role="dialog" aria-modal="true" aria-labelledby="dump-heading">
-      <div class="capture-top"><button class="dump-link" data-action="dump-back">${dumpReview === lastDump ? 'New dump' : 'Edit draft'}</button>${SHEET_CLOSE}</div>
-      <h2 class="overlay-title" id="dump-heading">What goes to Inbox?</h2>
-      <div class="dump-summary"><span id="dump-total" role="status"></span><button class="dump-link" data-action="dump-all"></button></div>
-      <div class="dump-list">
-        ${note ? `<p class="dump-note">${esc(note)}</p>` : ''}
-        <ol>${choices}</ol>
-        <details><summary>Original text</summary><p dir="auto">${esc(text)}</p>
-          ${dumpReview === lastDump ? '<p>This copy stays here until you save another dump, reload or sign out.</p><button class="dump-link" data-action="dump-forget">Clear this copy</button>' : ''}
-        </details>
-      </div>
-      <div id="dump-status" role="status"></div>
-      <div class="overlay-actions"><button class="btn btn-primary" data-action="dump-save" disabled></button></div>
-    </div>`;
-  }
-
-  function refreshDumpReview() {
-    const pending = dumpReview.rows.filter(row => row.reason !== 'saved');
-    const chosen = pending.filter(row => row.selected);
-    const count = chosen.length;
-    const issue = count > MAX_DUMP_LOOPS ? 'Select up to 32 at a time. Add the rest from Last dump.' :
-      chosen.some(row => row.rawText.length > MAX_LOOP_TEXT_LEN) ? 'Split loops longer than 500 characters or uncheck them.' : '';
-    document.getElementById('dump-total').textContent = pending.length ? `${count} of ${pending.length} selected` : 'All loops added';
-    const all = document.querySelector('[data-action="dump-all"]');
-    all.hidden = !pending.length;
-    all.textContent = count >= Math.min(MAX_DUMP_LOOPS, pending.length) ? 'Clear selection' :
-      pending.length > MAX_DUMP_LOOPS ? 'Select first 32' : 'Select all';
-    document.getElementById('dump-status').textContent = issue;
-    const save = document.querySelector('[data-action="dump-save"]');
-    save.disabled = !count || !!issue;
-    save.textContent = !count ? 'Add to Inbox' : `Add ${count} ${count === 1 ? 'loop' : 'loops'} to Inbox`;
-    save.hidden = !pending.length;
-  }
-
-  function reviewDump(review, focusRow) {
-    dumpReview = review;
-    renderOverlay();
-    if (focusRow != null) {
-      const row = document.querySelector(`.dump-row[data-index="${focusRow}"]`);
-      row?.scrollIntoView({block:'nearest'});
-      row?.querySelector('input')?.focus({preventScroll:true});
-    }
-  }
-
-  function editDumpRows(join) {
-    const {rows, edit} = dumpReview;
-    const {index, value} = edit;
-    const titles = dumpPieces(wellFormedText(value), true);
-    const previous = rows[index - 1];
-    if (join && (!previous || previous.reason === 'saved')) return;
-    if (join && titles.length) titles[0] = previous.rawText + ' ' + titles[0];
-    const error = !titles.length ? 'Enter a loop, or cancel and uncheck it.' :
-      titles.some(title => title.length > MAX_LOOP_TEXT_LEN) ? 'Use a new line to split loops longer than 500 characters.' : '';
-    if (error) {
-      document.getElementById('dump-status').textContent = error;
-      return;
-    }
-    const kind = !join && titles.length === 1 ? rows[index].kind : null;
-    const start = join ? index - 1 : index;
-    rows.splice(start, join ? 2 : 1, ...titles.map(rawText => ({rawText, kind, selected:true, reason:'open'})));
-    dumpReview.edit = null;
-    reviewDump(dumpReview, start);
-  }
-
-  function localDump(text, note, byLine = false) {
-    const parts = dumpPieces(text, byLine);
-    const rows = (parts.length ? parts : [text]).map((piece, i) => {
-      const rawText = byLine ? piece.trim() : dumpTitle(piece);
-      return {rawText, kind:null, reason:'open', selected:i < MAX_DUMP_LOOPS && rawText.length <= MAX_LOOP_TEXT_LEN};
-    });
-    if (rows.length > MAX_DUMP_LOOPS) note = 'Add up to 32 at a time. Reopen Last dump for the rest.';
-    reviewDump({text, rows, note});
+    return {items:items.filter(item => !item.ambiguous), unresolved:items.some(item => item.ambiguous)};
   }
 
   // A fresh insert gets a server timestamp. Compare the actual content across that change.
@@ -6990,67 +6978,80 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   async function submitLoopDump(ov) {
-    if (ov?.type !== 'loop-dump' || ov.request || dumpReview || requireLogin()) return;
+    if (ov?.type !== 'loop-dump' || ov.request || requireLogin()) return;
     const text = wellFormedText(dumpDraft);
     const owner = currentLocalUserId;
     if (!owner || !text.trim() || text.length > MAX_DUMP_LEN) return;
-    if (!navigator.onLine) return localDump(text, 'You’re offline. Check the split below. Added loops will sync when you reconnect.');
+    ov.local = false;
+    if (!navigator.onLine) return offerLocal(ov, text, 'You’re offline. Saved loops will sync later.');
     const request = ov.request = new AbortController();
     const current = () => view.overlay === ov && currentLocalUserId === owner &&
       ov.request === request && !request.signal.aborted && wellFormedText(dumpDraft) === text;
     refreshLoopDump();
-    let rows;
+    let result;
     try {
-      const result = await Sync.classifyKinds({loopDump:true, text}, request.signal);
-      if (!current()) return;
-      rows = dumpRows(text, result);
+      result = await Sync.classifyKinds({loopDump:true, text}, request.signal);
     } catch (err) {
       if (!current()) return;
       ov.request = null;
-      if (err?.status === 401) return refreshLoopDump('Sign in again to find your loops.');
-      return localDump(text, 'AI suggestions aren’t available. Check how your text was split on this device.');
+      if ([401,403].includes(err?.status)) return refreshLoopDump('Sign in again to add loops.');
+      if ([400,413,422].includes(err?.status)) return refreshLoopDump('Nothing added. Try a shorter dump.');
+      return offerLocal(ov, text, 'Couldn’t organize this right now.');
     }
+    if (!current()) return;
     ov.request = null;
-    reviewDump({text, rows, note:rows.some(row => row.selected) ? '' : 'Choose any thoughts you want to keep.'});
+    let rows;
+    try { rows = dumpRows(text, result); }
+    catch { return refreshLoopDump('Couldn’t verify the result. Nothing added. Try again.'); }
+    const {items,unresolved} = finalDumpItems(rows);
+    if (!items.length && unresolved) return refreshLoopDump('Which booking changed? Include its name and new time in one sentence.');
+    saveDump(text, items, unresolved);
   }
 
-  function saveDumpReview() {
+  function saveDump(text, candidates, unresolved = false) {
     const owner = currentLocalUserId;
-    if (view.overlay?.type !== 'loop-dump' || !dumpReview || dumpReview.edit || !owner || requireLogin()) return;
-    const {text, rows} = dumpReview;
-    const loops = rows.filter(row => row.selected && row.reason !== 'saved');
-    if (!loops.length || loops.length > MAX_DUMP_LOOPS || loops.some(row =>
-        !row.rawText.trim() || row.rawText.length > MAX_LOOP_TEXT_LEN ||
-        (row.kind !== null && !VALID_KINDS.has(row.kind)))) return;
+    if (!owner || requireLogin() || view.overlay?.type !== 'loop-dump' || text !== wellFormedText(dumpDraft)) return;
+    const seen = new Set(data.loops.filter(l => l.status !== 'released' && !l.completedAt).map(l => dumpKey(l.rawText)));
+    const loops = [];
+    for (const item of candidates) {
+      const key = dumpKey(item.rawText);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      loops.push(item);
+    }
+    if (!loops.length && unresolved) return refreshLoopDump('No new loops. Put the booking and its new time in one sentence.');
+    if (!loops.length) return refreshLoopDump(candidates.some(item => dumpKey(item.rawText)) ?
+      'No new loops. These are already open.' : 'No clear open tasks found. Your text is still here.');
 
     // createLoop inserts at the top, so save from the end to retain reading order.
     const added = loops.reverse().map(({rawText, kind}) =>
       createLoop({rawText, kind, promptAnswer:'', status:'inbox'}));
     const batch = added.map(loop => ({id:loop.id, snapshot:dumpSnapshot(loop)}));
-    const previous = lastDump;
-    const resumed = dumpReview === previous;
-    // Unchecked text never goes into an Inbox row or a sync operation.
-    // Keep the last review available even after the Undo toast has gone.
-    lastDump = {text, rows:rows.map(row => row.selected ? {...row, selected:false, reason:'saved'} : {...row})};
-    dumpReview = null;
+    lastDump = text;
     dumpDraft = '';
     view.activeTab = 'inbox';
     closeOverlay();
     Sync.createDump(added);
     persistAndRender();
     jumpToTop();
-    const left = lastDump.rows.filter(row => row.reason !== 'saved').length;
-    toast(`${batch.length} loop${batch.length === 1 ? '' : 's'} added to Inbox.` + (left ? ` ${left} left in Last dump.` : ''), {
+    const repeats = candidates.length - loops.length;
+    const confirmation = batch.length + (batch.length === 1 ? ' loop' : ' loops') + ' added to Inbox.';
+    const note = unresolved ? ' Unclear booking left in Last dump.' :
+      repeats ? ' Skipped ' + repeats + (repeats === 1 ? ' repeat.' : ' repeats.') : '';
+    toast(confirmation + note, {
       action:'Undo', duration:10000, tip:true, onAction() {
         if (currentLocalUserId !== owner || !Sync.isLoggedIn()) return;
         const untouched = batch.filter(ref => dumpSnapshot(getLoop(ref.id)) === ref.snapshot);
         for (const ref of untouched) removeLoop(ref.id);
         Sync.undoDump(untouched);
-        lastDump = previous;
-        if (!dumpDraft && !resumed) dumpDraft = text;
+        if (!dumpDraft) {
+          dumpDraft = text;
+          const input = document.getElementById('loop-dump-input');
+          if (input) { input.value = text; refreshLoopDump(); }
+        }
         persistAndRender();
         toast(untouched.length !== batch.length ? 'Kept loops you changed.' :
-          resumed ? 'Undone. Open Last dump to review again.' : 'Undone. Draft restored in Loop Dump.', {tip:true});
+          'Undone. Original text is in Loop Dump.', {tip:true});
       }
     });
   }
@@ -9167,7 +9168,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if      (ov.type === 'capture')        inner = renderCapture(ov);
     else if (ov.type === 'loop-dump') {
       // Keep the current page, scroll position and caret across background syncs.
-      ov.page = dumpReview?.edit ? 'edit' : dumpReview ? 'review' : 'draft';
+      ov.page = 'draft';
       if (root.dataset.sheet === 'loop-dump:' + ov.page) return;
       inner = renderLoopDump();
     }
@@ -9215,9 +9216,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
     fitSheets();
     if (ov.type === 'loop-dump') {
-      if (dumpReview?.edit) document.getElementById('dump-edit-input').value = dumpReview.edit.value;
-      else if (dumpReview) refreshDumpReview();
-      else {
+      {
         document.getElementById('loop-dump-input').value = dumpDraft;
         refreshLoopDump();
       }
@@ -9493,7 +9492,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       rememberOverlayOpener(el);
       const single = view.overlay?.type === 'capture' ? view.overlay : null;
       cancelCaptureSuggestion(single);
-      if (!dumpReview && !dumpDraft && single) dumpDraft = single.rawText;
       view.overlay = {type:'loop-dump', single};
       renderOverlay();
       return;
@@ -9504,34 +9502,17 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
     if (action.startsWith('dump-')) {
       if (view.overlay?.type !== 'loop-dump' || view.overlay.request || requireLogin()) return;
-      if (!dumpReview) {
-        if (action === 'dump-last' && lastDump && !dumpDraft.trim()) reviewDump(lastDump);
-        if (action === 'dump-lines' && dumpDraft.trim() && dumpDraft.length <= MAX_DUMP_LEN)
-          localDump(wellFormedText(dumpDraft), '', true);
-        return;
+      if (action === 'dump-last' && lastDump && !dumpDraft.trim()) {
+        const input = document.getElementById('loop-dump-input');
+        input.value = dumpDraft = lastDump;
+        view.overlay.local = false;
+        refreshLoopDump('Your original text. This copy clears when you reload or sign out.');
+        input.focus();
       }
-      const {rows, edit} = dumpReview;
-      if (edit) {
-        if (action === 'dump-cancel') {
-          dumpReview.edit = null;
-          reviewDump(dumpReview, edit.index);
-        } else if (action === 'dump-apply' || action === 'dump-join') editDumpRows(action === 'dump-join');
-      } else if (action === 'dump-back') reviewDump(null);
-      else if (action === 'dump-forget' && dumpReview === lastDump) {
-        lastDump = null;
-        reviewDump(null);
-      } else if (action === 'dump-all') {
-        const inputs = [...document.querySelectorAll('.dump-row input:enabled')];
-        const clear = inputs.filter(input => input.checked).length >= Math.min(inputs.length, MAX_DUMP_LOOPS);
-        inputs.forEach((input, i) => {
-          rows[input.closest('.dump-row').dataset.index].selected = input.checked = !clear && i < MAX_DUMP_LOOPS;
-        });
-        refreshDumpReview();
-      } else if (action === 'dump-edit') {
-        const index = Number(el.closest('.dump-row').dataset.index);
-        dumpReview.edit = {index, value:rows[index].rawText};
-        renderOverlay();
-      } else if (action === 'dump-save') saveDumpReview();
+      if (action === 'dump-lines' && view.overlay.local && dumpDraft.length <= MAX_DUMP_LEN) {
+        const text = wellFormedText(dumpDraft);
+        saveDump(text, localLines(text).map(rawText => ({rawText, kind:null})));
+      }
       return;
     }
     if (action === 'single-capture') {
@@ -10748,15 +10729,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   // Phones' native pickers fire 'change' rather than 'input', so both.
   document.addEventListener('change', e => {
     if (e.target.classList && e.target.classList.contains('sched-input')) refreshScheduleNote(e.target);
-    if (view.overlay?.type !== 'loop-dump' || !dumpReview || dumpReview.edit) return;
-    const row = dumpReview.rows[e.target.closest('.dump-row')?.dataset.index];
-    if (!row || row.reason === 'saved') return;
-    if (e.target.matches('input[type=checkbox]')) row.selected = e.target.checked;
-    if (e.target.matches('select')) {
-      row.kind = VALID_KINDS.has(e.target.value) ? e.target.value : null;
-      e.target.className = 'dump-kind ' + (row.kind || '');
-    }
-    refreshDumpReview();
   });
   document.addEventListener('input', e => {
     if (e.target.classList && e.target.classList.contains('sched-input')) refreshScheduleNote(e.target);
@@ -10800,14 +10772,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       updateActButtons(ov);
       return;
     }
-    if (ov?.type === 'loop-dump' && dumpReview?.edit && e.target.id === 'dump-edit-input') {
-      dumpReview.edit.value = e.target.value;
-      document.getElementById('dump-status').textContent = '';
-      return;
-    }
     if (ov?.type === 'loop-dump' && e.target.id === 'loop-dump-input') {
       ov.request?.abort();
       ov.request = null;
+      ov.local = false;
       dumpDraft = e.target.value;
       refreshLoopDump();
       return;

@@ -274,3 +274,38 @@ test('both passes share the existing per-account limit with Capture', async () =
   assert.equal((await capture()).status, 429);
   assert.equal(requests.length, 12);
 });
+
+test('conflicting evidence stays in the draft, weak kind alone does not block capture', async () => {
+  const { submit } = fixture({ weak:[3], scores:{closed_0:0.71, duplicate_1:0.75} });
+  const text = 'Call Sana\nSana ko phone karna hai\n☑ Paid rent\nدوا لینی ہے';
+  const result = await (await submit(dump(text))).json();
+  checkReview(text, result, ['uncertain','uncertain','closed','open']);
+  assert.deepEqual(result.loops, [{rawText:'دوا لینی ہے', kind:null}]);
+});
+
+test('a time correction survives a missed join without creating a standalone time', async () => {
+  const {submit} = fixture({});
+  const result = await (await submit(dump('Book a cab for 7. Actually make it 8. Pick up Sam.'))).json();
+  assert.deepEqual(result.loops.map(l=>l.rawText), ['Book a cab for 7. Actually make it 8.', 'Pick up Sam.']);
+});
+
+test('speech candidates and dependent clauses preserve the exact passage', async () => {
+  for (const [text, pieces] of [
+    ['unlock gate scrub steps fold blankets', ['unlock gate','scrub steps','fold blankets']],
+    ['چھت صاف کروں گاڑی دھوؤں', ['چھت صاف کروں','گاڑی دھوؤں']],
+    ['move boxes\nonly if the floor is dry', ['move boxes\nonly if the floor is dry']],
+    ['Feed the cat\nIf it rains, bring the laundry inside', ['Feed the cat','If it rains, bring the laundry inside']],
+  ]) {
+    const {submit, requests}=fixture({});
+    const result=await (await submit(dump(text))).json();
+    assert.ok(requests.length<=2);
+    assert.deepEqual(result.loops.map(l=>l.rawText),pieces,text);
+  }
+});
+
+test('case-sensitive identifiers remain distinct even under a duplicate signal', async () => {
+  const {submit}=fixture({scores:{duplicate_1:.99}});
+  const text='Use code DfR4\nUse code dfr4';
+  const result=await (await submit(dump(text))).json();
+  assert.deepEqual(result.loops.map(l=>l.rawText),text.split('\n'));
+});
