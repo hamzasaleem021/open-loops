@@ -6,15 +6,15 @@
 - Classification leaves every item in Inbox, even a Schedule or Let go. It does not set a reminder, change the order or close a loop. The app saves assignments with normal history and sync protection. Edits made while waiting take priority.
 - Both features require a connection and a signed-in account. Offline requests are never queued. Manual capture works offline.
 
-## Loop Dump
+## Clear my head
 
-Choose **Add to Inbox** (Ctrl/Command + Enter) to send the full text for processing. The app opens Inbox after saving. **Undo** lasts ten seconds. **Last dump** restores the most recent original in memory until reload, sign-out or account change. Offline or during a temporary outage, choose to save one loop or one per line without classification.
+Choose **Find loops** (Ctrl/Command + Enter) to send the full text for processing. The app opens Inbox after saving. **Undo** lasts ten seconds. **Last entry** restores the most recent original in memory until reload, sign-out or account change. Offline or during a temporary outage, choose to save one loop or one per line without classification.
 
 The authenticated function accepts `{loopDump:true, text}`. The client verifies the ordered UTF-16 ranges in `review` and matches accepted titles and kinds to `loops`. Older excerpt-only replies must match whole lines in order or the entire draft. Partial matches inside a line are rejected. Invalid responses leave the draft intact.
 
 Speech cues propose additional boundaries within the same 64-part budget. Grouping is skipped for clear lists and independent sentences. Jev evaluates each thought against the full passage. The open score must reach 0.85 and closure must be at most 0.15. Repetition above 0.15 blocks capture except for case-sensitive identifiers and paths, which use exact matching. A weak kind stays blank. The client compares normalized titles locally with open loops and earlier additions. This cannot catch arbitrary paraphrases of existing loops. No existing titles are sent. At most 32 new loops of 500 characters each enter the normal sync queue. Undo compares content locally and remotely and conditions each soft delete on the observed server revision.
 
-After validation, the client can substitute a revised booking time when both the original booking and the later edit name the same subject and the revised value occurs in the source. Ambiguous matches stay in Last dump or the unsaved draft. No existing booking is edited. Local identity checks normalize time and payment formatting, digit scripts and limited purchase and service phrases. They do not infer that different spellings name the same person.
+After validation, the client can substitute a revised booking time when both the original booking and the later edit name the same subject and the revised value occurs in the source. Ambiguous matches stay in Last entry or the unsaved draft. No existing booking is edited. Local identity checks normalize time and payment formatting, digit scripts and limited purchase and service phrases. They do not infer that different spellings name the same person.
 
 Run `node tests/loop-dump-audit.mjs` to check which boundaries are available to the grouping pass in English, Roman Urdu, Urdu and mixed drafts. Scripted grouping answers simulate ideal decisions at available boundaries, then reject every thought to test recovery. This does not measure live inference accuracy.
 
@@ -32,7 +32,7 @@ The extractor selected 233 items. Of these, 232 matched expected open spans exac
 
 Capture automatically sends the current nonempty draft text, including one-word and multiline drafts, to JEV after an 800 ms pause. This includes drafts later discarded. Each edit cancels pending work. Cancellation cannot retract text already sent.
 
-The ✦ chip shows the kind that will be saved. Tap it to change or clear the kind. Either choice disables further suggestions for that draft. Saving never waits for a response. An uncertain or late result leaves the kind blank. Let go stays in Inbox. Time detection runs locally, parking requires a tap, and a Schedule suggestion cannot replace an accepted wake time.
+The clay icon shows the kind that will be saved. Tap it to change or clear the kind. Either choice disables further suggestions for that draft. Saving never waits for a response. An uncertain or late result leaves the kind blank. Let go stays in Inbox. Time detection runs locally, parking requires a tap, and a Schedule suggestion cannot replace an accepted wake time.
 
 JEV is the only automatic kind classifier. It evaluates the entire thought, including corrections, dependencies, code switching and the difference between deadlines and attendance. Exact results are reused only in the current modal. Both features share the server limit. Offline, uncertain and failed requests leave the kind blank.
 
@@ -80,7 +80,7 @@ node tests/loop-dump-ui.cjs
 node tests/preview/build.mjs --dump
 ```
 
-The default preview opens in Inbox. The `--capture` preview opens Capture. The `--dump` preview opens a sample passage in Loop Dump. These previews simulate classification locally and reset on reload. The separate tests/jev-live.mjs command uses paid credits and is excluded from the regression suite.
+The default preview opens in Inbox. The `--capture` preview opens Capture. The `--dump` preview opens a sample passage in Clear my head. These previews simulate classification locally and reset on reload. The separate tests/jev-live.mjs command uses paid credits and is excluded from the regression suite.
 
 In the mobile workspace, the preview targets leave dist, www and signed releases intact.
 

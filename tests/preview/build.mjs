@@ -65,8 +65,8 @@ const html = source
     window.addEventListener('load', () => {
       const open = () => {
         if (!document.querySelector('#app-main [data-action="ct-classify"]:enabled')) return requestAnimationFrame(open)
-        document.querySelector('.new-loop').click()
-        ${dumpDemo ? `document.querySelector('[data-action="open-loop-dump"]').click()
+        document.querySelector('${dumpDemo ? '[data-action=start-loop-dump]' : '.new-loop'}').click()
+        ${dumpDemo ? `
         const draft = document.getElementById('loop-dump-input')
         draft.value = 'Pay the electricity bill, ask Ali for the quote and book the dentist'
         draft.dispatchEvent(new Event('input', {bubbles:true}))` : ''}

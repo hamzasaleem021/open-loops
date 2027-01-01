@@ -61,16 +61,12 @@ async function exercise(browser, width, height, keyboardHeight) {
   const field = page.locator('#loop-dump-input')
   const submit = page.locator('[data-action=submit-loop-dump]')
   const last = page.locator('[data-action=dump-last]')
-  const open = async (direct=false) => {
-    if (direct) await page.click('[data-action=start-loop-dump]')
-    else {
-      await page.click('.new-loop[data-action=open-capture]')
-      await page.click('#overlay-root [data-action=open-loop-dump]')
-    }
-    {
-      await field.waitFor()
-      await page.waitForFunction(() => document.activeElement.id === 'loop-dump-input')
-    }
+  const open = async () => {
+    await page.getByRole('button',{name:'Clear my head',exact:true}).click()
+    await field.waitFor()
+    await page.waitForFunction(() => document.activeElement.id === 'loop-dump-input')
+    assert.equal(await submit.innerText(),'Find loops')
+    assert.match(await page.locator('#dump-note').innerText(),/AI.*Inbox/)
     assert.doesNotMatch(await page.locator('#overlay-root').innerText(), /Jev|TypeSafe/i)
   }
   const fit = async (locator,visible=height) => {
@@ -101,9 +97,12 @@ async function exercise(browser, width, height, keyboardHeight) {
   await page.locator('#dump-status').filter({hasText:'Sign in'}).waitFor()
   assert(await page.locator('[data-action=dump-lines]').isHidden())
   await send()
-  await page.click('[data-action=single-capture]')
+  await page.click('.dump-card .overlay-close')
+  await page.click('.new-loop')
+  assert.equal(await page.locator('#capture-input').inputValue(), '')
   await reply(page,saved)
-  await page.click('#overlay-root [data-action=open-loop-dump]')
+  await page.keyboard.press('Escape')
+  await open()
   assert.equal(await field.inputValue(),draft)
   assert.deepEqual(await local(page),original)
   await send(true)

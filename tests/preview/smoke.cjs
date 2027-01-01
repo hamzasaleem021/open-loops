@@ -207,7 +207,7 @@ async function smartCapture(page) {
   const summary = page.locator('.capture-kinds summary')
   const save = page.locator('[data-action=save-raw-loop]')
   const open = () => page.click('.new-loop')
-  const close = () => page.click('.capture-card .overlay-close')
+  const close = () => page.keyboard.press('Escape')
   const pause = () => page.waitForTimeout(950)
   const hold = () => page.evaluate(() => {window.previewTrace.hold=true})
   const pending = () => page.waitForFunction(() => window.previewTrace.release && !window.previewTrace.hold)
