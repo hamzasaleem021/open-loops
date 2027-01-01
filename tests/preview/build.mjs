@@ -13,7 +13,10 @@ const target = new URL(dumpDemo ? '../../../Open-Loops-Loop-Dump.html' : capture
 const embedded = (name,mime) => 'data:' + mime + ';base64,' + readFileSync(new URL('../../assets/'+name,import.meta.url)).toString('base64')
 const style = read('../../clay.css')
   .replace('./assets/inter-latin.woff2',embedded('inter-latin.woff2','font/woff2'))
+const threadStyle = read('../../untangle.css').replace(/\.\/assets\/(untangle-[a-z]+\.webp)/g, (_,name) => embedded(name,'image/webp'))
 const source = read('../../open-loops.html')
+  .replace('<link rel="stylesheet" href="untangle.css">', () => '<style>' + threadStyle + '</style>')
+  .replace('return window.isSecureContext &&', 'return false && window.isSecureContext &&')
 // Exercise the app's actual on-device splitting and title cleanup. Only
 // categorization is simulated in this standalone, network-disabled page.
 const splitHelpers = source.slice(source.indexOf('  function dumpPieces('), source.indexOf('  function dumpRows('))
@@ -27,17 +30,17 @@ const fixture = read('./sandbox.js')
   if (+cutoff <= Date.now()+3600000) cutoff.setDate(cutoff.getDate()+1)
   const evening = cutoff.toISOString()
   const base = {` : "const base = {")
-const banner = dumpDemo ? '<div class="demo-strip">Loop Dump demo · Simulated results · Reload to reset</div>' :
-  captureDemo ? '<div class="demo-strip">Smart Capture demo · Local simulation · Reload to reset</div>' :
-  '<div class="demo-strip">Offline preview · Reload to reset</div>'
+const banner = dumpDemo ? '<div class="demo-strip">Untangle demo Â· Simulated results Â· Reload to reset</div>' :
+  captureDemo ? '<div class="demo-strip">Smart Capture demo Â· Local simulation Â· Reload to reset</div>' :
+  '<div class="demo-strip">Offline preview Â· Reload to reset</div>'
 const css = `
   .demo-strip { text-align:center; padding:5px; background:#f6f4e9; color:#4c635b; font-size:11px; }
   @media(min-width:900px){.demo-strip{position:absolute;top:8px;right:24px;border-radius:8px;padding-inline:9px}}
-  .overlay-header .overlay-eyebrow::after { content:' · Demo'; color:var(--text-3) }
+  .overlay-header .overlay-eyebrow::after { content:' Â· Demo'; color:var(--text-3) }
   [data-action="why-voice"], [data-action="sign-out"], [data-action="open-delete-account"] { display:none!important }
 `
 const html = source
-  .replace('<title>Open Loops</title>', '<title>Open Loops · Smart Sort preview</title>')
+  .replace('<title>Open Loops</title>', '<title>Open Loops Â· Smart Sort preview</title>')
   .replace('<meta charset="UTF-8">', () => `<meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; base-uri 'none'; connect-src 'none'; worker-src 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
@@ -49,7 +52,7 @@ const html = source
   .replace('AI reads titles only.', 'Sorts by title. You can undo.')
   .replace(/Your loops sync across devices\. Search runs here[^<]+/, 'This preview uses sample data. Sorting runs locally and reloading resets all changes.')
   .replace('<link rel="stylesheet" href="clay.css">', () => '<style>' + style + '</style>')
-  .replace('Open Loops · Smart Sort preview',dumpDemo ? 'Open Loops · Loop Dump demo' : captureDemo ? 'Open Loops · Smart Capture demo' : design ? 'Open Loops · Interactive preview' : 'Open Loops · Smart Sort preview')
+  .replace('Open Loops Â· Smart Sort preview',dumpDemo ? 'Open Loops Â· Untangle demo' : captureDemo ? 'Open Loops Â· Smart Capture demo' : design ? 'Open Loops Â· Interactive preview' : 'Open Loops Â· Smart Sort preview')
   .replace(/(<span id="dump-note">).*?<\/span>/, '$1Offline demo with simulated results. No text leaves this page.</span>')
   .replace(/(<p id="capture-notice">).*?<\/p>/, '$1This preview simulates suggestions locally. No text leaves this page.</p>')
   .replace("const seed = [",design ? `const seed = [
@@ -67,6 +70,7 @@ const html = source
         if (!document.querySelector('#app-main [data-action="ct-classify"]:enabled')) return requestAnimationFrame(open)
         document.querySelector('${dumpDemo ? '[data-action=start-loop-dump]' : '.new-loop'}').click()
         ${dumpDemo ? `
+        document.querySelector('[data-action=dump-type]').click()
         const draft = document.getElementById('loop-dump-input')
         draft.value = 'Pay the electricity bill, ask Ali for the quote and book the dentist'
         draft.dispatchEvent(new Event('input', {bubbles:true}))` : ''}
@@ -74,10 +78,10 @@ const html = source
       open()
     })
   </script></body>` : '</body>')
-  .replace('placeholder="Write a thought…"', captureDemo ? 'placeholder="Try Ask Sarah for the invoice tomorrow at 3pm"' : '$&')
+  .replace('placeholder="Write a thoughtâ€¦"', captureDemo ? 'placeholder="Try Ask Sarah for the invoice tomorrow at 3pm"' : '$&')
   .replaceAll('href="https://', 'data-preview-disabled="https://')
   .replace("const IS_FILE = location.protocol === 'file:';", 'const IS_FILE = true;')
-  .replace(/  \/\/ ── SERVICE WORKER ──[\s\S]*?(?=\r?\n\}\)\(\);\r?\n<\/script>)/, '')
+  .replace(/  \/\/ â”€â”€ SERVICE WORKER â”€â”€[\s\S]*?(?=\r?\n\}\)\(\);\r?\n<\/script>)/, '')
 assert.match(html, /data-action="ct-classify"/)
 assert.doesNotMatch(html, /\bJev\b|TypeSafe|AI reads titles only\./i)
 assert.doesNotMatch(html, /<script\b[^>]*src=|<link\b[^>]*href="(?!data:)|serviceWorker\.register\(|sb_publishable_|eyJhbGci/)

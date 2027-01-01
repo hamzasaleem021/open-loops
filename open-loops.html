@@ -3131,6 +3131,7 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--strong); outline
 </style>
 <link rel="stylesheet" href="continuity.css">
 <link rel="stylesheet" href="clay.css">
+<link rel="stylesheet" href="untangle.css">
 <script src="continuity.js"></script>
 </head>
 <body>
@@ -3171,10 +3172,10 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
 <div class="app" id="app">
   <header class="topbar">
-    <button class="brand" type="button" data-action="start-loop-dump" aria-haspopup="dialog">
+    <div class="brand">
       <div class="brand-mark"><svg class="mascot mascot-awake" width="30" height="30" viewBox="71 22 180 180" aria-hidden="true" focusable="false"><defs><filter id="ol-mascot-head" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b"/><feDiffuseLighting in="b" surfaceScale="5" diffuseConstant="1.05" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="48"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.05" result="lit"/><feSpecularLighting in="b" surfaceScale="5" specularConstant="0.55" specularExponent="16" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="55"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="lit" in2="s2" operator="arithmetic" k2="1" k3="0.6" result="o"/><feComposite in="o" in2="SourceAlpha" operator="in"/></filter><filter id="ol-mascot-head-sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs><g class="mascot-body" ><g filter="url(#ol-mascot-head)"><path d="M 196 72 A 58 58 0 1 0 200 150" fill="none" stroke="#ffb084" stroke-width="32" stroke-linecap="round"/><circle cx="236" cy="104" r="10" fill="#ff4d8b"/></g><g transform="translate(150 58) scale(1.4) translate(-150 -58)"><g class="mascot-eyes"><ellipse cx="136" cy="52" rx="6" ry="8" fill="#0a0a0a"/><ellipse cx="164" cy="52" rx="6" ry="8" fill="#0a0a0a"/></g><path d="M141 63 Q150 69 159 63" fill="none" stroke="#0a0a0a" stroke-width="3" stroke-linecap="round"/></g></g></svg></div>
-      <span class="brand-name">Clear my head</span>
-    </button>
+      <span class="brand-name">Open Loops</span>
+    </div>
     <nav class="loop-nav" id="bottom-nav" aria-label="Loop lists"></nav>
     <button type="button" class="find-loops" data-action="open-search" title="Search loops (Ctrl or ⌘ K)" aria-label="Search loops" aria-keyshortcuts="Control+k Meta+k">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
@@ -3235,7 +3236,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
 
   // Shown in Settings so you can tell which version a phone is running.
   // Bump together with CACHE in open-loops-sw.js on every release.
-  const APP_VERSION = { number: '33.11', date: '1 Jan 2027' };
+  const APP_VERSION = { number: '33.12', date: '1 Jan 2027' };
   let swRegistration = null;
   let swState = 'pending';   // 'ready' once the service worker registers, 'failed' if it can’t
 
@@ -3813,7 +3814,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   function setLocalUser(user) {
     if (currentLocalUserId !== user?.id) {
       cancelCaptureSuggestion(view.overlay);
-      if (view.overlay?.type === 'loop-dump') view.overlay.request?.abort();
+      if (view.overlay?.type === 'loop-dump') { view.overlay.request?.abort(); view.overlay.speech?.cancel(); }
       dumpDraft = '';
       lastDump = null;
     }
@@ -6589,6 +6590,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       ${tabKey === 'now' ? meter : hasRows ? loopScene(list.mood, tabKey) : listAccent(tabKey)}
     </header>`;
 
+    if (tabKey !== 'now' || !visible.length) html += `<div class="ut-row">${threadTab()}</div>`;
     if (tabKey === 'now') {
       html += `<div class="tab-panel active" id="tab-now" data-tab="now">`;
       const sweepNow = sweepBannerItems();
@@ -6596,7 +6598,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       // Defer the focus-cap toast until it can no longer cover Sweep actions.
       if (view.overlay?.type !== 'sweep') noteHiddenActive(visible, known);
       if (visible.length) {
-        html += `<div class="loop-stack" data-active-stack="1">${visible.map((l,i) => (i === 1 ? `<div class="up-next-label">Up next</div>` : '') + cardHtml(l,i, { draggable: active.length > 1, focus: i === 0 })).join('')}</div>`;
+        html += `<div class="loop-stack" data-active-stack="1">${visible.map((l,i) => (i === 1 ? `<div class="up-next-label">Up next${threadTab()}</div>` : '') + cardHtml(l,i, { draggable: active.length > 1, focus: i === 0 })).join('')}</div>`;
+        if (visible.length === 1) html += `<div class="ut-row">${threadTab()}</div>`;
         if (hidden > 0) {
           html += `<button class="show-more" data-action="show-more" aria-expanded="${view.expanded}">${view.expanded ? 'Show fewer' : `Show ${hidden} more loop${hidden > 1 ? 's' : ''}`}</button>`;
         }
@@ -6840,25 +6843,283 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   function renderLoopDump() {
-    return `<div class="overlay-card capture-card dump-card" role="dialog" aria-modal="true" aria-label="Clear my head">
-      <div class="capture-top">${SHEET_CLOSE}</div>
-      <div class="thought-art" aria-hidden="true">
-        ${mascotSvg('curious',{mark:true,width:56})}
-        <svg viewBox="0 0 280 44" fill="none" focusable="false">
-          <path d="M3 24C44 12 86 47 118 19C145 -7 94 2 111 24S205 54 276 12" stroke="#ef996d" stroke-width="3" stroke-linecap="round"/>
-        </svg>
+    const ov = view.overlay;
+    const back = '<button type="button" class="overlay-close" data-action="close-overlay" aria-label="Close Untangle">'+threadIcon('M20 12H4m7-7-7 7 7 7')+'</button>';
+    const history = '<button type="button" data-action="dump-last" aria-label="Last entry" title="Last entry" hidden>'+threadIcon('M3 5v5h5 M3.5 10a9 9 0 1 1 .6 6M12 7v5l3 2')+'</button>';
+    const arrow = threadIcon('M4 12h16m-7-7 7 7-7 7');
+    const top = '<div class="ut-top">'+back+'<b>Untangle</b>'+(ov.result ? '<span></span>' : history)+'</div>';
+    if (ov.result) return untangled(ov.result, top, arrow);
+    return `<div class="overlay-card capture-card dump-card ut" role="dialog" aria-modal="true" aria-label="Untangle" data-mode="${ov.page}">
+      ${top}
+      <div class="ut-welcome">
+        <h2>What’s on<br>your <em>mind?</em></h2>
+        <p>Speak or type in any order. AI will find what still needs doing.</p>
+        <div class="ut-hero" aria-hidden="true"><i>✦</i><i>✦</i></div>
+        <div class="ut-controls">
+          <button type="button" data-action="dump-speak">${threadIcon('M9 6a3 3 0 1 1 6 0v5a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v3')} Speak</button>
+          <button type="button" data-action="dump-type">${threadIcon('M4 16 16 4q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4')} Type</button>
+        </div>
       </div>
-      <h2 class="overlay-title">What’s on your mind?</h2>
-      <textarea class="big-input dump-input" id="loop-dump-input" rows="4" aria-label="Everything on your mind" dir="auto"
-        aria-describedby="dump-note dump-count dump-status" placeholder="Start anywhere…"></textarea>
-      <div id="dump-status" role="status" aria-live="polite"></div>
-      <div class="overlay-actions">
-        <div class="dump-info"><span id="dump-note"></span><span id="dump-count"></span></div>
-        <button class="btn btn-ghost" type="button" data-action="dump-last" hidden>Last entry</button>
-        <button class="btn btn-ghost" type="button" data-action="dump-lines" hidden>One per line</button>
-        <button class="btn btn-primary" type="button" data-action="submit-loop-dump" disabled>Find loops</button>
+      <div class="ut-editor">
+        <textarea class="big-input dump-input no-autofocus" id="loop-dump-input" rows="3" aria-label="Everything on your mind" dir="auto"
+          aria-describedby="dump-note dump-count dump-status" placeholder="Start anywhere…"></textarea>
+        <div class="ut-wave" aria-hidden="true"></div>
+        <div id="dump-status" role="status" aria-live="polite"></div>
+        <div class="ut-web" hidden><span role="status"></span><button type="button" data-action="dump-cancel">Cancel</button><button type="button" data-action="dump-record">Use mic</button></div>
+        <div class="ut-submit">
+          <button type="button" class="ut-webmic" data-action="dump-speak" aria-label="Dictate" hidden>${threadIcon('M9 6a3 3 0 1 1 6 0v5a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v3')}</button>
+          <button type="button" data-action="dump-lines" hidden>Save one per line</button>
+          <button type="button" class="ut-primary" data-action="submit-loop-dump" disabled><span>Add to Inbox</span>${arrow}</button>
+        </div>
+        <div class="ut-info"><span id="dump-note"></span><span id="dump-count"></span></div>
       </div>
     </div>`;
+  }
+
+  function threadIcon(path) {
+    return `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+  }
+
+  function threadTab() {
+    return `<button type="button" class="ut-tab" data-action="start-loop-dump" aria-label="Untangle" aria-haspopup="dialog" title="Tap or pull to Untangle">
+      <span>${threadIcon('M20 12H4m7-7-7 7 7 7')} Pull to Untangle</span><i aria-hidden="true"></i></button>`;
+  }
+
+  // Capture only the handle. Native vertical scrolling still wins a vertical gesture.
+  document.addEventListener('pointerdown', e => {
+    const button = e.target.closest('.ut-tab');
+    if (!button || !e.isPrimary || e.button !== 0 || view.overlay) return;
+    const start = e.clientX, width = Math.min(innerWidth, 530);
+    const bounds = button.getBoundingClientRect();
+    let layer, distance = 0, dragged = false;
+    const id = e.pointerId;
+    const limit = Math.min(104, width * .26);
+    const cancel = () => finish(null);
+    const move = ev => {
+      if (ev.pointerId !== id) return;
+      distance = start - ev.clientX;
+      if (!dragged && Math.abs(distance) < 9) return;
+      dragged = true;
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'ut-pull';
+        layer.setAttribute('aria-hidden','true');
+        layer.innerHTML = '<div><i></i><b>Untangle</b><span></span></div>';
+        document.body.append(layer);
+        layer.style.setProperty('--edge',Math.max(0,innerWidth-bounds.right-5)+'px');
+        layer.style.setProperty('--y', Math.max(0,Math.min(innerHeight-1,bounds.y + bounds.height/2))+'px');
+      }
+      const progress = Math.max(0,Math.min(1,distance / (width*.69)));
+      layer.style.setProperty('--reach', (Math.min(innerWidth,width) * progress + 48)+'px');
+      layer.style.opacity = Math.min(1,progress*4);
+      layer.classList.toggle('ut-ready',distance >= limit);
+      layer.querySelector('span').textContent = distance >= limit ? 'Release to open' : 'Keep pulling';
+    };
+    function finish(ev) {
+      if (ev && ev.pointerId !== id) return;
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',finish);
+      window.removeEventListener('pointercancel',finish);
+      window.removeEventListener('blur',cancel);
+      button.removeEventListener('lostpointercapture',finish);
+      layer?.remove();
+      if (!dragged) return;
+      // Suppress only the compatibility click from this pointer, including a short pull.
+      const block = event => {
+        if (event.detail && (event.pointerId == null || event.pointerId === id) && button.contains(event.target)) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      };
+      document.addEventListener('click',block,true);
+      setTimeout(() => document.removeEventListener('click',block,true),350);
+      if (ev?.type === 'pointerup' && distance >= limit && button.isConnected && !view.overlay) button.click();
+    }
+    button.setPointerCapture(id);
+    button.addEventListener('lostpointercapture',finish);
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',finish);
+    window.addEventListener('pointercancel',finish);
+    window.addEventListener('blur',cancel);
+  });
+
+  function untangled(result, top, arrow) {
+    const {loops, note, text} = result;
+    const colors = {do:'#60d8ad',ask:'#ff86ac',schedule:'#c2a6fc',decide:'#f5be4e',let_go:'#ffb080',inbox:'#9fb5ad'};
+    const items = loops.map(({rawText,kind}) => {
+      const k = kind || 'inbox';
+      return `<div class="ut-loop" style="--tone:${colors[k]}">
+        <div class="ut-obj">${clayObject(k)}</div><div><small>${kindMeta[k].label}</small><bdi dir="auto">${esc(rawText)}</bdi></div>
+        <svg class="ut-tail" viewBox="0 0 310 18" preserveAspectRatio="none" aria-hidden="true"><path d="M1 10Q32 3 72 9T164 9T242 9T321 9"/></svg>
+      </div>`;
+    }).join('');
+    const count = loops.length;
+    return `<div class="overlay-card capture-card dump-card ut ut-result" role="dialog" aria-label="Untangle" aria-modal="true">
+      ${top}<div class="ut-saved"><h2 role="status">${count} loop${count===1?'':'s'} added <br>to Inbox</h2><i aria-hidden="true"></i></div>
+      ${note ? '<div class="ut-notice">'+esc(note)+'</div>' : ''}
+      <div class="ut-list" tabindex="0" aria-label="Added loops">${items}</div>
+      <div class="ut-tools"><button type="button" data-action="dump-original" aria-expanded="false">${threadIcon('M5 3h10l4 4v14H5zM9 11h6m-6 5h5')}Original note</button>
+      <button type="button" data-action="dump-undo">${threadIcon('M3 11h11q6 0 6 7M9 5l-6 6 6 6')}Undo</button></div>
+      <div class="ut-source" dir="auto" hidden>${esc(text)}</div>
+      <button type="button" class="ut-primary" data-action="close-overlay">View Inbox ${arrow}</button>
+    </div>`;
+  }
+
+  // Present only actual saved titles. A corrected or deduplicated title may no longer
+  // be a contiguous slice, so never infer a source range for it.
+  function unwindNote(card, result) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || card.clientHeight < 420) return;
+    const {text,loops} = result;
+    if (loops.length > 5 || text.length > 240) return;
+    const stage = document.createElement('div');
+    stage.className = 'ut-stage';
+    stage.dir = 'ltr';
+    stage.setAttribute('aria-hidden','true');
+    let cursor = 0;
+    for (const [i,loop] of loops.entries()) {
+      const at = text.indexOf(loop.rawText,cursor);
+      if (at < 0) return;
+      const gap = text.slice(cursor,at).trim();
+      if (/[\p{L}\p{N}]/u.test(gap)) stage.append(document.createTextNode(gap));
+      const phrase = document.createElement('div');
+      phrase.className = 'ut-lift';
+      phrase.style.setProperty('--tone',card.querySelectorAll('.ut-loop')[i].style.getPropertyValue('--tone'));
+      phrase.innerHTML = '<bdi dir="auto">'+esc(loop.rawText)+'</bdi><span>'+clayObject(loop.kind || 'inbox')+'</span>';
+      stage.append(phrase);
+      cursor = at + loop.rawText.length;
+    }
+    if (/[\p{L}\p{N}]/u.test(text.slice(cursor))) stage.append(document.createTextNode(text.slice(cursor)));
+    card.append(stage);
+    if (stage.scrollHeight > stage.clientHeight + 1) { stage.remove(); return; }
+    // Measure the text after wrapping, then draw the cord around the icon at
+    // the end of each underline. No guessed word positions or line counts.
+    const bounds = stage.getBoundingClientRect();
+    const ns = 'http://www.w3.org/2000/svg';
+    const thread = document.createElementNS(ns,'svg');
+    thread.classList.add('ut-stitch');
+    thread.setAttribute('width','100%');
+    thread.setAttribute('height','100%');
+    function stitch(d, color) {
+      const path = document.createElementNS(ns,'path');
+      path.setAttribute('d',d);
+      path.setAttribute('pathLength','1');
+      path.setAttribute('stroke',color || '#ffac7b');
+      if (color) path.style.strokeWidth = '5';
+      thread.append(path);
+    }
+    let last;
+    for (const [i,line] of Array.from(stage.querySelectorAll('.ut-lift')).entries()) {
+      const x = line.offsetLeft, w = line.offsetWidth;
+      const y = line.offsetTop + line.offsetHeight + 3;
+      const pic = line.querySelector('span');
+      const center = x + pic.offsetLeft + pic.offsetWidth/2;
+      const base = line.offsetTop + pic.offsetTop + pic.offsetHeight/2;
+      const dir = i%2 ? -1 : 1;
+      const a = dir > 0 ? x+6 : x+w-6;
+      const b = center - dir*4;
+      if (last) {
+        const edge = dir > 0 ? 4 : bounds.width-4;
+        stitch(`M${last.b} ${last.y} C${edge} ${last.y+10} ${edge} ${y+5} ${a} ${y}`);
+      } else stitch(`M-6 ${y-77} Q7 ${y-1} ${a} ${y}`);
+      stitch(`M${a} ${y} Q${(a+b)/2} ${y-2} ${b} ${y}`,line.style.getPropertyValue('--tone'));
+      const r = dir*27;
+      stitch(`M${b} ${y} C${center+r*1.65} ${y} ${center+r*1.5} ${base-27} ${center} ${base-27} C${center-r*1.38} ${base-27} ${center-r*1.22} ${y-9} ${b} ${y}`);
+      last = {b,y,dir};
+    }
+    if (last) stitch(`M${last.b} ${last.y} q${last.dir*45} 24 ${last.dir*75} 101`);
+    stage.prepend(thread);
+    // If the keyboard or orientation changes, finish on the responsive result.
+    const observer = new ResizeObserver(() => {
+      if (Math.abs(stage.clientWidth - bounds.width)>1 || Math.abs(stage.clientHeight - bounds.height)>1) dismiss();
+    });
+
+    const dismiss = () => { observer.disconnect(); stage.remove(); };
+    observer.observe(stage);
+    stage.addEventListener('click',dismiss);
+    stage.addEventListener('animationend',event => { if (event.target === stage) dismiss(); });
+    setTimeout(dismiss,1900);
+  }
+
+  function threadEditor(ov, speak) {
+    ov.page = 'draft';
+    sheetHost.dataset.sheet = 'loop-dump:draft';
+    const card = sheetHost.querySelector('.ut');
+    card.scrollTop = 0;
+    card.dataset.mode = 'draft';
+    const input = card.querySelector('textarea');
+    refreshLoopDump();
+    if (!speak) { input.focus(); return; }
+    const mic = card.querySelector('.dictation-mic');
+    if (mic) { mic.click(); return; }
+    if (browserRecognizer()) beginWebSpeech(ov,input);
+    else { input.focus(); refreshLoopDump('Voice input isn’t available here. Type or use your keyboard microphone.'); }
+  }
+
+  function browserRecognizer() {
+    return window.isSecureContext && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  }
+
+  function beginWebSpeech(ov,input) {
+    if (ov.speech) return;
+    const bar = sheetHost.querySelector('.ut-web');
+    const status = bar.querySelector('span');
+    const record = bar.querySelector('[data-action="dump-record"]');
+    bar.hidden = false;
+    status.textContent = 'Your browser may send audio to its speech service.';
+    record.textContent = 'Use mic';
+    const original = input.value;
+    const start = input.selectionStart, end = input.selectionEnd;
+    let engine, timer, transcript = '';
+    const active = () => view.overlay === ov && ov.speech === session;
+    function finish(message='',discard=false) {
+      if (!active()) return;
+      clearTimeout(timer);
+      window.removeEventListener('pagehide',session.cancel);
+      ov.speech = null;
+      if (engine) {
+        engine.onend = engine.onerror = engine.onresult = null;
+        try { engine.abort(); } catch { /* already ended */ }
+      }
+      bar.hidden = true;
+      if (discard) input.value = original;
+      dumpDraft = input.value;
+      ov.local = false;
+      refreshLoopDump(message);
+    }
+    const session = ov.speech = {
+      cancel:() => finish('',true),
+      record() {
+        if (engine) {
+          record.disabled = true;
+          status.textContent = 'Finishing…';
+          timer = setTimeout(() => finish(),2200);
+          try { engine.stop(); } catch { finish(); }
+          return;
+        }
+        try {
+          engine = new (browserRecognizer())();
+          engine.interimResults = true;
+          engine.continuous = true;
+          engine.onresult = event => {
+            if (!active()) return;
+            transcript = Array.from(event.results,r => r[0].transcript.trim()).join(' ').trim();
+            if (!transcript) return;
+            const left = original.slice(0,start), right = original.slice(end);
+            input.value = left + (/\S$/u.test(left)?' ':'') + transcript + (/^\S/u.test(right)?' ':'') + right;
+            input.scrollTop = input.scrollHeight;
+          };
+          engine.onerror = () => finish('Speech stopped. Check your text or type instead.');
+          engine.onend = () => finish(transcript ? '' : 'No speech detected. Try again or type.');
+          engine.start();
+          status.textContent = 'Listening…';
+          record.textContent = 'Stop';
+        } catch { finish('Speech isn’t available. You can still type.'); }
+      }
+    };
+    window.addEventListener('pagehide',session.cancel);
+    record.disabled = false;
+    refreshLoopDump();
+    record.focus();
   }
 
   function refreshLoopDump(message = '') {
@@ -6866,22 +7127,26 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (!input || view.overlay?.type !== 'loop-dump') return;
     const busy = !!view.overlay.request;
     const over = dumpDraft.length > MAX_DUMP_LEN;
-    input.readOnly = busy;
+    input.readOnly = busy || !!view.overlay.speech;
     input.setAttribute('aria-invalid', String(over));
     const counter = document.getElementById('dump-count');
     counter.hidden = dumpDraft.length < MAX_DUMP_LEN - 500;
     counter.textContent = dumpDraft.length + ' / ' + MAX_DUMP_LEN;
     document.getElementById('dump-status').textContent = over ? 'Keep each entry to 6,000 characters or fewer.' : message;
     const submit = document.querySelector('[data-action="submit-loop-dump"]');
-    submit.disabled = busy || over || !dumpDraft.trim();
-    submit.textContent = busy ? 'Finding…' : 'Find loops';
+    submit.disabled = busy || over || !dumpDraft.trim() || !!view.overlay.speech;
+    const label = submit.querySelector('span');
+    label.textContent = busy ? 'Untangling…' : 'Add to Inbox';
+    const webMic = sheetHost.querySelector('.ut-webmic');
+    webMic.hidden = !browserRecognizer() || busy || !!view.overlay.local;
+    sheetHost.querySelector('.ut-wave').hidden = !view.overlay.voice && !view.overlay.speech;
     submit.setAttribute('aria-busy', String(busy));
-    document.querySelector('[data-action="dump-last"]').hidden = !lastDump || !!dumpDraft.trim();
+    document.querySelector('[data-action="dump-last"]').hidden = !lastDump || !!dumpDraft.trim() || !!view.overlay.speech;
     const lines = document.querySelector('[data-action="dump-lines"]');
     const parts = localLines(dumpDraft);
     lines.hidden = busy || over || !view.overlay.local || !parts.length;
     lines.textContent = parts.length > 1 ? 'Save one per line' : 'Save as one loop';
-    if (!lines.hidden) submit.textContent = 'Retry';
+    if (!lines.hidden) label.textContent = 'Retry';
     document.getElementById('dump-note').textContent = !lines.hidden
       ? 'Save as written, or retry with AI.'
       : 'AI reads this entry and saves loops to Inbox.';
@@ -6975,7 +7240,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   }
 
   async function submitLoopDump(ov) {
-    if (ov?.type !== 'loop-dump' || ov.request || requireLogin()) return;
+    if (ov?.type !== 'loop-dump' || ov.page !== 'draft' || ov.speech || ov.request || requireLogin()) return;
     const text = wellFormedText(dumpDraft);
     const owner = currentLocalUserId;
     if (!owner || !text.trim() || text.length > MAX_DUMP_LEN) return;
@@ -7027,30 +7292,26 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     lastDump = text;
     dumpDraft = '';
     view.activeTab = 'inbox';
-    closeOverlay();
+    const repeats = candidates.length - loops.length;
+    const note = unresolved ? 'An unclear booking was left in the original note.' :
+      repeats ? 'Skipped ' + repeats + (repeats === 1 ? ' repeat.' : ' repeats.') : '';
+    const ov = view.overlay;
+    ov.request = null;
+    ov.page = 'result';
+    ov.result = {loops:added.slice().reverse(), text, note, undo() {
+      if (view.overlay !== ov || currentLocalUserId !== owner || !Sync.isLoggedIn()) return;
+      const untouched = batch.filter(ref => dumpSnapshot(getLoop(ref.id)) === ref.snapshot);
+      for (const ref of untouched) removeLoop(ref.id);
+      Sync.undoDump(untouched);
+      dumpDraft = text;
+      closeOverlay();
+      persistAndRender();
+      toast(untouched.length !== batch.length ? 'Kept loops you changed.' :
+        'Undone. Reopen Untangle to see your text.', {tip:true});
+    }};
     Sync.createDump(added);
     persistAndRender();
     jumpToTop();
-    const repeats = candidates.length - loops.length;
-    const confirmation = batch.length + (batch.length === 1 ? ' loop' : ' loops') + ' added to Inbox.';
-    const note = unresolved ? ' Unclear booking left in Last entry.' :
-      repeats ? ' Skipped ' + repeats + (repeats === 1 ? ' repeat.' : ' repeats.') : '';
-    toast(confirmation + note, {
-      action:'Undo', duration:10000, tip:true, onAction() {
-        if (currentLocalUserId !== owner || !Sync.isLoggedIn()) return;
-        const untouched = batch.filter(ref => dumpSnapshot(getLoop(ref.id)) === ref.snapshot);
-        for (const ref of untouched) removeLoop(ref.id);
-        Sync.undoDump(untouched);
-        if (!dumpDraft) {
-          dumpDraft = text;
-          const input = document.getElementById('loop-dump-input');
-          if (input) { input.value = text; refreshLoopDump(); }
-        }
-        persistAndRender();
-        toast(untouched.length !== batch.length ? 'Kept loops you changed.' :
-          'Undone. Reopen Clear my head to see your text.', {tip:true});
-      }
-    });
   }
 
   function renderCapture(ov) {
@@ -9165,7 +9426,6 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if      (ov.type === 'capture')        inner = renderCapture(ov);
     else if (ov.type === 'loop-dump') {
       // Keep the current page, scroll position and caret across background syncs.
-      ov.page = 'draft';
       if (root.dataset.sheet === 'loop-dump:' + ov.page) return;
       inner = renderLoopDump();
     }
@@ -9213,10 +9473,22 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
     fitSheets();
     if (ov.type === 'loop-dump') {
-      {
-        document.getElementById('loop-dump-input').value = dumpDraft;
+      const card = root.querySelector('.ut');
+      if (ov.result) {
+        unwindNote(card,ov.result);
+        focusSheetControl(card.querySelector('.ut-primary'));
+      } else {
+        const input = card.querySelector('textarea');
+        input.value = dumpDraft;
         refreshLoopDump();
+        const speak = card.querySelector('.ut-welcome [data-action=dump-speak]');
+        if (!browserRecognizer() && !card.querySelector('.dictation-mic')) {
+          speak.hidden = true;
+          card.querySelector('.ut-welcome p').textContent = 'Write in any order. AI will find what still needs doing.';
+        }
+        focusSheetControl(ov.page === 'draft' ? input : card.querySelector('[data-action=dump-type]'));
       }
+      return;
     }
     autoGrow(document.getElementById('define-raw-input'));
 
@@ -9286,7 +9558,11 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
   function closeOverlay(force = false) {
     const active = view.overlay;
     cancelCaptureSuggestion(active);
-    if (active?.type === 'loop-dump') active.request?.abort();
+    if (active?.type === 'loop-dump') {
+      active.request?.abort();
+      active.speech?.cancel();
+      if (active.result) view.overlayOpenerEl = document.querySelector('.list-link[data-tab=inbox]');
+    }
     if (force !== true && active?.type === 'continuity' && active.original?.type === 'continuity') {
       Continuity.backToDraft(active);
       return;
@@ -9487,7 +9763,7 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     if (action === 'start-loop-dump') {
       if (view.overlay || requireLogin()) return;
       rememberOverlayOpener(el);
-      view.overlay = {type:'loop-dump'};
+      view.overlay = {type:'loop-dump',page:dumpDraft ? 'draft' : 'welcome'};
       renderOverlay();
       return;
     }
@@ -9497,7 +9773,27 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
     }
     if (action.startsWith('dump-')) {
       if (view.overlay?.type !== 'loop-dump' || view.overlay.request || requireLogin()) return;
+      const ov = view.overlay;
+      if (ov.result) {
+        if (action === 'dump-undo') ov.result.undo();
+        if (action === 'dump-original') {
+          const source = sheetHost.querySelector('.ut-source');
+          source.hidden = !source.hidden;
+          el.setAttribute('aria-expanded', String(!source.hidden));
+          if (!source.hidden) source.scrollIntoView({block:'nearest'});
+        }
+        return;
+      }
+      if (action === 'dump-cancel') return ov.speech?.cancel();
+      if (action === 'dump-record') return ov.speech?.record();
+      if (ov.speech) return;
+      if (action === 'dump-type' || action === 'dump-speak') {
+        ov.voice = action === 'dump-speak';
+        threadEditor(ov,ov.voice);
+        return;
+      }
       if (action === 'dump-last' && lastDump && !dumpDraft.trim()) {
+        threadEditor(ov,false);
         const input = document.getElementById('loop-dump-input');
         input.value = dumpDraft = lastDump;
         view.overlay.local = false;
@@ -10757,6 +11053,8 @@ setTimeout(function () { var s = document.getElementById('boot-splash'); if (s) 
       return;
     }
     if (ov?.type === 'loop-dump' && e.target.id === 'loop-dump-input') {
+      if (ov.speech) return;
+      if (!sheetHost.querySelector('.ut-wave').hidden) ov.voice = true;
       ov.request?.abort();
       ov.request = null;
       ov.local = false;

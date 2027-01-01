@@ -62,10 +62,11 @@ async function exercise(browser, width, height, keyboardHeight) {
   const submit = page.locator('[data-action=submit-loop-dump]')
   const last = page.locator('[data-action=dump-last]')
   const open = async () => {
-    await page.getByRole('button',{name:'Clear my head',exact:true}).click()
+    await page.getByRole('button',{name:'Untangle',exact:true}).click()
+    if (await page.locator('[data-action=dump-type]').isVisible()) await page.click('[data-action=dump-type]')
     await field.waitFor()
     await page.waitForFunction(() => document.activeElement.id === 'loop-dump-input')
-    assert.equal(await submit.innerText(),'Find loops')
+    assert.equal(await submit.innerText(),'Add to Inbox')
     assert.match(await page.locator('#dump-note').innerText(),/AI.*Inbox/)
     assert.doesNotMatch(await page.locator('#overlay-root').innerText(), /Jev|TypeSafe/i)
   }
@@ -83,6 +84,83 @@ async function exercise(browser, width, height, keyboardHeight) {
     assert(await submit.isDisabled())
     await submit.dispatchEvent('click')
     assert.deepEqual(await sent(page),expectedRequests)
+  }
+  if (!mobile) {
+    // Recognizer stub, never a live microphone. Consent, cancel, retry and
+    // ignoring stale audio are independent of inference and the user's locale.
+    await page.evaluate(() => {
+      window.speechStarts = 0
+      window.SpeechRecognition = class {
+        start(){ window.speechStarts++; window.recorder = this }
+        stop(){ this.onend?.() }
+        abort(){ window.aborted = true }
+      }
+    })
+    await page.click('.ut-tab')
+    const speak = page.locator('.ut-welcome [data-action=dump-speak]')
+    if (await speak.isVisible()) {
+      await speak.click()
+      assert.equal(await page.evaluate(()=>speechStarts),0)
+      assert(await field.evaluate(el=>el.readOnly))
+      await page.click('[data-action=dump-record]')
+      await page.evaluate(()=>{window.late=recorder.onresult; recorder.onresult({results:[[{transcript:'First thought'}]]})})
+      assert.equal(await field.inputValue(),'First thought')
+      await page.click('[data-action=dump-cancel]')
+      await page.evaluate(()=>late({results:[[{transcript:'Late result'}]]}))
+      assert.equal(await field.inputValue(),'')
+      await page.click('.ut-webmic')
+      await page.click('[data-action=dump-record]')
+      await page.evaluate(()=>recorder.onresult({results:[[{transcript:'Check the lights'}]]}))
+      await page.click('[data-action=dump-record]')
+      assert.equal(await field.inputValue(),'Check the lights')
+      assert(await field.isEditable())
+      await field.fill('')
+      assert.deepEqual(await sent(page),[])
+    }
+    await page.click('.ut .overlay-close')
+  }
+  // A pull below threshold must not fall through as a tap. A full pull on
+  // the handle opens the welcome screen without starting speech or inference.
+  if (width === 320) {
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    const tab = page.locator('.ut-tab')
+    await tab.scrollIntoViewIfNeeded()
+    const r = await tab.boundingBox()
+    assert(r.height >= 48 && r.x+r.width <= width+1)
+    const pull = async distance => {
+      const x = r.x+r.width-41, y = r.y+r.height/2
+      await page.mouse.move(x,y)
+      await page.mouse.down()
+      await page.mouse.move(x-distance,y,{steps:6})
+      await page.locator('.ut-pull').waitFor()
+      await page.mouse.up()
+    }
+    await pull(28)
+    assert.equal(await page.locator('.ut').count(),0)
+    await pull(170)
+    await page.locator('.ut-welcome').waitFor()
+    assert.deepEqual(await sent(page),[])
+    await page.click('[data-action=dump-type]')
+    const text = 'Done already. Pay rent, ask Ali for ice'
+    await field.fill(text)
+    await send(false,text)
+    await reply(page,{data:{loops:[{rawText:'Pay rent',kind:'do'},{rawText:'ask Ali for ice',kind:'ask'}],review:[
+      {start:0,end:14,reason:'closed',kind:null},
+      {start:14,end:24,reason:'open',kind:'do'},
+      {start:24,end:text.length,reason:'open',kind:'ask'}
+    ]}})
+    await page.locator('.ut-stitch').waitFor()
+    assert(await page.locator('.ut-stitch path').evaluateAll(paths=>paths.length>=6 && paths.every(path=>path.getTotalLength()>0)))
+    assert.deepEqual(await page.locator('.ut-lift bdi').allTextContents(),['Pay rent','ask Ali for ice'])
+    await page.locator('.ut-stage').click()
+    await page.click('[data-action=dump-original]')
+    assert.equal(await page.locator('.ut-source').textContent(),text)
+    await page.click('[data-action=dump-undo]')
+    await page.emulateMedia({reducedMotion:'reduce'})
+    assert.deepEqual(await local(page),original)
+    await open()
+    assert.equal(await field.inputValue(),text)
+    await page.click('.dump-card .overlay-close')
   }
   await open()
   await field.fill(draft)
@@ -107,7 +185,8 @@ async function exercise(browser, width, height, keyboardHeight) {
   assert.deepEqual(await local(page),original)
   await send(true)
   await reply(page,saved)
-  const undo = page.locator('#toast.visible .toast-action').filter({hasText:/Undo/i})
+  assert.equal(await page.locator('.ut-stage').count(),0)
+  const undo = page.locator('[data-action=dump-undo]').filter({hasText:/Undo/i})
   await undo.waitFor()
   const all = await local(page)
   const fresh = all.filter(l => !original.some(old => old.id === l.id))
@@ -169,6 +248,7 @@ async function exercise(browser, width, height, keyboardHeight) {
   await undo.waitFor()
   assert.deepEqual((await local(page)).slice(0,2).map(l=>l.rawText),['Call Noor','Call Noor Friday'])
   await page.context().setOffline(false)
+  await page.click('.ut-result .ut-primary')
   await open()
   await last.click()
   assert.equal(await field.inputValue(),'Call Noor\nCALL NOOR!\nCall Noor Friday')

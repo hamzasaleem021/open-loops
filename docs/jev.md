@@ -6,9 +6,9 @@
 - Classification leaves every item in Inbox, even a Schedule or Let go. It does not set a reminder, change the order or close a loop. The app saves assignments with normal history and sync protection. Edits made while waiting take priority.
 - Both features require a connection and a signed-in account. Offline requests are never queued. Manual capture works offline.
 
-## Clear my head
+## Untangle
 
-Choose **Find loops** (Ctrl/Command + Enter) to send the full text for processing. The app opens Inbox after saving. **Undo** lasts ten seconds. **Last entry** restores the most recent original in memory until reload, sign-out or account change. Offline or during a temporary outage, choose to save one loop or one per line without classification.
+Choose **Add to Inbox** (Ctrl/Command + Enter) to send the full text for processing. The results show the new Inbox loops and offer **Original note** and **Undo** until you leave the screen. **Last entry** restores the most recent original in memory until reload, sign-out or account change. Offline or during a temporary outage, choose to save one loop or one per line without classification.
 
 The authenticated function accepts `{loopDump:true, text}`. The client verifies the ordered UTF-16 ranges in `review` and matches accepted titles and kinds to `loops`. Older excerpt-only replies must match whole lines in order or the entire draft. Partial matches inside a line are rejected. Invalid responses leave the draft intact.
 
@@ -80,7 +80,7 @@ node tests/loop-dump-ui.cjs
 node tests/preview/build.mjs --dump
 ```
 
-The default preview opens in Inbox. The `--capture` preview opens Capture. The `--dump` preview opens a sample passage in Clear my head. These previews simulate classification locally and reset on reload. The separate tests/jev-live.mjs command uses paid credits and is excluded from the regression suite.
+The default preview opens in Inbox. The `--capture` preview opens Capture. The `--dump` preview opens a sample passage in Untangle. These previews simulate classification locally and reset on reload. The separate tests/jev-live.mjs command uses paid credits and is excluded from the regression suite.
 
 In the mobile workspace, the preview targets leave dist, www and signed releases intact.
 

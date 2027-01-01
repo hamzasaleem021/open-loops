@@ -1,15 +1,22 @@
 // Bump on every release, together with APP_VERSION in open-loops.html.
-const CACHE = 'open-loops-v33-11';
+const CACHE = 'open-loops-v33-12';
 
 const NETWORK_FIRST = [
   './continuity.js',
   './continuity.css',
   './clay.css',
+  './untangle.css',
   './open-loops.html',
   './open-loops-config.js'
 ];
 
 const CACHE_FIRST = [
+  './assets/untangle-done.webp',
+  './assets/untangle-hero.webp',
+  './assets/untangle-pull.webp',
+  './assets/untangle-tab.webp',
+  './assets/untangle-voice.webp',
+
   './open-loops-manifest.json',
   './assets/inter-latin.woff2',
   './open-loops-icon-192-v4.png',
